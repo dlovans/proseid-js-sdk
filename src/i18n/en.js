@@ -4,7 +4,7 @@ export const en = {
 	swedish: 'Swedish',
 	verifiedBy: 'Verified by',
 	select: 'Select…',
-	schemaDetails: 'Schema details',
+	schemaDetails: 'Policy details',
 	jurisdictions: 'Applies in',
 	legalReferences: 'Legal references',
 	legalReference: 'Legal reference',
