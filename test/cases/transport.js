@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { mountStep, mountTest } from '../../src/index.js';
 import { TestApi } from '../../src/api.js';
+import { JourneyApi } from '../../src/journey/api.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
 export function transportTests() {
@@ -101,5 +102,28 @@ export function transportTests() {
 			.toThrow(/valid HTTPS/i);
 		expect(() => new TestApi({ apiKey: API_KEY, apiBase: 'http://localhost:4173', fetchImpl: vi.fn() }))
 			.not.toThrow();
+	});
+
+	it('reaches journeys and runs only through the embed API, with the run token in a header or body', async () => {
+		const fetch = vi.fn().mockImplementation(() => response({ ok: true, journey: { id: 'journey_1' } }));
+		const api = new JourneyApi({ journey: 'journey_1', apiKey: API_KEY, fetchImpl: fetch });
+		await api.summary();
+		await api.start();
+		await api.read('run_1234567890abcdef', 'token_value');
+		await api.act('run_1234567890abcdef', 'token_value', { action: 'continue', nodeId: 'message_1' });
+		const [summary, start, read, act] = fetch.mock.calls;
+		expect(summary[0]).toBe('https://proseid.com/api/embed/v1/journeys/journey_1');
+		expect(summary[1].method).toBe('GET');
+		expect(start[0]).toBe('https://proseid.com/api/embed/v1/journeys/journey_1');
+		expect(start[1].method).toBe('POST');
+		expect(read[0]).toBe('https://proseid.com/api/embed/v1/journey-runs/run_1234567890abcdef');
+		expect(read[0]).not.toContain('token');
+		expect(read[1].headers['x-journey-token']).toBe('token_value');
+		expect(JSON.parse(act[1].body)).toEqual({ token: 'token_value', action: 'continue', nodeId: 'message_1' });
+		for (const [, init] of fetch.mock.calls) {
+			expect(init.headers['x-proseid-key']).toBe(API_KEY);
+			expect(init.credentials).toBe('omit');
+		}
+		expect(() => new JourneyApi({ journey: 'acme/intake', apiKey: API_KEY, fetchImpl: vi.fn() })).toThrow(/valid journey ID/);
 	});
 }

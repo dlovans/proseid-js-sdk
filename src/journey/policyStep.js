@@ -1,0 +1,61 @@
+import { ProseIDStep } from '../ProseIDStep.js';
+import { text } from '../form/dom.js';
+import { carryForward, hideCarriedQuestions } from './carry.js';
+import { createRunStepTransport } from './runTransport.js';
+import { rememberAnswers, tabAnswers } from './storage.js';
+
+/** The Policy step's own events; the journey stops them at the step and passes on what it promises. */
+const STEP_EVENTS = ['ready', 'change', 'validation', 'submit', 'signing', 'complete', 'receipt', 'language', 'error'];
+/** Step failures that mean the run itself can't go on here. */
+const STOPS_STEP = new Set(['run_not_found', 'run_expired', 'step_changed', 'check_limit_reached', 'journey_paused', 'journey_not_found', 'journey_unavailable']);
+
+/**
+ * The run's current Policy step, drawn by `ProseIDStep` inside the journey. Earlier answers are
+ * carried in (and hidden), and the step completes through the run, which sends back the next step.
+ * Called with the journey as `this`.
+ */
+export function showPolicyStep(step) {
+	const carried = carryForward(step.policy?.schema?.definitions ?? {}, { ...(this.state.answers ?? {}), ...tabAnswers(this.journeyId) });
+	let latest = { ...carried };
+	const host = text('div', 'journey-step');
+	const next = text('div', 'journey-next');
+	next.hidden = true;
+	for (const name of STEP_EVENTS) host.addEventListener(`proseid:${name}`, (event) => event.stopPropagation());
+	this.draw(() => [host, next]);
+	const transport = createRunStepTransport({
+		api: this.api,
+		run: { ...this.run, journeyVersion: this.state.journeyVersion },
+		step,
+		summary: this.summary,
+		onState: (state) => { this.nextState = state; }
+	});
+	const o = this.options;
+	const forward = (name) => (detail) => this.emit(name, { ...detail, nodeId: step.nodeId });
+	this.step = new ProseIDStep(host, {
+		transport: hideCarriedQuestions(new Set(Object.keys(carried)), transport),
+		recordId: `j-${this.run.runId}-${step.nodeId}`,
+		locale: this.chosenLocale || this.explicitLocale || undefined,
+		initialValues: carried,
+		theme: o.theme, colors: o.colors, appearance: o.appearance, branding: o.branding, nonce: o.nonce, messages: o.messages,
+		validateDelay: o.validateDelay, showProgress: o.showProgress, autoFocusCompletion: o.autoFocusCompletion, submitLabel: o.submitLabel,
+		onChange: (detail) => { latest = { ...detail.values }; forward('change')(detail); },
+		onValidation: forward('validation'),
+		onReceipt: forward('receipt'),
+		onComplete: (result) => {
+			rememberAnswers(this.journeyId, latest);
+			this.emit('record', { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
+			if (!this.nextState) return;
+			const button = text('button', 'submit', this.copy.continue);
+			button.type = 'button';
+			button.addEventListener('click', () => this.show(this.nextState));
+			next.replaceChildren(button);
+			next.hidden = false;
+		},
+		onLanguage: ({ language }) => this.languageChosen(language),
+		onError: (error) => {
+			this.emit('error', { error });
+			if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
+		}
+	});
+	this.step.ready.catch(() => {});
+}

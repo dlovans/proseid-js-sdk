@@ -1,0 +1,190 @@
+import { ProseIDError } from '../errors.js';
+import { messagesFor } from '../i18n.js';
+import { normalizeAttribution } from '../presentation.js';
+import { normalizeLocale, readLocalePreference, saveLocalePreference } from '../form/lifecycle/preferences.js';
+import { renderLanguageSelector } from '../form/lifecycle/language.js';
+import { applyAppearance, applyTheme } from '../form/rendering/appearance.js';
+import { brand, proseidBrand, registryUrl } from '../form/rendering/branding.js';
+import { text } from '../form/dom.js';
+import { JourneyApi } from './api.js';
+import { showPolicyStep } from './policyStep.js';
+import { forgetAnswers, readStoredRun, storeRun } from './storage.js';
+import { draw, fail, installStyles } from './display.js';
+import { card, finishScreen, introScreen, loadingScreen, messageScreen, questionScreen, renderBar, stateScreen } from './screens.js';
+
+const PROSEID_BRAND = { name: 'ProseID', logo: 'https://proseid.com/icon-192.png', url: 'https://proseid.com' };
+
+/**
+ * A live journey embedded on another website. The server decides every step; this shows it: the
+ * start card, routing questions, Policy steps (each a `ProseIDStep`), messages, links and the end.
+ */
+export class ProseIDJourney {
+	constructor(target, options) {
+		this.target = typeof target === 'string' ? document.querySelector(target) : target;
+		if (!(this.target instanceof Element)) throw new ProseIDError('invalid_target', 'Choose an element to contain the ProseID journey.');
+		this.options = options ?? {};
+		this.attribution = normalizeAttribution(this.options.branding?.proseid);
+		this.api = new JourneyApi({
+			journey: this.options.journey,
+			apiBase: this.options.apiBase,
+			apiKey: this.options.apiKey,
+			attribution: this.attribution,
+			parentOrigin: this.options.parentOrigin || globalThis.location?.origin || '',
+			fetchImpl: this.options.fetch
+		});
+		this.journeyId = this.api.journeyId;
+		this.explicitLocale = this.options.locale ? normalizeLocale(this.options.locale) : '';
+		this.setCopy(this.explicitLocale || readLocalePreference() || 'en');
+		this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: 'open' });
+		this.root = text('div', 'journey');
+		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false });
+		applyAppearance.call(this, this.options.appearance);
+		applyTheme.call(this, this.options.theme);
+		this.ready = this.load();
+	}
+
+	brand(publisher) { return brand.call(this, publisher); }
+	registryUrl(path) { return registryUrl.call(this, path); }
+	proseidBrand() { return proseidBrand.call(this); }
+	renderLanguageSelector() { return renderLanguageSelector.call(this); }
+	card(...content) { return card.apply(this, content); }
+
+	setCopy(locale) {
+		this.locale = locale;
+		this.copy = messagesFor(locale, this.options.messages);
+	}
+
+	async load() {
+		this.draw(() => [loadingScreen.call(this)]);
+		try {
+			const summary = await this.api.summary();
+			if (this.destroyed) return this;
+			this.summary = summary;
+			this.manifest = { publisher: summary.publisher, author: null, branding: { proseid: summary.branding?.proseid ?? PROSEID_BRAND } };
+			this.attribution = normalizeAttribution(summary.presentation?.attribution ?? this.attribution);
+			this.api.setAttribution(this.attribution);
+			if (!this.explicitLocale && !readLocalePreference()) this.setCopy(normalizeLocale(summary.language));
+			applyTheme.call(this, summary.presentation?.theme ?? this.options.theme, summary.presentation?.colors);
+			applyAppearance.call(this, this.options.appearance ?? summary.presentation?.appearance);
+			this.emit('ready', { journey: summary });
+			if (this.options.resume !== false) this.savedRun = await this.activeStoredRun();
+			if (this.options.autoStart === true) await (this.savedRun ? this.resume() : this.start());
+			else if (summary.status === 'paused' && !this.savedRun) this.draw(() => [stateScreen.call(this, 'paused')]);
+			else this.draw(() => [introScreen.call(this)]);
+		} catch (error) {
+			this.fail(error);
+		}
+		return this;
+	}
+
+	/** The run this browser kept for the journey, if it can still go on. */
+	async activeStoredRun() {
+		const stored = readStoredRun(this.journeyId);
+		if (!stored) return null;
+		try {
+			const state = await this.api.read(stored.runId, stored.token);
+			if (state.status === 'active') return stored;
+		} catch { /* gone or expired: start fresh */ }
+		storeRun(this.journeyId, null);
+		return null;
+	}
+
+	async start() {
+		try {
+			const body = await this.api.start();
+			this.run = { runId: body.runId, token: body.token };
+			if (this.options.resume !== false) storeRun(this.journeyId, this.run);
+			forgetAnswers(this.journeyId);
+			this.emit('start', { runId: body.runId, resumed: false });
+			this.show(body);
+		} catch (error) {
+			this.fail(error);
+		}
+	}
+
+	async resume() {
+		const saved = this.savedRun || this.run;
+		if (!saved) return this.start();
+		try {
+			const body = await this.api.read(saved.runId, saved.token);
+			this.run = saved;
+			this.emit('start', { runId: saved.runId, resumed: true });
+			this.show(body);
+		} catch (error) {
+			this.fail(error);
+		}
+	}
+
+	reload() {
+		this.closeStep();
+		Object.assign(this, { state: null, actionError: '' });
+		this.ready = this.load();
+		return this.ready;
+	}
+
+	/** A move on the current step; the server answers with where the run is now. */
+	async act(payload) {
+		if (!this.run) return;
+		try {
+			this.show(await this.api.act(this.run.runId, this.run.token, payload));
+		} catch (error) {
+			this.fail(error);
+		}
+	}
+
+	/** Show the step the server chose. */
+	show(state) {
+		this.closeStep();
+		Object.assign(this, { state, nextState: null, actionError: '' });
+		const step = state.step ?? { type: 'finish' };
+		this.emit('step', { type: step.type, nodeId: step.nodeId ?? null, title: step.title || step.label || '' });
+		if (state.status === 'completed') storeRun(this.journeyId, null);
+		if (step.type === 'policy') this.showPolicy(step);
+		else if (step.type === 'question') this.draw(() => [questionScreen.call(this, step)]);
+		else if (step.type === 'message' || step.type === 'link') this.draw(() => [messageScreen.call(this, step)]);
+		else this.draw(() => [finishScreen.call(this, step)]);
+		if (state.status === 'completed' && !this.finished) {
+			this.finished = true;
+			this.emit('complete', { runId: state.runId, records: (state.items ?? []).map((i) => ({ ...i })) });
+		}
+	}
+
+	showPolicy(step) { return showPolicyStep.call(this, step); }
+
+	/** The respondent picked a language on a journey screen. */
+	setLocale(locale) {
+		const next = normalizeLocale(locale);
+		if (next === this.locale) return;
+		saveLocalePreference(next);
+		this.languageChosen(next);
+		this.redraw?.();
+	}
+
+	languageChosen(language) {
+		this.chosenLocale = language;
+		this.setCopy(language);
+		this.barNode?.replaceWith((this.barNode = renderBar.call(this)));
+		this.emit('language', { language });
+	}
+
+	fail(error, options = undefined) { return fail.call(this, error, options); }
+	draw(build) { return draw.call(this, build); }
+	installStyles() { return installStyles.call(this); }
+
+	closeStep() {
+		this.step?.destroy();
+		this.step = null;
+	}
+
+	emit(name, detail) {
+		this.target.dispatchEvent(new CustomEvent(`proseid:${name}`, { detail, bubbles: true, composed: true }));
+		const callback = this.options[`on${name[0].toUpperCase()}${name.slice(1)}`];
+		if (typeof callback === 'function') callback(name === 'error' ? detail.error : detail);
+	}
+
+	destroy() {
+		this.destroyed = true;
+		this.closeStep();
+		this.shadow.replaceChildren();
+	}
+}

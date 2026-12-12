@@ -102,6 +102,43 @@ export interface TestOptions extends DisplayOptions, StepEvents {
 	apiKey: string;
 }
 
+export interface JourneyRecord { nodeId: string; recordId: string; title: string }
+
+export interface JourneyOptions extends DisplayOptions {
+	/** The journey's ID, as shown in the ProseID workspace. */
+	journey: string;
+	/** Browser-safe `proseid_pk_…` key of the organization that owns the journey. */
+	apiKey: string;
+	/** Start a run on mount instead of showing the start card. Every start creates a run. Defaults to false. */
+	autoStart?: boolean;
+	/** Keep the run in this website's localStorage and offer to continue it. Defaults to true. */
+	resume?: boolean;
+	onReady?: (detail: { journey: JourneySummary }) => void;
+	onStart?: (detail: { runId: string; resumed: boolean }) => void;
+	onStep?: (detail: { type: 'question' | 'policy' | 'message' | 'link' | 'finish'; nodeId: string | null; title: string }) => void;
+	onChange?: (detail: { nodeId: string; name: string; value: unknown; values: Record<string, unknown> }) => void;
+	onValidation?: (detail: { nodeId: string; valid: boolean; status: string; issues: unknown[] }) => void;
+	/** A Policy step was completed: one Record. */
+	onRecord?: (detail: { nodeId: string; recordId: string; result: RecordedResult }) => void;
+	onReceipt?: (detail: ReceiptResult & { nodeId: string }) => void;
+	/** The journey reached its end. */
+	onComplete?: (detail: { runId: string; records: JourneyRecord[] }) => void;
+	onLanguage?: (detail: { language: 'en' | 'sv' }) => void;
+	onError?: (error: ProseIDError) => void;
+}
+
+export interface JourneySummary {
+	id: string;
+	status: 'live' | 'paused';
+	title: string;
+	description: string;
+	policies: number;
+	questions: number;
+	language: 'en' | 'sv';
+	publisher: { slug: string; name: string; logo: string | null };
+	presentation: { theme?: ThemeName; appearance?: Appearance; colors?: Colors; attribution: Attribution };
+}
+
 export interface StepManifest {
 	apiVersion: string;
 	/** The journey this step belongs to; null for the test Policy and the editor preview. */
@@ -186,8 +223,18 @@ export declare class ProseIDStep {
 	validate(): Promise<unknown>;
 	destroy(): void;
 }
+export declare class ProseIDJourney {
+	/** Resolves once the start card, the resumed run or a failure screen is showing. */
+	readonly ready: Promise<ProseIDJourney>;
+	readonly summary: JourneySummary | null;
+	start(): Promise<void>;
+	resume(): Promise<void>;
+	destroy(): void;
+}
 export declare const VERSION: string;
 export declare const THEME_NAMES: readonly ThemeName[];
 export declare const COLOR_TOKEN_NAMES: readonly (keyof Colors)[];
+export declare function mountJourney(target: string | Element, options: JourneyOptions): ProseIDJourney;
 export declare function mountStep(target: string | Element, options: StepOptions): ProseIDStep;
 export declare function mountTest(target: string | Element, options: TestOptions): ProseIDStep;
+export declare function mountAll(defaults?: Partial<JourneyOptions>): ProseIDJourney[];
