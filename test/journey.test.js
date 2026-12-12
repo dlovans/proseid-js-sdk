@@ -299,7 +299,7 @@ describe('A journey across several Policies', () => {
 				return init.method === 'GET' ? response({ ok: true, journey: { ...summary, policies: 2 } }) : response({ token: TOKEN, ...run(contact) }, 201);
 			}
 			if (body?.action === 'contact') {
-				if (body.values.company) return response({ ok: false, error: 'bad_contact', fields: { company: 'Not allowed.' } }, 400);
+				if (body.values.company) return response({ ok: false, error: 'bad_contact', fields: { company: 'Not allowed.', name: 'Too long.' }, codes: { name: 'too_long' } }, 400);
 				given = body.values;
 				return response(run(intake));
 			}
@@ -365,6 +365,9 @@ describe('A journey across several Policies', () => {
 		submitContact();
 		await vi.waitFor(() => expect(contactInput('company').getAttribute('aria-invalid')).toBe('true'));
 		expect(root().textContent).toContain('Please check this value.');
+		// The server's reason code picks the message, not its English text.
+		expect(root().querySelector('#' + contactInput('name').getAttribute('aria-describedby')).textContent).toBe('This is too long.');
+		expect(root().textContent).not.toContain('Too long.');
 		type(contactInput('company'), '');
 		submitContact();
 		await vi.waitFor(() => expect(stepRoot()).toBeTruthy());
@@ -461,10 +464,13 @@ describe('A journey across several Policies', () => {
 		reply = () => response({ ok: false, error: 'rate_limited' }, 429);
 		panel.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 		await vi.waitFor(() => expect(panel.querySelector('.receipt-status').textContent).toBe('Too many email attempts. Wait a few minutes and try again.'));
+		reply = () => response({ ok: false, error: 'email_limit_reached' }, 409);
+		panel.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(panel.querySelector('.receipt-status').textContent).toBe('No more copies can be sent for this journey.'));
 		reply = () => response({ ok: true, sent: 1 });
 		panel.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 		await vi.waitFor(() => expect(panel.querySelector('.receipt-status').dataset.state).toBe('sent'));
-		expect(calls.filter((c) => c.body?.action === 'email')).toHaveLength(3);
+		expect(calls.filter((c) => c.body?.action === 'email')).toHaveLength(4);
 		// The routing question still works with the offer open.
 		expect(root().querySelectorAll('.journey-choice')).toHaveLength(2);
 	});

@@ -216,8 +216,9 @@ export class ProseIDJourney {
 		} catch (error) {
 			if (error?.code !== 'bad_contact' || this.destroyed) return this.fail(error);
 			this.emit('error', { error });
-			const fields = error.details?.fields && typeof error.details.fields === 'object' ? error.details.fields : {};
-			this.contactErrors = contactProblems.call(this, step, values, fields);
+			const plain = (value) => (value && typeof value === 'object' ? value : {});
+			// `codes` says why (required, invalid, too_long), so the message is in the respondent's language.
+			this.contactErrors = contactProblems.call(this, step, values, plain(error.details?.fields), plain(error.details?.codes));
 			this.redraw();
 			focusContactError.call(this);
 		}

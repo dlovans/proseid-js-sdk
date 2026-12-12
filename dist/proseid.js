@@ -213,6 +213,9 @@ var en = {
     invalid_email: "Enter a valid email address.",
     receipt_not_available: "This completed Record is not available for email delivery.",
     nothing_to_send: "There\u2019s nothing to send yet. Finish a Policy first.",
+    email_not_offered: "This journey doesn\u2019t send copies by email.",
+    email_limit_reached: "No more copies can be sent for this journey.",
+    email_expired: "Copies can no longer be sent for this journey.",
     email_not_configured: "Email delivery is temporarily unavailable.",
     send_failed: "The copy could not be sent. Try again.",
     signing_not_available: "This signature method is not available here.",
@@ -450,6 +453,9 @@ var sv = {
     invalid_email: "Ange en giltig e-postadress.",
     receipt_not_available: "Den h\xE4r slutf\xF6rda posten kan inte skickas med e-post.",
     nothing_to_send: "Det finns inget att skicka \xE4n. Slutf\xF6r en policy f\xF6rst.",
+    email_not_offered: "Den h\xE4r resan skickar inte kopior via mejl.",
+    email_limit_reached: "Det g\xE5r inte att skicka fler kopior f\xF6r den h\xE4r resan.",
+    email_expired: "Det g\xE5r inte l\xE4ngre att skicka kopior f\xF6r den h\xE4r resan.",
     email_not_configured: "E-postutskick \xE4r tillf\xE4lligt otillg\xE4ngligt.",
     send_failed: "Kopian kunde inte skickas. F\xF6rs\xF6k igen.",
     signing_not_available: "Den h\xE4r signaturmetoden \xE4r inte tillg\xE4nglig h\xE4r.",
@@ -4436,7 +4442,7 @@ function contactValues(step, values) {
   }
   return out;
 }
-function contactProblems(step, values, refused = {}) {
+function contactProblems(step, values, refused = {}, codes = {}) {
   const problems = {};
   for (const { key, required } of askedFields(step)) {
     const value = String(values?.[key] ?? "").trim();
@@ -4445,7 +4451,9 @@ function contactProblems(step, values, refused = {}) {
     if (!value && required) problem = this.copy.required(label);
     else if (value && key === "email" && !EMAIL_RE.test(value)) problem = this.copy.receiptInvalid;
     else if (value && key === "phone" && (!PHONE_RE.test(value) || value.replace(/\D/g, "").length < 6)) problem = this.copy.contactPhoneInvalid;
-    else if (refused[key]) problem = key === "email" ? this.copy.receiptInvalid : key === "phone" ? this.copy.contactPhoneInvalid : this.copy.checkValue;
+    else if (codes[key] === "required") problem = this.copy.required(label);
+    else if (codes[key] === "too_long") problem = this.copy.tooLong;
+    else if (refused[key] || codes[key]) problem = key === "email" ? this.copy.receiptInvalid : key === "phone" ? this.copy.contactPhoneInvalid : this.copy.checkValue;
     if (problem) problems[key] = problem;
   }
   return problems;
@@ -4801,8 +4809,8 @@ var ProseIDJourney = class {
     } catch (error) {
       if (error?.code !== "bad_contact" || this.destroyed) return this.fail(error);
       this.emit("error", { error });
-      const fields = error.details?.fields && typeof error.details.fields === "object" ? error.details.fields : {};
-      this.contactErrors = contactProblems.call(this, step, values, fields);
+      const plain = (value) => value && typeof value === "object" ? value : {};
+      this.contactErrors = contactProblems.call(this, step, values, plain(error.details?.fields), plain(error.details?.codes));
       this.redraw();
       focusContactError.call(this);
     }

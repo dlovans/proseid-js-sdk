@@ -36,7 +36,7 @@ export function contactValues(step, values) {
  * What is wrong with each detail, in the respondent's language. The server's `bad_contact` fields
  * mark the ones it refused; this browser's own check says why where it can.
  */
-export function contactProblems(step, values, refused = {}) {
+export function contactProblems(step, values, refused = {}, codes = {}) {
 	const problems = {};
 	for (const { key, required } of askedFields(step)) {
 		const value = String(values?.[key] ?? '').trim();
@@ -45,7 +45,9 @@ export function contactProblems(step, values, refused = {}) {
 		if (!value && required) problem = this.copy.required(label);
 		else if (value && key === 'email' && !EMAIL_RE.test(value)) problem = this.copy.receiptInvalid;
 		else if (value && key === 'phone' && (!PHONE_RE.test(value) || value.replace(/\D/g, '').length < 6)) problem = this.copy.contactPhoneInvalid;
-		else if (refused[key]) problem = key === 'email' ? this.copy.receiptInvalid : key === 'phone' ? this.copy.contactPhoneInvalid : this.copy.checkValue;
+		else if (codes[key] === 'required') problem = this.copy.required(label);
+		else if (codes[key] === 'too_long') problem = this.copy.tooLong;
+		else if (refused[key] || codes[key]) problem = key === 'email' ? this.copy.receiptInvalid : key === 'phone' ? this.copy.contactPhoneInvalid : this.copy.checkValue;
 		if (problem) problems[key] = problem;
 	}
 	return problems;
