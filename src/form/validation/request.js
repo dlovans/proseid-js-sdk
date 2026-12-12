@@ -33,16 +33,38 @@ export function scheduleValidation(delay, names = null, { includeRequired = fals
 	clearTimeout(this.validationTimer);
 	this.validationScheduled = true;
 	this.updateValidationNavigator();
-	this.validationTimer = setTimeout(() => {
+	const run = () => {
+		this.validationTimer = null;
+		this.pendingValidation = null;
 		this.validationScheduled = false;
 		const localIssues = names?.length ? this.localValidationIssues(names, { includeRequired }) : [];
 		if (names?.length) this.renderLocalIssues(names, localIssues);
 		if (localIssues.some((issue) => issue.severity === 'error')) {
 			this.valid = false;
 			this.updateSubmitState();
-			this.setStatus('idle', this.copy.incomplete);
+			this.settleValidation();
+			this.updateValidationNavigator();
 			return;
 		}
 		this.validate();
-	}, Math.max(0, delay));
+	};
+	this.pendingValidation = run;
+	this.validationTimer = setTimeout(run, Math.max(0, delay));
+}
+
+/** Run the waiting check now instead of after its delay (nothing happens if none waits). */
+export function flushScheduledValidation() {
+	const run = this.pendingValidation;
+	clearTimeout(this.validationTimer);
+	this.validationTimer = null;
+	this.pendingValidation = null;
+	run?.();
+}
+
+/** Drop the waiting check: the caller checks the answers itself or the step is going away. */
+export function cancelScheduledValidation() {
+	clearTimeout(this.validationTimer);
+	this.validationTimer = null;
+	this.pendingValidation = null;
+	this.validationScheduled = false;
 }

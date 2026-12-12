@@ -4,8 +4,7 @@ import { normalizedResponses } from '../validation/request.js';
 export async function submit(event) {
 	event.preventDefault();
 	if (this.destroyed || this.submitting) return;
-	clearTimeout(this.validationTimer);
-	this.validationScheduled = false;
+	this.cancelScheduledValidation();
 	this.submittedAttempted = true;
 	const localIssues = this.localValidationIssues(null, { includeRequired: true });
 	if (localIssues.some((issue) => issue.severity === 'error')) {
@@ -13,6 +12,8 @@ export async function submit(event) {
 		const currentServerIssues =
 			this.lastValidationFingerprint === fingerprint ? this.lastValidation?.issues || [] : [];
 		this.renderIssues([...currentServerIssues, ...localIssues]);
+		this.valid = false;
+		this.settleValidation();
 		this.validationNavigatorOpen = true;
 		this.updateValidationNavigator();
 		await this.navigateToFirstProblem(this.validationProblems());

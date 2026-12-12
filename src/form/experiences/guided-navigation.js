@@ -1,7 +1,9 @@
 import { text } from '../dom.js';
 
 export function goToGuidedQuestion(name) {
-	clearTimeout(this.validationTimer);
+	// A check still waiting on its delay belongs to the answer just given: send it now rather than
+	// drop it, so that answer is checked and the navigator doesn't stay on "checking".
+	this.flushScheduledValidation();
 	const entries = this.visibleFields();
 	const index = entries.findIndex(([entryName]) => entryName === name);
 	if (index < 0) return;
@@ -22,7 +24,7 @@ export function goToGuidedQuestion(name) {
 
 export async function guidedContinue() {
 	if (this.guidedNext.disabled) return;
-	clearTimeout(this.validationTimer);
+	this.cancelScheduledValidation();
 	const entries = this.visibleFields();
 	const current = entries[this.guidedIndex];
 	if (!current) return;
@@ -31,7 +33,10 @@ export async function guidedContinue() {
 	const localIssues = this.localValidationIssues([currentName], { includeRequired: true });
 	this.renderLocalIssues([currentName], localIssues);
 	if (localIssues.some((issue) => issue.severity === 'error')) {
+		this.valid = false;
+		this.settleValidation();
 		this.refreshGuided();
+		this.updateValidationNavigator();
 		currentField.control?.focus?.();
 		return;
 	}

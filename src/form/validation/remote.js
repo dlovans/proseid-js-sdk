@@ -4,9 +4,14 @@ export async function validate() {
 	if (this.destroyed || !this.manifest) return null;
 	const { responses, fingerprint } = this.validationRequest();
 	if (this.lastValidation && this.lastValidationFingerprint === fingerprint) {
+		// The answers went back to ones already checked (for example a choice flipped and flipped
+		// back while its check was out): reuse that result and end "checking" here too.
 		this.validationScheduled = false;
+		this.valid = this.lastValidation.valid === true;
 		this.renderIssues(this.lastValidation.issues || []);
 		this.updateSubmitState();
+		this.settleValidation({ checked: true });
+		this.updateValidationNavigator();
 		return this.lastValidation;
 	}
 	if (this.validationPromise && this.validationPromiseFingerprint === fingerprint) {
@@ -35,13 +40,9 @@ export async function validate() {
 			this.validationLocked = false;
 			this.applyDefinitions(result.definitions || {});
 			this.renderIssues(result.issues || []);
-			if (this.experience === 'determination') {
-				this.determinationActivity?.classList.remove('evaluating');
-				if (this.determinationActivity) this.determinationActivity.querySelector('span').textContent = this.copy.determinationAuto;
-				this.refreshDetermination();
-			}
+			if (this.experience === 'determination') this.refreshDetermination();
 			this.updateSubmitState();
-			this.setStatus(this.valid ? 'ready' : 'idle', this.valid ? this.copy.ready : this.copy.incomplete);
+			this.settleValidation({ checked: true });
 			this.emit('validation', { valid: this.valid, status: result.status, issues: result.issues || [] });
 			return result;
 		} catch (error) {
@@ -50,7 +51,7 @@ export async function validate() {
 			this.valid = false;
 			this.updateSubmitState();
 			const message = errorMessage(error.code, this.copy.checkFailed);
-			this.setStatus('error', message);
+			this.settleValidation({ state: 'error', message });
 			if (error?.code === 'step_changed' && this.formError) {
 				this.validationLocked = true;
 				this.formError.hidden = false;
@@ -75,4 +76,20 @@ export async function validate() {
 			this.updateValidationNavigator();
 		}
 	}
+}
+
+/**
+ * End "checking" however a check ends: with a result, a reused result, a local error that never
+ * reaches the server, or a failure. Resets the determination indicator and the status line.
+ * @param {{ checked?: boolean, state?: string, message?: string }} [outcome]
+ */
+export function settleValidation({ checked = false, state, message } = {}) {
+	if (this.experience === 'determination' && this.determinationActivity) {
+		this.determinationActivity.classList.remove('evaluating');
+		this.determinationActivity.querySelector('span').textContent = checked
+			? this.copy.determinationAuto
+			: this.copy.determinationWaiting;
+	}
+	const ready = checked && this.valid;
+	this.setStatus(state ?? (ready ? 'ready' : 'idle'), message ?? (ready ? this.copy.ready : this.copy.incomplete));
 }

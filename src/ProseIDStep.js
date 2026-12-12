@@ -20,9 +20,9 @@ import { renderValidationNavigator, updateValidationNavigator, navigateToFirstPr
 import { renderDatePicker } from './form/controls/date-picker.js';
 import { renderField } from './form/controls/field.js';
 import { change } from './form/validation/answers.js';
-import { validationRequest, invalidateStaleValidationRequest, scheduleValidation } from './form/validation/request.js';
+import { validationRequest, invalidateStaleValidationRequest, scheduleValidation, flushScheduledValidation, cancelScheduledValidation } from './form/validation/request.js';
 import { localValidationIssues, renderLocalIssues } from './form/validation/local-issues.js';
-import { validate } from './form/validation/remote.js';
+import { validate, settleValidation } from './form/validation/remote.js';
 import { applyDefinitions, clearStaleFieldEvaluation, shouldShow, renderIssues } from './form/validation/display.js';
 import { collectBasicSignature } from './form/completion/signature.js';
 import { submit } from './form/completion/submit.js';
@@ -135,7 +135,10 @@ export class ProseIDStep {
 	localValidationIssues(names, options = undefined) { return localValidationIssues.call(this, names, options); }
 	renderLocalIssues(names, issues = undefined) { return renderLocalIssues.call(this, names, issues); }
 	scheduleValidation(delay, names = undefined, options = undefined) { return scheduleValidation.call(this, delay, names, options); }
+	flushScheduledValidation() { return flushScheduledValidation.call(this); }
+	cancelScheduledValidation() { return cancelScheduledValidation.call(this); }
 	validate() { return validate.call(this); }
+	settleValidation(outcome = undefined) { return settleValidation.call(this, outcome); }
 	applyDefinitions(definitions) { return applyDefinitions.call(this, definitions); }
 	clearStaleFieldEvaluation(name) { return clearStaleFieldEvaluation.call(this, name); }
 	shouldShow(issue) { return shouldShow.call(this, issue); }
@@ -159,8 +162,7 @@ export class ProseIDStep {
 	destroy() {
 		this.destroyed = true;
 		this.validationSequence += 1;
-		clearTimeout(this.validationTimer);
-		this.validationScheduled = false;
+		this.cancelScheduledValidation();
 		this.validationInFlight = false;
 		this.validationAbort?.abort();
 		this.signatureCancel?.();
