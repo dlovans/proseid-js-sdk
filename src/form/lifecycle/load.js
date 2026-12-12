@@ -1,5 +1,5 @@
 import { ProseIDError } from '../../errors.js';
-import { messagesFor } from '../../i18n.js';
+import { markLanguage, messagesFor } from '../../i18n.js';
 import { normalizeAttribution } from '../../presentation.js';
 import { normalizeLocale, readLocalePreference } from './preferences.js';
 
@@ -17,6 +17,7 @@ export async function load() {
 		this.attribution = normalizeAttribution(this.manifest.presentation?.attribution ?? this.attribution);
 		this.locale = this.explicitLocale || readLocalePreference() || normalizeLocale(this.manifest.step?.language);
 		this.copy = messagesFor(this.locale, this.options.messages);
+		markLanguage(this.target, this.locale);
 		this.api.setAttribution?.(this.attribution);
 		// A live journey owns its curated theme. The mount option remains the loading/test fallback,
 		// but production presentation cannot drift between the hosted and embedded renderers.

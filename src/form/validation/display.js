@@ -48,7 +48,7 @@ export function renderIssues(issues) {
 		if (field) {
 			field.error.textContent = friendlyIssue(issue, field.label, this.copy);
 			for (const control of field.controls || [field.control]) control.setAttribute('aria-invalid', 'true');
-		} else formIssues.push(friendlyIssue(issue, 'This field', this.copy));
+		} else formIssues.push(friendlyIssue(issue, this.copy.thisField, this.copy));
 	}
 	if (this.submittedAttempted && this.experience === 'checklist') {
 		for (const name of this.checklistControlNames()) {

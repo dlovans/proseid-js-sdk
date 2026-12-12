@@ -148,7 +148,7 @@ export function stateScreen(kind, error = null) {
 	content.append(
 		text('div', 'seal', '!'),
 		text('h1', '', this.copy[title]),
-		text('p', 'journey-body', body ? this.copy[body] : errorMessage(error?.code, error?.message))
+		text('p', 'journey-body', body ? this.copy[body] : errorMessage(error?.code, error?.message, this.copy))
 	);
 	if (next) {
 		const actions = text('div', 'journey-actions');

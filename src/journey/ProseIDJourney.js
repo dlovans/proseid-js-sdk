@@ -1,5 +1,5 @@
 import { ProseIDError } from '../errors.js';
-import { messagesFor } from '../i18n.js';
+import { markLanguage, messagesFor, restoreLanguage } from '../i18n.js';
 import { normalizeAttribution } from '../presentation.js';
 import { normalizeLocale, readLocalePreference, saveLocalePreference } from '../form/lifecycle/preferences.js';
 import { renderLanguageSelector } from '../form/lifecycle/language.js';
@@ -56,6 +56,7 @@ export class ProseIDJourney {
 	setCopy(locale) {
 		this.locale = locale;
 		this.copy = messagesFor(locale, this.options.messages);
+		markLanguage(this.target, locale);
 	}
 
 	async load() {
@@ -213,5 +214,6 @@ export class ProseIDJourney {
 		this.destroyed = true;
 		this.closeStep();
 		this.shadow.replaceChildren();
+		restoreLanguage(this.target);
 	}
 }

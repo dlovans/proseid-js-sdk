@@ -88,8 +88,8 @@ export async function submit(event) {
 		this.updateSubmitState();
 		this.setButtonBusy(this.submitButton, false, this.options.submitLabel || this.defaultSubmitLabel());
 		this.formError.hidden = false;
-		this.formError.textContent = errorMessage(error.code, error.message);
-		this.setStatus('error', 'Submission not saved');
+		this.formError.textContent = errorMessage(error.code, error.message, this.copy);
+		this.setStatus('error', this.copy.submissionNotSaved);
 		this.emit('error', { error });
 	}
 }

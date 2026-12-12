@@ -50,7 +50,7 @@ export async function validate() {
 			if (sequence !== this.validationSequence) return null;
 			this.valid = false;
 			this.updateSubmitState();
-			const message = errorMessage(error.code, this.copy.checkFailed);
+			const message = errorMessage(error.code, this.copy.checkFailed, this.copy);
 			this.settleValidation({ state: 'error', message });
 			if (error?.code === 'step_changed' && this.formError) {
 				this.validationLocked = true;

@@ -1,4 +1,4 @@
-import { messagesFor } from '../../i18n.js';
+import { markLanguage, messagesFor } from '../../i18n.js';
 import { normalizeLocale, saveLocalePreference } from './preferences.js';
 import { text } from '../dom.js';
 
@@ -8,6 +8,7 @@ export function setLocale(locale) {
 	const restoreGuidedReview = this.experience === 'guided_assessment' && this.guidedPhase === 'review';
 	this.locale = next;
 	this.copy = messagesFor(next, this.options.messages);
+	markLanguage(this.target, next);
 	saveLocalePreference(next);
 	for (const cleanup of this.cleanupFns.splice(0)) cleanup();
 	this.fields.clear();

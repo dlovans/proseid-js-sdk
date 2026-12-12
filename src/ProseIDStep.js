@@ -1,5 +1,5 @@
 import { ProseIDError } from './errors.js';
-import { messagesFor } from './i18n.js';
+import { markLanguage, messagesFor, restoreLanguage } from './i18n.js';
 import { normalizeAttribution } from './presentation.js';
 import { normalizeLocale, readLocalePreference } from './form/lifecycle/preferences.js';
 import { load, seedValues, needsMountCheck } from './form/lifecycle/load.js';
@@ -46,6 +46,7 @@ export class ProseIDStep {
 		this.explicitLocale = this.options.locale ? normalizeLocale(this.options.locale) : '';
 		this.locale = this.explicitLocale || readLocalePreference() || 'en';
 		this.copy = messagesFor(this.locale, this.options.messages);
+		markLanguage(this.target, this.locale);
 		this.attribution = normalizeAttribution(this.options.branding?.proseid);
 		this.api = this.options.transport;
 		for (const method of ['manifest', 'validate', 'complete']) {
@@ -170,5 +171,6 @@ export class ProseIDStep {
 		for (const cleanup of this.cleanupFns.splice(0)) cleanup();
 		this.shadow.replaceChildren();
 		this.fields.clear();
+		restoreLanguage(this.target);
 	}
 }
