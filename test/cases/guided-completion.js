@@ -90,7 +90,7 @@ export function guidedCompletionTests() {
 		root.querySelector('.guided-navigation .primary-action').click();
 		await vi.waitFor(() => expect(root.querySelector('.guided-review').hidden).toBe(false));
 		root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-		await vi.waitFor(() => expect(root.textContent).toContain('Audit record guided_record'));
+		await vi.waitFor(() => expect(root.textContent).toContain('Record guided_record'));
 		expect(root.querySelector('.recorded-result').textContent).toContain('Eligible');
 		expect(fetch.mock.calls.filter(([, init]) => init.method === 'POST' && JSON.parse(init.body).action === 'complete')).toHaveLength(1);
 	});

@@ -35,7 +35,7 @@ export const sv = {
 	privacyWhiteLabel: 'Kontrolleras säkert. Skickas först när du väljer Skicka.',
 	completeTitle: 'Inskickat.',
 	delivered: (publisher) => `Dina svar verifierades och levererades till ${publisher}.`,
-	auditRecord: (id) => `Revisionspost ${id}`,
+	auditRecord: (id) => `Post ${id}`,
 	testCompleteTitle: 'Testet är klart.',
 	testDelivered: 'Integrationen fungerar. Ingen post sparades eller debiterades.',
 	testRecord: (id) => `Testreferens ${id}`,

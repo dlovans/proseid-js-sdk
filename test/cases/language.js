@@ -42,7 +42,7 @@ export function languageTests() {
 			.filter((payload) => payload?.action === 'validate').length;
 		expect(validationsAfterSwitch).toBe(validationsBeforeSwitch);
 		root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-		await vi.waitFor(() => expect(root.textContent).toContain('Audit record language_record'));
+		await vi.waitFor(() => expect(root.textContent).toContain('Record language_record'));
 		const completion = fetch.mock.calls
 			.map(([, init]) => init?.body ? JSON.parse(init.body) : null)
 			.find((payload) => payload?.action === 'complete');

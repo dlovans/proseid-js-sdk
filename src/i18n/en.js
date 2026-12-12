@@ -35,7 +35,7 @@ export const en = {
 	privacyWhiteLabel: 'Checked securely. Sent only when you submit.',
 	completeTitle: 'Submission complete.',
 	delivered: (publisher) => `Your responses were verified and delivered to ${publisher}.`,
-	auditRecord: (id) => `Audit record ${id}`,
+	auditRecord: (id) => `Record ${id}`,
 	testCompleteTitle: 'Test complete.',
 	testDelivered: 'The integration works. No record was saved or billed.',
 	testRecord: (id) => `Test reference ${id}`,

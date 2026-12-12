@@ -51,10 +51,10 @@ export function completionTests() {
 		await vi.waitFor(() => expect(complete).toHaveBeenCalledWith(expect.objectContaining({ recordId: 'audit_123' })));
 		expect(root.querySelector('.completion-view')).not.toBeNull();
 		expect(root.querySelector('.completion-summary .seal .icon')).not.toBeNull();
-		expect(root.querySelector('.completion-summary-copy').textContent).toContain('Audit record audit_123');
+		expect(root.querySelector('.completion-summary-copy').textContent).toContain('Record audit_123');
 		expect(root.querySelector('.ledger.complete')).not.toBeNull();
 		expect(root.querySelector('.ledger.complete.completion-view')).toBeNull();
-		expect(root.textContent).toContain('Audit record audit_123');
+		expect(root.textContent).toContain('Record audit_123');
 		expect(root.textContent).toContain('Want a copy for your records?');
 		const email = root.querySelector('.receipt-input');
 		const emailButton = root.querySelector('.receipt-button');

@@ -53,7 +53,7 @@ export function recordedExperiencesTests() {
 		expect(root.textContent).not.toContain('Confirm the official deadline source.');
 		expect(completions).toBe(0);
 		root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-		await vi.waitFor(() => expect(root.textContent).toContain('Audit record determination_record'));
+		await vi.waitFor(() => expect(root.textContent).toContain('Record determination_record'));
 		expect(root.querySelector('.recorded-result').textContent).toContain('Within 72 hours');
 		expect(root.querySelector('.recorded-notices').textContent).toContain('Confirm the official deadline source.');
 		expect(completions).toBe(1);
@@ -100,7 +100,7 @@ export function recordedExperiencesTests() {
 		expect(root.querySelector('.checklist-progress').textContent).toContain('2/2');
 		expect(root.querySelector('.actions .submit').disabled).toBe(false);
 		root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-		await vi.waitFor(() => expect(root.textContent).toContain('Audit record checklist_record'));
+		await vi.waitFor(() => expect(root.textContent).toContain('Record checklist_record'));
 		expect(root.querySelector('.recorded-result').textContent).toContain('Controls current');
 	});
 
