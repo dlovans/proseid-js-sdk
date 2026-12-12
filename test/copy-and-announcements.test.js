@@ -94,3 +94,24 @@ describe('Swedish copy and the page language', () => {
 		expect(document.querySelector('#journey').hasAttribute('lang')).toBe(false);
 	});
 });
+
+describe('live messages', () => {
+	it('leaves an unchanged message alone, so it is not announced again', async () => {
+		const definitions = { a: { type: 'string', label: 'A' }, b: { type: 'string', label: 'B' } };
+		const issue = { field_id: 'a', severity: 'warning', kind: 'custom', message: 'Check A' };
+		const { step } = setup({ definitions, validate: async () => result(definitions, [issue]) });
+		await step.ready;
+		await step.validate();
+		const error = shadow().querySelector('[data-field="a"] .error') ?? step.fields.get('a').error;
+		await vi.waitFor(() => expect(error.textContent).not.toBe(''));
+		const writes = [];
+		new MutationObserver((records) => writes.push(...records)).observe(error, { childList: true, characterData: true, subtree: true });
+		const b = shadow().querySelector('input[name="b"]');
+		b.value = 'changed';
+		b.dispatchEvent(new Event('input', { bubbles: true }));
+		await step.validate();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(writes).toHaveLength(0);
+		expect(error.textContent).not.toBe('');
+	});
+});

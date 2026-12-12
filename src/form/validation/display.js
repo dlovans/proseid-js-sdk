@@ -36,29 +36,33 @@ export function shouldShow(issue) {
 	return issue?.severity === 'warning' || issue?.severity === 'notice';
 }
 
+/**
+ * Show the issues to show now. The messages sit in live regions, so only what changed is written:
+ * a screen reader announces a new or changed message, not every message again on each check.
+ */
 export function renderIssues(issues) {
-	for (const field of this.fields.values()) {
-		field.error.textContent = '';
-		for (const control of field.controls || [field.control]) control.setAttribute('aria-invalid', 'false');
-	}
+	const messages = new Map();
 	const formIssues = [];
 	for (const issue of issues) {
 		if (!this.shouldShow(issue)) continue;
 		const field = this.fields.get(issue.field_id);
-		if (field) {
-			field.error.textContent = friendlyIssue(issue, field.label, this.copy);
-			for (const control of field.controls || [field.control]) control.setAttribute('aria-invalid', 'true');
-		} else formIssues.push(friendlyIssue(issue, this.copy.thisField, this.copy));
+		if (field) messages.set(issue.field_id, friendlyIssue(issue, field.label, this.copy));
+		else formIssues.push(friendlyIssue(issue, this.copy.thisField, this.copy));
 	}
 	if (this.submittedAttempted && this.experience === 'checklist') {
 		for (const name of this.checklistControlNames()) {
-			if (this.reviewed.has(name)) continue;
-			const field = this.fields.get(name);
-			if (!field || field.error.textContent) continue;
-			field.error.textContent = this.copy.checklistChoose;
-			for (const control of field.controls || [field.control]) control.setAttribute('aria-invalid', 'true');
+			if (!this.reviewed.has(name) && this.fields.has(name) && !messages.get(name)) messages.set(name, this.copy.checklistChoose);
 		}
 	}
-	this.formError.textContent = formIssues.join(' ');
+	for (const [name, field] of this.fields) {
+		const message = messages.get(name) || '';
+		if (field.error.textContent !== message) field.error.textContent = message;
+		const invalid = String(messages.has(name));
+		for (const control of field.controls || [field.control]) {
+			if (control.getAttribute('aria-invalid') !== invalid) control.setAttribute('aria-invalid', invalid);
+		}
+	}
+	const formMessage = formIssues.join(' ');
+	if (this.formError.textContent !== formMessage) this.formError.textContent = formMessage;
 	this.formError.hidden = formIssues.length === 0;
 }
