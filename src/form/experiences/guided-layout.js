@@ -150,9 +150,12 @@ export function refreshGuided() {
 		if (!active || list.scrollHeight <= list.clientHeight) return;
 		const listBounds = list.getBoundingClientRect();
 		const activeBounds = active.getBoundingClientRect();
+		// Keep a few pixels between the active row and the list's edge: rows sit on fractional
+		// pixels, so scrolling them exactly flush can round past the edge.
+		const inset = 4;
 		let nextTop = list.scrollTop;
-		if (activeBounds.top < listBounds.top) nextTop -= listBounds.top - activeBounds.top;
-		else if (activeBounds.bottom > listBounds.bottom) nextTop += activeBounds.bottom - listBounds.bottom;
+		if (activeBounds.top < listBounds.top + inset) nextTop -= listBounds.top + inset - activeBounds.top;
+		else if (activeBounds.bottom > listBounds.bottom - inset) nextTop += activeBounds.bottom - (listBounds.bottom - inset);
 		if (Math.abs(nextTop - list.scrollTop) < 1) return;
 		const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 		list.scrollTo({ top: Math.max(0, nextTop), behavior: reducedMotion ? 'auto' : 'smooth' });
