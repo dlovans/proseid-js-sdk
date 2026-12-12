@@ -46,8 +46,12 @@ export function renderField(name, definition) {
 		const yes = text('button', '', this.copy.yes);
 		const no = text('button', '', this.copy.no);
 		yes.type = no.type = 'button';
-		yes.setAttribute('aria-pressed', 'false');
-		no.setAttribute('aria-pressed', 'false');
+		// Drawn again (for example after a language change): show the answer already chosen.
+		const chosen = this.reviewed.has(name) ? this.values[name] : undefined;
+		yes.classList.toggle('selected', chosen === true);
+		no.classList.toggle('selected', chosen === false);
+		yes.setAttribute('aria-pressed', String(chosen === true));
+		no.setAttribute('aria-pressed', String(chosen === false));
 		yes.addEventListener('click', () => this.setChecklistBoolean(name, true));
 		no.addEventListener('click', () => this.setChecklistBoolean(name, false));
 		choices.append(yes, no);
