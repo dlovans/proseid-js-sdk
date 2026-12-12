@@ -2910,8 +2910,10 @@ function localValidationIssues(names, { includeRequired = false } = {}) {
 }
 function renderLocalIssues(names, issues = this.localValidationIssues(names)) {
   const selected = new Set(names || []);
-  const retained = (this.lastValidation?.issues || []).filter((issue) => !selected.has(issue?.field_id));
-  this.renderIssues([...retained, ...issues]);
+  const others = (list) => list.filter((issue) => !selected.has(issue?.field_id));
+  const local = others(this.localValidationIssues(null, { includeRequired: this.submittedAttempted }));
+  const server = others(this.lastValidation?.issues || []);
+  this.renderIssues([...local, ...server, ...issues]);
 }
 
 // src/form/validation/remote.js

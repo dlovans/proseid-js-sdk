@@ -131,3 +131,19 @@ describe('the check on mount', () => {
 		expect(transport.validate).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('after Submit with answers missing', () => {
+	it('names every missing answer, not only the one it moves to', async () => {
+		const definitions = {
+			basis: { type: 'select', label: 'Documented exemption', required: true, options: ['none', 'farm'] },
+			confirmed: { type: 'boolean', label: 'The facts are confirmed', required: true }
+		};
+		const { step, root, transport } = setup('form', definitions);
+		await step.ready;
+		expect(transport.validate).not.toHaveBeenCalled();
+		root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(step.fields.get('basis').error.textContent).toMatch(/Documented exemption is required/));
+		expect(step.fields.get('confirmed').error.textContent).toMatch(/The facts are confirmed is required/);
+	});
+});
+
