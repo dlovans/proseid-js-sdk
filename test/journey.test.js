@@ -184,6 +184,41 @@ describe('Embedded journeys', () => {
 		await vi.waitFor(() => expect(calls).toHaveLength(2));
 		expect(calls[1].headers['x-proseid-attribution']).toBe('hidden');
 	});
+
+	it('keeps the answers given on a step and brings them back when the page is reloaded', async () => {
+		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
+		const first = server();
+		await mount({ fetch: first.fetch, autoStart: true }).ready;
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('input[name="full_name"]')).toBeTruthy());
+		const name = stepRoot().querySelector('input[name="full_name"]');
+		name.value = 'Ada';
+		name.dispatchEvent(new Event('input', { bubbles: true }));
+		const key = `proseid:journey-answers:${RUN}:intake`;
+		const saved = JSON.parse(sessionStorage.getItem(key));
+		expect(saved.values).toMatchObject({ full_name: 'Ada' });
+		expect(Date.parse(saved.savedAt)).not.toBeNaN();
+
+		for (const journey of roots.splice(0)) journey.destroy();
+		document.body.innerHTML = '<div id="journey"></div>';
+		const second = server();
+		await mount({ fetch: second.fetch, autoStart: true }).ready;
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('input[name="full_name"]')?.value).toBe('Ada'));
+	});
+
+	it('forgets the answers kept for a step once it is complete', async () => {
+		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
+		const { fetch } = server();
+		await mount({ fetch, autoStart: true }).ready;
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('input[name="full_name"]')).toBeTruthy());
+		const name = stepRoot().querySelector('input[name="full_name"]');
+		name.value = 'Ada Lovelace';
+		name.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(sessionStorage.getItem(`proseid:journey-answers:${RUN}:intake`)).not.toBeNull();
+		stepRoot().querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(button('Continue')).toBeDefined());
+		expect(sessionStorage.getItem(`proseid:journey-answers:${RUN}:intake`)).toBeNull();
+	});
+
 	it('reads the summary and the kept run at the same time', async () => {
 		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
 		const started = [];

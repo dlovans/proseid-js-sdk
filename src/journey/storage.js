@@ -1,8 +1,9 @@
 /**
  * What an embedded journey keeps in the website's browser storage, like ProseID's hosted page:
- * the run's id and token in localStorage (to resume after a reload), and this tab's answers in
- * sessionStorage (to carry them into later Policy steps). Storage can be blocked; the run then still
- * works in this page.
+ * the run's id and token in localStorage (to resume after a reload), this tab's answers in
+ * sessionStorage (to carry them into later Policy steps), and the open step's answers so far, per
+ * run and step (to bring them back after a reload, a remount or a changed step). Storage can be
+ * blocked; the run then still works in this page.
  */
 const runKey = (journeyId) => `proseid:journey:${journeyId}`;
 const answersKey = (journeyId) => `proseid:journey-answers:${journeyId}`;
@@ -48,6 +49,35 @@ export function rememberAnswers(journeyId, values) {
 export function forgetAnswers(journeyId) {
 	try {
 		globalThis.sessionStorage?.removeItem(answersKey(journeyId));
+	} catch {
+		/* nothing to forget */
+	}
+}
+
+const stepAnswersKey = (runId, nodeId) => `proseid:journey-answers:${runId}:${nodeId}`;
+
+/** The answers given so far on a step that isn't complete yet: `{}` when there are none. */
+export function readStepAnswers(runId, nodeId) {
+	try {
+		const saved = JSON.parse(globalThis.sessionStorage?.getItem(stepAnswersKey(runId, nodeId)) || 'null');
+		const values = saved?.values;
+		return values && typeof values === 'object' && !Array.isArray(values) ? values : {};
+	} catch {
+		return {};
+	}
+}
+
+export function saveStepAnswers(runId, nodeId, values) {
+	try {
+		globalThis.sessionStorage?.setItem(stepAnswersKey(runId, nodeId), JSON.stringify({ values, savedAt: new Date().toISOString() }));
+	} catch {
+		/* not kept: a reload asks again */
+	}
+}
+
+export function forgetStepAnswers(runId, nodeId) {
+	try {
+		globalThis.sessionStorage?.removeItem(stepAnswersKey(runId, nodeId));
 	} catch {
 		/* nothing to forget */
 	}

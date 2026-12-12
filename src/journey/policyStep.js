@@ -2,7 +2,7 @@ import { ProseIDStep } from '../ProseIDStep.js';
 import { text } from '../form/dom.js';
 import { carryForward, hideCarriedQuestions } from './carry.js';
 import { createRunStepTransport } from './runTransport.js';
-import { rememberAnswers, tabAnswers } from './storage.js';
+import { forgetStepAnswers, readStepAnswers, rememberAnswers, saveStepAnswers, tabAnswers } from './storage.js';
 
 /** The Policy step's own events; the journey stops them at the step and passes on what it promises. */
 const STEP_EVENTS = ['ready', 'change', 'validation', 'submit', 'signing', 'complete', 'receipt', 'language', 'error'];
@@ -11,12 +11,15 @@ const STOPS_STEP = new Set(['run_not_found', 'run_expired', 'step_changed', 'che
 
 /**
  * The run's current Policy step, drawn by `ProseIDStep` inside the journey. Earlier answers are
- * carried in (and hidden), and the step completes through the run, which sends back the next step.
+ * carried in (and hidden), answers already given on this step come back after a reload or a
+ * remount, and the step completes through the run, which sends back the next step.
  * Called with the journey as `this`.
  */
 export function showPolicyStep(step) {
 	const carried = carryForward(step.policy?.schema?.definitions ?? {}, { ...(this.state.answers ?? {}), ...tabAnswers(this.journeyId) });
-	let latest = { ...carried };
+	const runId = this.run.runId;
+	const given = readStepAnswers(runId, step.nodeId);
+	let latest = { ...given, ...carried };
 	const host = text('div', 'journey-step');
 	const next = text('div', 'journey-next');
 	next.hidden = true;
@@ -35,14 +38,19 @@ export function showPolicyStep(step) {
 		transport: hideCarriedQuestions(new Set(Object.keys(carried)), transport),
 		recordId: `j-${this.run.runId}-${step.nodeId}`,
 		locale: this.chosenLocale || this.explicitLocale || undefined,
-		initialValues: carried,
+		initialValues: { ...given, ...carried },
 		theme: o.theme, colors: o.colors, appearance: o.appearance, branding: o.branding, nonce: o.nonce, messages: o.messages,
 		validateDelay: o.validateDelay, showProgress: o.showProgress, autoFocusCompletion: o.autoFocusCompletion, submitLabel: o.submitLabel,
-		onChange: (detail) => { latest = { ...detail.values }; forward('change')(detail); },
+		onChange: (detail) => {
+			latest = { ...detail.values };
+			saveStepAnswers(runId, step.nodeId, latest);
+			forward('change')(detail);
+		},
 		onValidation: forward('validation'),
 		onReceipt: forward('receipt'),
 		onComplete: (result) => {
 			rememberAnswers(this.journeyId, latest);
+			forgetStepAnswers(runId, step.nodeId);
 			this.emit('record', { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
 			if (!this.nextState) return;
 			const button = text('button', 'submit', this.copy.continue);
