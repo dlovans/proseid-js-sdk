@@ -1368,7 +1368,8 @@ var journeyStyles = `
 .journey-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 2px; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
 .journey-bar b { margin-right: auto; overflow: hidden; color: var(--proseid-ink); font: 500 13px/1.3 var(--proseid-font); letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
 .journey-count { color: var(--proseid-success); }
-.journey-card .body { display: grid; gap: 14px; padding: 4px var(--proseid-body-pad) var(--proseid-body-pad); }
+.journey-card .brands { margin-bottom: 0; }
+.journey-card .body { display: grid; gap: 14px; padding: calc(var(--proseid-body-pad) - 2px) var(--proseid-body-pad) var(--proseid-body-pad); }
 .journey-card h1 { margin: 0; font: 500 clamp(24px, 4.5vw, 32px)/1.08 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
 .journey-card .description, .journey-body { max-width: 62ch; margin: 0; color: var(--proseid-copy); font-size: 14px; line-height: 1.6; text-wrap: pretty; white-space: pre-line; }
 .journey-facts { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--proseid-muted); font: 500 11px/1.4 var(--proseid-mono-font); list-style: none; }
