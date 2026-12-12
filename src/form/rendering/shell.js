@@ -1,17 +1,8 @@
-import { styles } from '../../styles.js';
+import { adoptStyles } from '../../stylesheet.js';
 import { text } from '../dom.js';
 
 export function installStyles() {
-	if ('adoptedStyleSheets' in this.shadow && typeof CSSStyleSheet !== 'undefined' && CSSStyleSheet.prototype.replaceSync) {
-		const sheet = new CSSStyleSheet();
-		sheet.replaceSync(styles);
-		this.shadow.adoptedStyleSheets = [sheet];
-	} else {
-		const style = document.createElement('style');
-		if (this.options.nonce) style.setAttribute('nonce', this.options.nonce);
-		style.textContent = styles;
-		this.shadow.append(style);
-	}
+	adoptStyles(this.shadow, { nonce: this.options.nonce });
 }
 
 export function renderLoading() {

@@ -51,3 +51,21 @@ describe('requests give up instead of spinning forever', () => {
 		await expect(request).rejects.toMatchObject({ name: 'AbortError' });
 	});
 });
+
+describe('styles', () => {
+	it('every step on a page adopts the same parsed stylesheet', async () => {
+		document.body.innerHTML = '<div id="one"></div><div id="two"></div>';
+		const replaceSync = vi.spyOn(CSSStyleSheet.prototype, 'replaceSync');
+		const transport = () => ({ manifest: async () => manifest, validate: vi.fn(), complete: vi.fn() });
+		const { mountStep } = await import('../src/index.js');
+		const one = mountStep('#one', { transport: transport() });
+		const two = mountStep('#two', { transport: transport() });
+		await Promise.all([one.ready, two.ready]);
+		const first = document.querySelector('#one').shadowRoot.adoptedStyleSheets;
+		const second = document.querySelector('#two').shadowRoot.adoptedStyleSheets;
+		expect(first).toHaveLength(1);
+		expect(second[0]).toBe(first[0]);
+		expect(replaceSync.mock.calls.length).toBeLessThanOrEqual(1);
+		replaceSync.mockRestore();
+	});
+});

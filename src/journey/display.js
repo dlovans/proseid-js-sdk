@@ -1,5 +1,4 @@
-import { styles } from '../styles.js';
-import { journeyStyles } from '../styles/journey.js';
+import { adoptStyles } from '../stylesheet.js';
 import { storeRun } from './storage.js';
 import { introScreen, renderBar, stateScreen } from './screens.js';
 
@@ -45,15 +44,5 @@ export function draw(build) {
 }
 
 export function installStyles() {
-	const css = styles + journeyStyles;
-	if ('adoptedStyleSheets' in this.shadow && typeof CSSStyleSheet !== 'undefined' && CSSStyleSheet.prototype.replaceSync) {
-		const sheet = new CSSStyleSheet();
-		sheet.replaceSync(css);
-		this.shadow.adoptedStyleSheets = [sheet];
-	} else {
-		const style = document.createElement('style');
-		if (this.options.nonce) style.setAttribute('nonce', this.options.nonce);
-		style.textContent = css;
-		this.shadow.append(style);
-	}
+	adoptStyles(this.shadow, { journey: true, nonce: this.options.nonce });
 }
