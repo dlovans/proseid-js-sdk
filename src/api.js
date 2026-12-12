@@ -3,6 +3,8 @@ import { VERSION } from './version.js';
 import { normalizeAttribution } from './presentation.js';
 
 const PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;
+/** How long a request may take before the respondent is told to try again. */
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 export function normalizedApiBase(value) {
 	try {
@@ -40,25 +42,51 @@ export class KeyedClient {
 		this.attribution = normalizeAttribution(value);
 	}
 
-	/** @param {string} path @param {{ body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [init] */
+	/**
+	 * One request, given up after REQUEST_TIMEOUT_MS (response body included) with a `timeout` error
+	 * the step and the journey show as "try again". The caller's own signal still aborts it.
+	 * @param {string} path @param {{ body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [init]
+	 */
 	async request(path, { body, headers = {}, signal } = {}) {
-		const response = await this.fetch(`${this.base}${path}`, {
-			method: body ? 'POST' : 'GET',
-			mode: 'cors',
-			credentials: 'omit',
-			headers: {
-				accept: 'application/json',
-				'x-proseid-key': this.apiKey,
-				'x-proseid-sdk-version': VERSION,
-				'x-proseid-attribution': this.attribution,
-				...(this.parentOrigin ? { 'x-proseid-embed-origin': this.parentOrigin } : {}),
-				...(body ? { 'content-type': 'application/json' } : {}),
-				...headers
-			},
-			...(body ? { body: JSON.stringify(body) } : {}),
-			...(signal ? { signal } : {})
-		});
-		const payload = await response.json().catch(() => ({}));
+		const controller = new AbortController();
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			controller.abort();
+		}, REQUEST_TIMEOUT_MS);
+		const forwardAbort = () => controller.abort(signal.reason);
+		if (signal?.aborted) controller.abort(signal.reason);
+		else signal?.addEventListener('abort', forwardAbort, { once: true });
+		let response;
+		let payload;
+		try {
+			response = await this.fetch(`${this.base}${path}`, {
+				method: body ? 'POST' : 'GET',
+				mode: 'cors',
+				credentials: 'omit',
+				headers: {
+					accept: 'application/json',
+					'x-proseid-key': this.apiKey,
+					'x-proseid-sdk-version': VERSION,
+					'x-proseid-attribution': this.attribution,
+					...(this.parentOrigin ? { 'x-proseid-embed-origin': this.parentOrigin } : {}),
+					...(body ? { 'content-type': 'application/json' } : {}),
+					...headers
+				},
+				...(body ? { body: JSON.stringify(body) } : {}),
+				signal: controller.signal
+			});
+			payload = await response.json().catch((error) => {
+				if (timedOut) throw error;
+				return {};
+			});
+		} catch (error) {
+			if (timedOut) throw new ProseIDError('timeout', errorMessage('timeout'));
+			throw error;
+		} finally {
+			clearTimeout(timer);
+			signal?.removeEventListener('abort', forwardAbort);
+		}
 		if (!response.ok || payload?.ok === false) {
 			const code = payload?.error || `http_${response.status}`;
 			throw new ProseIDError(code, errorMessage(code, payload?.message), response.status, payload);

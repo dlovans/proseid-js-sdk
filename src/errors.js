@@ -35,7 +35,8 @@ const messages = {
 	signing_not_available: 'This signature method is not available here.',
 	encryption_unavailable: 'Secure storage is unavailable. Nothing was saved. Try again shortly.',
 	proof_unavailable: 'The proof service is unavailable. Nothing was saved. Try again shortly.',
-	service_unavailable: 'ProseID is temporarily unavailable. Try again shortly.'
+	service_unavailable: 'ProseID is temporarily unavailable. Try again shortly.',
+	timeout: 'ProseID took too long to answer. Check your connection and try again.'
 };
 
 export function errorMessage(code, fallback = '') {
