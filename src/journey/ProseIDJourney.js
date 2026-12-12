@@ -13,6 +13,8 @@ import { draw, fail, installStyles } from './display.js';
 import { card, finishScreen, introScreen, loadingScreen, messageScreen, questionScreen, renderBar, stateScreen } from './screens.js';
 
 const PROSEID_BRAND = { name: 'ProseID', logo: 'https://proseid.com/icon-192.png', url: 'https://proseid.com' };
+/** How long the run state read on load may stand in for a fresh read when resuming. */
+const SAVED_STATE_FRESH_MS = 60_000;
 
 /**
  * A live journey embedded on another website. The server decides every step; this shows it: the
@@ -37,7 +39,7 @@ export class ProseIDJourney {
 		this.setCopy(this.explicitLocale || readLocalePreference() || 'en');
 		this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: 'open' });
 		this.root = text('div', 'journey');
-		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false });
+		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false });
 		applyAppearance.call(this, this.options.appearance);
 		applyTheme.call(this, this.options.theme);
 		this.ready = this.load();
@@ -57,7 +59,13 @@ export class ProseIDJourney {
 	async load() {
 		this.draw(() => [loadingScreen.call(this)]);
 		try {
-			const summary = await this.api.summary();
+			// The summary and the run this browser kept are fetched together, and the run's state is
+			// kept so that resuming doesn't fetch it again.
+			const stored = this.options.resume !== false ? readStoredRun(this.journeyId) : null;
+			const [summary, kept] = await Promise.all([
+				this.api.summary(),
+				stored ? this.api.read(stored.runId, stored.token).then((state) => ({ state }), (error) => ({ error })) : null
+			]);
 			if (this.destroyed) return this;
 			this.summary = summary;
 			this.manifest = { publisher: summary.publisher, author: null, branding: { proseid: summary.branding?.proseid ?? PROSEID_BRAND } };
@@ -67,7 +75,7 @@ export class ProseIDJourney {
 			applyTheme.call(this, summary.presentation?.theme ?? this.options.theme, summary.presentation?.colors);
 			applyAppearance.call(this, this.options.appearance ?? summary.presentation?.appearance);
 			this.emit('ready', { journey: summary });
-			if (this.options.resume !== false) this.savedRun = await this.activeStoredRun();
+			this.keepStoredRun(stored, kept);
 			if (this.options.autoStart === true) await (this.savedRun ? this.resume() : this.start());
 			else if (summary.status === 'paused' && !this.savedRun) this.draw(() => [stateScreen.call(this, 'paused')]);
 			else this.draw(() => [introScreen.call(this)]);
@@ -77,16 +85,14 @@ export class ProseIDJourney {
 		return this;
 	}
 
-	/** The run this browser kept for the journey, if it can still go on. */
-	async activeStoredRun() {
-		const stored = readStoredRun(this.journeyId);
-		if (!stored) return null;
-		try {
-			const state = await this.api.read(stored.runId, stored.token);
-			if (state.status === 'active') return stored;
-		} catch { /* gone or expired: start fresh */ }
-		storeRun(this.journeyId, null);
-		return null;
+	/** Offer to continue the run this browser kept, if it can still go on; otherwise forget it. */
+	keepStoredRun(stored, kept) {
+		Object.assign(this, { savedRun: null, savedState: null });
+		if (!stored) return;
+		if (kept?.state?.status === 'active') {
+			this.savedRun = stored;
+			this.savedState = { state: kept.state, at: Date.now() };
+		} else storeRun(this.journeyId, null);
 	}
 
 	async start() {
@@ -106,7 +112,9 @@ export class ProseIDJourney {
 		const saved = this.savedRun || this.run;
 		if (!saved) return this.start();
 		try {
-			const body = await this.api.read(saved.runId, saved.token);
+			const fresh = this.savedState && Date.now() - this.savedState.at < SAVED_STATE_FRESH_MS ? this.savedState.state : null;
+			this.savedState = null;
+			const body = fresh ?? await this.api.read(saved.runId, saved.token);
 			this.run = saved;
 			this.emit('start', { runId: saved.runId, resumed: true });
 			this.show(body);

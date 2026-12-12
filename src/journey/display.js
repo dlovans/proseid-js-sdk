@@ -15,7 +15,7 @@ export function fail(error, { emitted = false } = {}) {
 	const code = error?.code;
 	if (code === 'run_not_found' || code === 'run_expired') {
 		storeRun(this.journeyId, null);
-		Object.assign(this, { run: code === 'run_expired' ? this.run : null, savedRun: null, state: null });
+		Object.assign(this, { run: code === 'run_expired' ? this.run : null, savedRun: null, savedState: null, state: null });
 	}
 	if (RUN_FAILURES[code] || (code === 'run_not_found' && this.summary)) this.closeStep();
 	if (RUN_FAILURES[code]) return this.draw(() => [stateScreen.call(this, RUN_FAILURES[code])]);

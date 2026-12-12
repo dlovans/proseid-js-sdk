@@ -144,8 +144,9 @@ describe('Embedded journeys', () => {
 		expect(button('Start again')).toBeDefined();
 		button('Continue where you left off').click();
 		await vi.waitFor(() => expect(onStart).toHaveBeenCalledWith({ runId: RUN, resumed: true }));
+		// The run is read once, alongside the summary, and that read serves the resume too.
 		const reads = calls.filter((c) => c.path.endsWith(RUN) && c.method === 'GET');
-		expect(reads).toHaveLength(2);
+		expect(reads).toHaveLength(1);
 		expect(reads.every((c) => c.headers['x-journey-token'] === TOKEN && !c.path.includes(TOKEN))).toBe(true);
 	});
 
@@ -182,5 +183,23 @@ describe('Embedded journeys', () => {
 		button('Start').click();
 		await vi.waitFor(() => expect(calls).toHaveLength(2));
 		expect(calls[1].headers['x-proseid-attribution']).toBe('hidden');
+	});
+	it('reads the summary and the kept run at the same time', async () => {
+		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
+		const started = [];
+		let release;
+		const gate = new Promise((resolve) => { release = resolve; });
+		const { fetch: inner } = server();
+		const fetch = vi.fn(async (url, init) => {
+			started.push(new URL(url).pathname);
+			await gate;
+			return inner(url, init);
+		});
+		const journey = mount({ fetch });
+		await vi.waitFor(() => expect(started).toHaveLength(2));
+		expect(started).toEqual(expect.arrayContaining(['/api/embed/v1/journeys/journey_1', expect.stringContaining(RUN)]));
+		release();
+		await journey.ready;
+		expect(button('Continue where you left off')).toBeDefined();
 	});
 });
