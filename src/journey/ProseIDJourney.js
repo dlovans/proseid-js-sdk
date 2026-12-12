@@ -15,6 +15,8 @@ import { card, finishScreen, introScreen, loadingScreen, messageScreen, question
 const PROSEID_BRAND = { name: 'ProseID', logo: 'https://proseid.com/icon-192.png', url: 'https://proseid.com' };
 /** How long the run state read on load may stand in for a fresh read when resuming. */
 const SAVED_STATE_FRESH_MS = 60_000;
+/** A changed step is redrawn at most once in this window. */
+const REFRESH_GUARD_MS = 10_000;
 
 /**
  * A live journey embedded on another website. The server decides every step; this shows it: the
@@ -39,7 +41,7 @@ export class ProseIDJourney {
 		this.setCopy(this.explicitLocale || readLocalePreference() || 'en');
 		this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: 'open' });
 		this.root = text('div', 'journey');
-		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false });
+		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false });
 		applyAppearance.call(this, this.options.appearance);
 		applyTheme.call(this, this.options.theme);
 		this.ready = this.load();
@@ -128,6 +130,23 @@ export class ProseIDJourney {
 		Object.assign(this, { state: null, actionError: '' });
 		this.ready = this.load();
 		return this.ready;
+	}
+
+	/**
+	 * The open step changed on the server: draw where the run is now. The step's answers so far are
+	 * kept per run and step, so they come back. A second change within moments stops at the
+	 * "changed" screen instead of looping.
+	 */
+	async refreshRun(error) {
+		if (!this.run || this.destroyed) return;
+		if (Date.now() - this.refreshedAt < REFRESH_GUARD_MS) return this.fail(error, { emitted: true });
+		this.refreshedAt = Date.now();
+		try {
+			const state = await this.api.read(this.run.runId, this.run.token);
+			if (!this.destroyed) this.show(state);
+		} catch (failure) {
+			this.fail(failure);
+		}
 	}
 
 	/** A move on the current step; the server answers with where the run is now. */

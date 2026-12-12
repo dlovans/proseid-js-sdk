@@ -219,6 +219,40 @@ describe('Embedded journeys', () => {
 		expect(sessionStorage.getItem(`proseid:journey-answers:${RUN}:intake`)).toBeNull();
 	});
 
+	it('draws the step again when it changed on the server, keeping the answers given', async () => {
+		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
+		let changed = 1;
+		const { fetch, calls } = server({
+			validate: (body) => (body.responses.full_name && changed-- > 0 ? response({ ok: false, error: 'step_changed' }, 409) : null)
+		});
+		await mount({ fetch, autoStart: true }).ready;
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('input[name="full_name"]')).toBeTruthy());
+		const before = stepRoot();
+		const name = before.querySelector('input[name="full_name"]');
+		name.value = 'Ada';
+		name.dispatchEvent(new Event('input', { bubbles: true }));
+		await vi.waitFor(() => expect(calls.filter((c) => c.path.endsWith(RUN) && c.method === 'GET')).toHaveLength(2));
+		await vi.waitFor(() => expect(stepRoot()).not.toBe(before));
+		await vi.waitFor(() => expect(stepRoot().querySelector('input[name="full_name"]').value).toBe('Ada'));
+		expect(root().textContent).not.toContain('This journey moved on');
+	});
+
+	it('stops at the "moved on" screen when the step keeps changing', async () => {
+		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
+		const { fetch, calls } = server({
+			validate: (body) => (body.responses.full_name ? response({ ok: false, error: 'step_changed' }, 409) : null)
+		});
+		await mount({ fetch, autoStart: true }).ready;
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('input[name="full_name"]')).toBeTruthy());
+		const name = stepRoot().querySelector('input[name="full_name"]');
+		name.value = 'Ada';
+		name.dispatchEvent(new Event('input', { bubbles: true }));
+		// Redrawn once (the kept answer is checked again on mount), then it stops instead of looping.
+		await vi.waitFor(() => expect(root().textContent).toContain('This journey moved on'));
+		expect(root().querySelector('.journey-step')).toBeNull();
+		expect(calls.filter((c) => c.path.endsWith(RUN) && c.method === 'GET')).toHaveLength(2);
+	});
+
 	it('reads the summary and the kept run at the same time', async () => {
 		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
 		const started = [];

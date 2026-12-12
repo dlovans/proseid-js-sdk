@@ -7,7 +7,7 @@ import { forgetStepAnswers, readStepAnswers, rememberAnswers, saveStepAnswers, t
 /** The Policy step's own events; the journey stops them at the step and passes on what it promises. */
 const STEP_EVENTS = ['ready', 'change', 'validation', 'submit', 'signing', 'complete', 'receipt', 'language', 'error'];
 /** Step failures that mean the run itself can't go on here. */
-const STOPS_STEP = new Set(['run_not_found', 'run_expired', 'step_changed', 'check_limit_reached', 'journey_paused', 'journey_not_found', 'journey_unavailable']);
+const STOPS_STEP = new Set(['run_not_found', 'run_expired', 'check_limit_reached', 'journey_paused', 'journey_not_found', 'journey_unavailable']);
 
 /**
  * The run's current Policy step, drawn by `ProseIDStep` inside the journey. Earlier answers are
@@ -62,7 +62,10 @@ export function showPolicyStep(step) {
 		onLanguage: ({ language }) => this.languageChosen(language),
 		onError: (error) => {
 			this.emit('error', { error });
-			if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
+			// The step changed while it was open (for example its legal date moved at midnight UTC):
+			// fetch where the run is now and draw that step again, with the answers kept above.
+			if (error?.code === 'step_changed') this.refreshRun(error);
+			else if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
 		}
 	});
 	this.step.ready.catch(() => {});
