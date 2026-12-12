@@ -7,20 +7,20 @@ export function renderSchemaDetails() {
 	const description = String(metadata.description || '').trim();
 	const jurisdictions = Array.isArray(metadata.jurisdictions) ? metadata.jurisdictions.filter(Boolean) : [];
 	const references = Array.isArray(metadata.legal_references) ? metadata.legal_references.filter(Boolean) : [];
-	const temporal = this.manifest.flow?.temporalContext;
+	const temporal = this.manifest.step?.temporalContext;
 	if (!title && !description && jurisdictions.length === 0 && references.length === 0 && !temporal?.logic_version) return null;
 
 	const details = text('details', 'schema-details');
 	details.append(text('summary', '', this.copy.schemaDetails));
 	const content = text('div', 'schema-details-content');
-	if (title && title !== this.manifest.flow.title) content.append(text('strong', 'schema-title', title));
-	if (description && description !== this.manifest.flow.description) {
+	if (title && title !== this.manifest.step.title) content.append(text('strong', 'schema-title', title));
+	if (description && description !== this.manifest.step.description) {
 		content.append(text('p', 'schema-summary', description));
 	}
 	if (temporal?.logic_version) {
 		const period = text('div', 'temporal-context');
 		period.append(
-			text('span', '', this.copy.appliesOn(this.manifest.flow.effectiveAt)),
+			text('span', '', this.copy.appliesOn(this.manifest.step.effectiveAt)),
 			text('span', '', this.copy.interpretation(temporal.logic_version))
 		);
 		content.append(period);

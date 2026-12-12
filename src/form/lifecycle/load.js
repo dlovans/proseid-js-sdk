@@ -5,20 +5,20 @@ import { normalizeLocale, readLocalePreference } from './preferences.js';
 
 export async function load() {
 	try {
-		this.manifest = await this.api.manifest(this.recordId);
+		this.manifest = await this.api.manifest();
 		if (this.destroyed) return this;
-		this.flowType = this.manifest.flow?.flowType || 'form';
-		if (!FLOW_TYPES.has(this.flowType)) {
+		this.experience = this.manifest.step?.experience || 'form';
+		if (!EXPERIENCES.has(this.experience)) {
 			throw new ProseIDError(
-				'flow_type_not_supported',
-				`This version of the JavaScript SDK cannot render the “${this.flowType}” Flow experience.`
+				'experience_not_supported',
+				`This version of the JavaScript SDK cannot show the “${this.experience}” experience.`
 			);
 		}
 		this.attribution = normalizeAttribution(this.manifest.presentation?.attribution ?? this.attribution);
-		this.locale = this.explicitLocale || readLocalePreference() || normalizeLocale(this.manifest.flow?.language);
+		this.locale = this.explicitLocale || readLocalePreference() || normalizeLocale(this.manifest.step?.language);
 		this.copy = messagesFor(this.locale, this.options.messages);
 		this.api.setAttribution?.(this.attribution);
-		// Published Flows own their curated theme. The mount option remains the loading/test fallback,
+		// A live journey owns its curated theme. The mount option remains the loading/test fallback,
 		// but production presentation cannot drift between the hosted and embedded renderers.
 		this.applyTheme(
 			this.manifest.presentation?.theme ?? this.options.theme,
@@ -26,7 +26,7 @@ export async function load() {
 		);
 		this.applyAppearance(this.options.appearance ?? this.manifest.presentation?.appearance);
 		if (this.manifest.capabilities?.signing?.requested && !this.manifest.capabilities.signing.available) {
-			throw new ProseIDError('signing_not_available', 'Signing is not available in this embedded Flow yet.');
+			throw new ProseIDError('signing_not_available', 'This signature method is not available here.');
 		}
 		this.seedValues();
 		this.renderForm();
@@ -58,4 +58,4 @@ export function seedValues() {
 	}
 }
 
-export const FLOW_TYPES = new Set(['form', 'guided_assessment', 'determination', 'checklist']);
+export const EXPERIENCES = new Set(['form', 'guided_assessment', 'determination', 'checklist']);

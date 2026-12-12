@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { THEME_NAMES } from '../../src/themes.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
@@ -7,14 +7,13 @@ export function appearanceTests() {
 	it('applies bounded appearance, theme and branding overrides', async () => {
 		const hiddenManifest = {
 			...manifest,
-			presentation: { attribution: 'hidden', whiteLabel: true, completionMicrons: 250, surchargeMicrons: 50 }
+			presentation: { attribution: 'hidden' }
 		};
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(hiddenManifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', {
+		const instance = mountTest('#form', {
 			apiKey: API_KEY,
-			flow: 'flow_12345678',
 			fetch,
 			appearance: { preset: 'underline', density: 'compact' },
 			theme: 'midnight',
@@ -38,9 +37,8 @@ export function appearanceTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', {
+		const instance = mountTest('#form', {
 			apiKey: API_KEY,
-			flow: 'flow_12345678',
 			fetch,
 			theme: { accent: '#000000; background:url(https://evil.example)' }
 		});
@@ -55,9 +53,8 @@ export function appearanceTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', {
+		const instance = mountTest('#form', {
 			apiKey: API_KEY,
-			flow: 'flow_12345678',
 			fetch,
 			colors: {
 				canvas: '#112233',
@@ -74,7 +71,7 @@ export function appearanceTests() {
 		expect(target.style.getPropertyValue('--proseid-unknown')).toBe('');
 	});
 
-	it('uses the published Flow theme instead of a client-side production override', async () => {
+	it('uses the live journey theme instead of a client-side production override', async () => {
 		const styledManifest = {
 			...manifest,
 			presentation: { ...manifest.presentation, theme: 'forest' }
@@ -82,7 +79,7 @@ export function appearanceTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(styledManifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch, theme: 'midnight' });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, theme: 'midnight' });
 		await instance.ready;
 		const target = document.querySelector('#form');
 		expect(target.dataset.proseidTheme).toBe('forest');
@@ -94,7 +91,7 @@ export function appearanceTests() {
 		['charcoal', '#171b1c'],
 		['midnight', '#111827'],
 		['forest', '#151c1a']
-	])('renders the completed view with the %s Flow theme', async (theme, canvas) => {
+	])('renders the completed view with the %s journey theme', async (theme, canvas) => {
 		const themedManifest = {
 			...manifest,
 			presentation: {
@@ -112,7 +109,6 @@ export function appearanceTests() {
 			temporalRange: null,
 			duplicate: false,
 			delivered: { email: false, webhook: false },
-			nextAction: null,
 			result: { status: 'READY', outcomes: [], notices: [] }
 		};
 		const transport = {
@@ -120,7 +116,7 @@ export function appearanceTests() {
 			validate: vi.fn(),
 			complete: vi.fn()
 		};
-		const instance = mount('#form', { flow: 'flow_12345678', transport, initialCompletion: completion });
+		const instance = mountStep('#form', { transport, initialCompletion: completion });
 		await instance.ready;
 		const target = document.querySelector('#form');
 		expect(target.dataset).toMatchObject({
@@ -147,9 +143,8 @@ export function appearanceTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(styledManifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', {
+		const instance = mountTest('#form', {
 			apiKey: API_KEY,
-			flow: 'flow_12345678',
 			fetch,
 			colors: { canvas: '#654321' },
 			appearance: 'capsule'

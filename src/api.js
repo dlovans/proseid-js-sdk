@@ -2,15 +2,9 @@ import { ProseIDError, errorMessage } from './errors.js';
 import { VERSION } from './version.js';
 import { normalizeAttribution } from './presentation.js';
 
-export function parseFlowReference(value) {
-	const reference = String(value ?? '').trim();
-	if (!/^[A-Za-z0-9_-]{1,128}$/.test(reference)) {
-		throw new ProseIDError('invalid_flow', 'A valid Flow ID is required.');
-	}
-	return reference;
-}
+const PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;
 
-function normalizedApiBase(value) {
+export function normalizedApiBase(value) {
 	try {
 		const url = new URL(value || 'https://proseid.com');
 		const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
@@ -23,44 +17,43 @@ function normalizedApiBase(value) {
 	}
 }
 
-export class EmbedApi {
-	constructor({ apiBase = 'https://proseid.com', apiKey, flow, testMode = false, attribution = 'full', parentOrigin = '', fetchImpl = globalThis.fetch }) {
-		if (typeof fetchImpl !== 'function') throw new ProseIDError('fetch_unavailable', 'This browser cannot load the Flow.');
-		if (!/^proseid_pk_[a-f0-9]{32,64}$/.test(String(apiKey || ''))) {
+/**
+ * Requests to ProseID's browser embed API, authenticated by a publishable key. The key identifies the
+ * organization; the website's origin (checked by the server) is what lets a browser use it.
+ */
+export class KeyedClient {
+	constructor({ apiBase = 'https://proseid.com', apiKey, attribution = 'full', parentOrigin = '', fetchImpl = globalThis.fetch }) {
+		if (typeof fetchImpl !== 'function') throw new ProseIDError('fetch_unavailable', 'This browser cannot reach ProseID.');
+		if (!PUBLISHABLE_KEY_RE.test(String(apiKey || ''))) {
 			throw new ProseIDError('invalid_api_key', 'A ProseID publishable key is required.');
 		}
 		// Native browser fetch requires its Window/Worker global as the receiver in some runtimes.
 		// Binding here keeps the default transport safe while still supporting injected test transports.
 		this.fetch = fetchImpl.bind(globalThis);
 		this.apiKey = apiKey;
+		this.base = normalizedApiBase(apiBase);
 		this.attribution = normalizeAttribution(attribution);
 		this.parentOrigin = parentOrigin;
-		const base = normalizedApiBase(apiBase);
-		if (testMode) {
-			this.endpoint = `${base}/api/embed/v1/test`;
-		} else {
-			const flowId = parseFlowReference(flow);
-			this.endpoint = `${base}/api/embed/v1/flow-ids/${encodeURIComponent(flowId)}`;
-		}
 	}
 
 	setAttribution(value) {
 		this.attribution = normalizeAttribution(value);
 	}
 
-	async request(body, signal, extraHeaders = {}) {
-		const response = await this.fetch(this.endpoint, {
+	/** @param {string} path @param {{ body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [init] */
+	async request(path, { body, headers = {}, signal } = {}) {
+		const response = await this.fetch(`${this.base}${path}`, {
 			method: body ? 'POST' : 'GET',
 			mode: 'cors',
 			credentials: 'omit',
-				headers: {
+			headers: {
 				accept: 'application/json',
 				'x-proseid-key': this.apiKey,
 				'x-proseid-sdk-version': VERSION,
 				'x-proseid-attribution': this.attribution,
 				...(this.parentOrigin ? { 'x-proseid-embed-origin': this.parentOrigin } : {}),
 				...(body ? { 'content-type': 'application/json' } : {}),
-				...extraHeaders
+				...headers
 			},
 			...(body ? { body: JSON.stringify(body) } : {}),
 			...(signal ? { signal } : {})
@@ -68,30 +61,32 @@ export class EmbedApi {
 		const payload = await response.json().catch(() => ({}));
 		if (!response.ok || payload?.ok === false) {
 			const code = payload?.error || `http_${response.status}`;
-			throw new ProseIDError(code, errorMessage(code), response.status, payload);
+			throw new ProseIDError(code, errorMessage(code, payload?.message), response.status, payload);
 		}
 		return payload;
 	}
+}
 
-	manifest(attemptId, signal) {
-		return this.request(null, signal, {
-			...(attemptId ? { 'x-proseid-attempt-id': attemptId } : {})
-		});
+/** The built-in test Policy (`/api/embed/v1/test`): real validation, nothing saved or billed. */
+export class TestApi {
+	constructor(options) {
+		this.client = new KeyedClient(options);
+		this.path = '/api/embed/v1/test';
 	}
 
-	validate(flowRef, responses, effectiveAt, language, signal) {
-		return this.request({ action: 'validate', flowRef, responses, effectiveAt, language }, signal);
+	setAttribution(value) {
+		this.client.setAttribution(value);
 	}
 
-	prepareSigning(flowRef, recordId, responses, effectiveAt, signal) {
-		return this.request({ action: 'prepare_signing', flowRef, recordId, responses, effectiveAt }, signal);
+	manifest(signal) {
+		return this.client.request(this.path, { signal });
 	}
 
-	complete(flowRef, recordId, responses, effectiveAt, signature = null, language = 'en', signal) {
-		return this.request({ action: 'complete', flowRef, recordId, responses, effectiveAt, signature, language }, signal);
+	validate(nodeId, responses, effectiveAt, language, signal) {
+		return this.client.request(this.path, { body: { action: 'validate', nodeId, responses, effectiveAt, language }, signal });
 	}
 
-	emailReceipt(flowRef, recordId, email, signal) {
-		return this.request({ action: 'email_receipt', flowRef, recordId, email }, signal);
+	complete(nodeId, recordId, responses, effectiveAt, signature = null, language = 'en', signal) {
+		return this.client.request(this.path, { body: { action: 'complete', nodeId, responses, effectiveAt, signature, language }, signal });
 	}
 }

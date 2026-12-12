@@ -1,6 +1,18 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
+import { TestApi } from '../../src/api.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
+
+/** The test API's keyed requests, plus a receipt request a host transport would send. */
+function receiptTransport(fetch) {
+	const api = new TestApi({ apiKey: API_KEY, fetchImpl: fetch });
+	return {
+		manifest: (signal) => api.manifest(signal),
+		validate: (...args) => api.validate(...args),
+		complete: (...args) => api.complete(...args),
+		emailReceipt: (nodeId, recordId, email) => api.client.request('/receipt', { body: { action: 'email_receipt', nodeId, recordId, email } })
+	};
+}
 
 export function completionTests() {
 	it('validates after input and creates an audit completion', async () => {
@@ -17,7 +29,7 @@ export function completionTests() {
 			.mockImplementationOnce(() => pendingReceipt);
 		const complete = vi.fn();
 		const receipt = vi.fn();
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch, validateDelay: 1, onComplete: complete, onReceipt: receipt });
+		const instance = mountStep('#form', { transport: receiptTransport(fetch), validateDelay: 1, onComplete: complete, onReceipt: receipt });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const input = root.querySelector('input[name="full_name"]');
@@ -36,7 +48,7 @@ export function completionTests() {
 		expect(submitButton.getAttribute('aria-busy')).toBe('true');
 		expect(submitButton.querySelector('.button-spinner')).not.toBeNull();
 		expect(submitButton.textContent).toBe('Submitting');
-		resolveCompletion(await response({ ok: true, status: 'completed', recordId: 'audit_123', duplicate: false, delivered: { email: true, webhook: false }, nextAction: null }));
+		resolveCompletion(await response({ ok: true, status: 'completed', recordId: 'audit_123', duplicate: false, delivered: { email: true, webhook: false } }));
 		await vi.waitFor(() => expect(complete).toHaveBeenCalledWith(expect.objectContaining({ recordId: 'audit_123' })));
 		expect(root.querySelector('.completion-view')).not.toBeNull();
 		expect(root.querySelector('.completion-summary .seal').textContent).toBe('✓');
@@ -63,7 +75,7 @@ export function completionTests() {
 		expect(root.querySelector('.receipt-status').textContent).toContain('respondent@example.com');
 		const receiptRequest = JSON.parse(fetch.mock.calls[4][1].body);
 		expect(receiptRequest).toEqual({
-			action: 'email_receipt', flowRef: 'flow_1', recordId: 'audit_123', email: 'respondent@example.com'
+			action: 'email_receipt', nodeId: 'step_1', recordId: 'audit_123', email: 'respondent@example.com'
 		});
 		vi.useRealTimers();
 	});
@@ -78,7 +90,7 @@ export function completionTests() {
 				status: 'INCOMPLETE',
 				issues: [{ field_id: 'full_name', severity: 'error', kind: 'missing_required', trigger: 'completion' }]
 			}, 422));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		root.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '../src/index.js';
+import { mountStep } from '../src/index.js';
 import { manifest } from './support/fixtures.js';
 
 const instances = [];
@@ -18,8 +18,8 @@ function transport(overrides = {}) {
 }
 
 function start(options = {}, target = '#form') {
-	const instance = mount(target, {
-		flow: 'flow_12345678', transport: transport(), validateDelay: 60_000, ...options
+	const instance = mountStep(target, {
+		transport: transport(), validateDelay: 60_000, ...options
 	});
 	instances.push(instance);
 	return instance;

@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
 export function languageTests() {
 	it('uses the schema language by default, lets the respondent switch, and records that choice', async () => {
 		const swedishManifest = {
 			...manifest,
-			flow: { ...manifest.flow, language: 'sv' },
+			step: { ...manifest.step, language: 'sv' },
 			schema: { definitions: {
 				full_name: { ...manifest.schema.definitions.full_name, value: 'Ada Lovelace' }
 			} }
@@ -15,11 +15,11 @@ export function languageTests() {
 			if (!init.body) return response(swedishManifest);
 			const payload = JSON.parse(init.body);
 			if (payload.action === 'complete') {
-				return response({ ok: true, status: 'completed', recordId: 'language_record', duplicate: false, delivered: { email: false, webhook: false }, nextAction: null });
+				return response({ ok: true, status: 'completed', recordId: 'language_record', duplicate: false, delivered: { email: false, webhook: false } });
 			}
 			return response({ ok: true, valid: true, status: 'READY', definitions: swedishManifest.schema.definitions, issues: [] });
 		});
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		let root = document.querySelector('#form').shadowRoot;
 		const validationsBeforeSwitch = fetch.mock.calls
@@ -34,7 +34,7 @@ export function languageTests() {
 		root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('.language-selector select').value).toBe('en');
 		expect(root.querySelector('.language-selector select').getAttribute('aria-label')).toBe('Language');
-		expect(localStorage.getItem('proseid_flow_language')).toBe('en');
+		expect(localStorage.getItem('proseid_language')).toBe('en');
 		expect(root.querySelector('input[name="full_name"]').value).toBe('Ada Lovelace');
 		expect(root.querySelector('.validation-navigator').dataset.state).toBe('ready');
 		const validationsAfterSwitch = fetch.mock.calls
@@ -52,18 +52,18 @@ export function languageTests() {
 	it('labels the server-issued effective date as an assessment date', async () => {
 		const temporalManifest = {
 			...manifest,
-			flow: {
-				...manifest.flow,
-				temporalContext: { effective_at: manifest.flow.effectiveAt, logic_version: 'current' }
+			step: {
+				...manifest.step,
+				temporalContext: { effective_at: manifest.step.effectiveAt, logic_version: 'current' }
 			}
 		};
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(temporalManifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: true, status: 'READY', definitions: temporalManifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
-		expect(root.textContent).toContain(`Assessment date: ${manifest.flow.effectiveAt}`);
-		expect(root.textContent).not.toContain(`Rules applied on ${manifest.flow.effectiveAt}`);
+		expect(root.textContent).toContain(`Assessment date: ${manifest.step.effectiveAt}`);
+		expect(root.textContent).not.toContain(`Rules applied on ${manifest.step.effectiveAt}`);
 	});
 }

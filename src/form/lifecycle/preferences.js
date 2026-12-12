@@ -1,6 +1,6 @@
 export const LANGUAGES = new Set(['en', 'sv']);
 
-export const LANGUAGE_STORAGE_KEY = 'proseid_flow_language';
+export const LANGUAGE_STORAGE_KEY = 'proseid_language';
 
 export const normalizeLocale = (value) => {
 	const language = String(value || '').trim().toLowerCase().split('-')[0];

@@ -1,4 +1,4 @@
-import { errorMessage } from '../../errors.js';
+import { ProseIDError, errorMessage } from '../../errors.js';
 import { normalizedResponses } from '../validation/request.js';
 
 export async function submit(event) {
@@ -18,7 +18,7 @@ export async function submit(event) {
 		await this.navigateToFirstProblem(this.validationProblems());
 		return;
 	}
-	if (this.flowType === 'checklist') {
+	if (this.experience === 'checklist') {
 		const firstUnreviewed = this.checklistControlNames().find((name) => !this.reviewed.has(name));
 		if (firstUnreviewed) {
 			this.renderIssues(this.lastValidation?.issues || []);
@@ -56,21 +56,15 @@ export async function submit(event) {
 				}
 				this.emit('signing', { mode, signature });
 			} else {
-				const nextAction = await this.api.prepareSigning(
-					this.manifest.flow.ref,
-					this.recordId,
-					this.values,
-					this.manifest.flow.effectiveAt
-				);
-				signature = await this.signing.handle(nextAction, { manifest: this.manifest, values: { ...this.values } });
-				this.emit('signing', { mode, nextAction, signature });
+				// Only the built-in typed signature exists; `load` refuses any other requested mode.
+				throw new ProseIDError('signing_not_available', 'This signature method is not available here.');
 			}
 		}
 		const result = await this.api.complete(
-			this.manifest.flow.ref,
+			this.manifest.step.nodeId,
 			this.recordId,
 			normalizedResponses(this.manifest.schema?.definitions || {}, this.values),
-			this.manifest.flow.effectiveAt,
+			this.manifest.step.effectiveAt,
 			signature,
 			this.locale
 		);

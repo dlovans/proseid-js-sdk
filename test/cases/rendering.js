@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { styles } from '../../src/styles.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
@@ -8,7 +8,7 @@ export function renderingTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		expect(document.querySelector('iframe')).toBeNull();
 		const root = document.querySelector('#form').shadowRoot;
@@ -36,7 +36,7 @@ export function renderingTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(twoFieldManifest))
 			.mockImplementation(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: twoFieldManifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch, validateDelay: 0 });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, validateDelay: 0 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const progress = root.querySelector('.ledger[role="progressbar"]');
@@ -54,7 +54,7 @@ export function renderingTests() {
 		expect(root.querySelector('.ledger-fill').style.width).toBe('100%');
 	});
 
-	it('keeps the progress rail on the Flow edge and allows hosts to hide it', async () => {
+	it('keeps the progress rail on the step edge and allows hosts to hide it', async () => {
 		expect(styles).toContain('.ledger { position: absolute;');
 		expect(styles).toContain('top: -1px; right: -1px; left: -1px;');
 		expect(styles).toContain('height: max(4px, var(--proseid-radius));');
@@ -64,7 +64,7 @@ export function renderingTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch, showProgress: false });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, showProgress: false });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('.ledger')).toBeNull();
@@ -89,7 +89,7 @@ export function renderingTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(fieldManifest))
 			.mockImplementation(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: fieldManifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch, validateDelay: 100000 });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, validateDelay: 100000 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const progress = root.querySelector('.ledger[role="progressbar"]');

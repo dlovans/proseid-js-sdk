@@ -12,7 +12,7 @@ export function change(name, definition, control, immediate = false) {
 	// Browsers fire `change` again when a filled control loses focus. Do not invalidate a value
 	// that the server has already approved: doing so can disable Submit between pointer-down and
 	// click when the user moves directly from the last field to the button.
-	if (this.flowType === 'checklist' && ['boolean', 'attestation'].includes(definition.type)) {
+	if (this.experience === 'checklist' && ['boolean', 'attestation'].includes(definition.type)) {
 		this.reviewed.add(name);
 		this.updateChecklistProgress();
 	}
@@ -29,12 +29,12 @@ export function change(name, definition, control, immediate = false) {
 		field?.choiceLabels?.no.classList.toggle('selected', value === false);
 	}
 	this.valid = false;
-	if (this.flowType === 'checklist' && ['boolean', 'attestation'].includes(definition.type)) this.clearStaleFieldEvaluation(name);
-	if (this.flowType === 'determination' && this.determinationActivity) {
+	if (this.experience === 'checklist' && ['boolean', 'attestation'].includes(definition.type)) this.clearStaleFieldEvaluation(name);
+	if (this.experience === 'determination' && this.determinationActivity) {
 		this.determinationActivity.classList.add('evaluating');
 		this.determinationActivity.querySelector('span').textContent = this.copy.determinationUpdating;
 	}
-	if (this.flowType === 'guided_assessment' && this.guidedPhase === 'questions' && wasProvided !== isProvided) this.refreshGuided();
+	if (this.experience === 'guided_assessment' && this.guidedPhase === 'questions' && wasProvided !== isProvided) this.refreshGuided();
 	this.updateSubmitState();
 	this.setStatus('checking', this.copy.checking);
 	this.emit('change', { name, value: this.values[name], values: { ...this.values } });

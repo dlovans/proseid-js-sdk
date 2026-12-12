@@ -29,7 +29,7 @@ export function renderField(name, definition) {
 		info.append(trigger, popover);
 	}
 
-	if (this.flowType === 'checklist' && definition.type === 'boolean') {
+	if (this.experience === 'checklist' && definition.type === 'boolean') {
 		control = document.createElement('input');
 		control.type = 'hidden';
 		control.value = this.values[name] === undefined ? '' : String(this.values[name]);

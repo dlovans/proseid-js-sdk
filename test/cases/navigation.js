@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { styles } from '../../src/styles.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
@@ -8,11 +8,10 @@ export function navigationTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		expect(fetch.mock.calls[0][1].headers['x-proseid-key']).toBe(API_KEY);
 		expect(fetch.mock.calls[0][1].headers['x-proseid-embed-origin']).toBe(location.origin);
-		expect(fetch.mock.calls[0][1].headers['x-proseid-attempt-id']).toMatch(/^embed_[A-Za-z0-9_-]{16,}$/);
 		expect(JSON.parse(fetch.mock.calls[1][1].body).effectiveAt).toBe('2026-07-16');
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('h1').textContent).toBe('Client intake');
@@ -31,7 +30,7 @@ export function navigationTests() {
 		};
 		const transport = {
 			manifest: vi.fn().mockResolvedValue(twoFieldManifest),
-			validate: vi.fn(async (_flow, values) => ({
+			validate: vi.fn(async (_nodeId, values) => ({
 				ok: true,
 				valid: values.full_name === 'Ada' && values.country === 'se',
 				status: values.full_name === 'Ada' && values.country === 'se' ? 'READY' : 'INCOMPLETE',
@@ -41,7 +40,7 @@ export function navigationTests() {
 			complete: vi.fn(),
 			emailReceipt: vi.fn()
 		};
-		const instance = mount('#form', { flow: 'flow_12345678', transport, validateDelay: 5 });
+		const instance = mountStep('#form', { transport, validateDelay: 5 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const navigator = root.querySelector('.validation-navigator');
@@ -82,12 +81,12 @@ export function navigationTests() {
 	it('tells a respondent to reload when the server rejects a stale legal date', async () => {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
-			.mockImplementationOnce(() => response({ ok: false, error: 'flow_changed' }, 409));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+			.mockImplementationOnce(() => response({ ok: false, error: 'step_changed' }, 409));
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('.form-error').hidden).toBe(false);
-		expect(root.textContent).toContain('Reload the page');
+		expect(root.textContent).toContain('Reload before continuing');
 		expect(root.querySelector('button[type="submit"]').disabled).toBe(true);
 	});
 }

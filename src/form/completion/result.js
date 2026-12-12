@@ -37,11 +37,11 @@ export function renderRecordedResult(result) {
 	const notices = Array.isArray(result?.notices) ? result.notices : [];
 	if (!outcomes.length && !notices.length) return null;
 	const section = text('section', 'recorded-result');
-	const title = this.flowType === 'determination'
+	const title = this.experience === 'determination'
 		? this.copy.resultDetermination
-		: this.flowType === 'guided_assessment'
+		: this.experience === 'guided_assessment'
 			? this.copy.resultAssessment
-			: this.flowType === 'checklist'
+			: this.experience === 'checklist'
 				? this.copy.resultChecklist
 				: this.copy.resultForm;
 	const head = text('header', 'recorded-result-head');

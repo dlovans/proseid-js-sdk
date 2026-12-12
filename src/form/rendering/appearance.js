@@ -4,7 +4,7 @@ import { normalizeColors, normalizeTheme, THEMES } from '../../themes.js';
 export function applyTheme(theme = {}, manifestColors = {}) {
 	const name = normalizeTheme(theme);
 	this.target.dataset.proseidTheme = name;
-	// A Flow can publish a safe hosted palette. Embed callers retain the documented ability to
+	// A journey can publish a safe hosted palette. Embed callers retain the documented ability to
 	// customize their own mount, so local exact-hex overrides intentionally win last.
 	const colors = {
 		...THEMES[name],

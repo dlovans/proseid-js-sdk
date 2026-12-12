@@ -18,7 +18,7 @@ export function validationProblems() {
 		const missing = issue.kind === 'missing_required' || issue.kind === 'attestation_incomplete';
 		add(issue, missing ? 'missing' : 'attention');
 	}
-	if (this.flowType === 'checklist') {
+	if (this.experience === 'checklist') {
 		for (const name of this.checklistControlNames()) {
 			if (!this.reviewed.has(name)) add({ field_id: name, severity: 'error', kind: 'missing_required', local: true }, 'missing');
 		}

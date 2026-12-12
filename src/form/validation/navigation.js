@@ -27,7 +27,7 @@ export function renderValidationNavigator() {
 	this.validationArrow.setAttribute('aria-hidden', 'true');
 	jump.append(this.validationCopy, this.validationArrow);
 	reveal.append(jump);
-	// Keep the control attached to the Flow edge while the detail rail opens inward.
+	// Keep the control attached to the step's edge while the detail rail opens inward.
 	navigator.append(reveal, toggle);
 	wrap.append(navigator);
 
@@ -78,7 +78,7 @@ export async function navigateToFirstProblem(problems = this.validationProblems(
 	this.blurred.add(target.name);
 	const localIssues = this.localValidationIssues([target.name], { includeRequired: true });
 	this.renderLocalIssues([target.name], localIssues);
-	if (this.flowType === 'guided_assessment') this.goToGuidedQuestion(target.name);
+	if (this.experience === 'guided_assessment') this.goToGuidedQuestion(target.name);
 	const field = this.fields.get(target.name);
 	field?.wrap?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
 	const controls = field?.controls || [field?.control];
@@ -95,7 +95,7 @@ export async function focusFirstInvalid(result = this.lastValidation) {
 		)?.[0];
 	}
 	if (!name) return;
-	if (this.flowType === 'guided_assessment') {
+	if (this.experience === 'guided_assessment') {
 		this.guidedPhase = 'questions';
 		this.guidedReview.hidden = true;
 		this.guidedQuestion.hidden = false;

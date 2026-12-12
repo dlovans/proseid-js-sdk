@@ -1,6 +1,4 @@
-import { EmbedApi } from './api.js';
 import { ProseIDError } from './errors.js';
-import { SigningCoordinator } from './signing.js';
 import { messagesFor } from './i18n.js';
 import { normalizeAttribution } from './presentation.js';
 import { normalizeLocale, readLocalePreference } from './form/lifecycle/preferences.js';
@@ -31,37 +29,30 @@ import { submit } from './form/completion/submit.js';
 import { renderComplete, renderRecordedResult } from './form/completion/result.js';
 import { renderReceiptEmail, sendReceipt } from './form/completion/receipt.js';
 
-const randomRecordId = () => `embed_${globalThis.crypto?.randomUUID?.().replaceAll('-', '') || Math.random().toString(36).slice(2).padEnd(16, '0')}`;
+const randomRecordId = () => `step_${globalThis.crypto?.randomUUID?.().replaceAll('-', '') || Math.random().toString(36).slice(2).padEnd(16, '0')}`;
 
 const RECORD_ID_RE = /^[A-Za-z0-9_-]{4,128}$/;
 
-/** Owns each mount's state and public methods; focused modules implement the rendering stages. */
-export class ProseIDForm {
+/**
+ * One Policy step of a journey, shown as its experience (form, guided assessment, determination or
+ * checklist). Owns each mount's state and public methods; focused modules implement the rendering
+ * stages. Where the step comes from and where its answers go is the transport's job.
+ */
+export class ProseIDStep {
 	constructor(target, options) {
 		this.target = typeof target === 'string' ? document.querySelector(target) : target;
-		if (!(this.target instanceof Element)) throw new ProseIDError('invalid_target', 'Choose an element to contain the ProseID form.');
-		if (!options?.flow && !options?.testMode) throw new ProseIDError('invalid_flow', 'The Flow ID is required.');
-		if (!options?.transport && !options?.apiKey) throw new ProseIDError('invalid_api_key', 'A ProseID publishable key is required.');
-		this.options = options;
-		this.explicitLocale = options.locale ? normalizeLocale(options.locale) : '';
+		if (!(this.target instanceof Element)) throw new ProseIDError('invalid_target', 'Choose an element to contain the ProseID step.');
+		this.options = options ?? {};
+		this.explicitLocale = this.options.locale ? normalizeLocale(this.options.locale) : '';
 		this.locale = this.explicitLocale || readLocalePreference() || 'en';
-		this.copy = messagesFor(this.locale, options.messages);
-		this.attribution = normalizeAttribution(options.branding?.proseid);
-		this.api = options.transport || new EmbedApi({
-			apiBase: options.apiBase,
-			apiKey: options.apiKey,
-			flow: options.flow,
-			testMode: options.testMode === true,
-			attribution: this.attribution,
-			parentOrigin: options.parentOrigin || globalThis.location?.origin || '',
-			fetchImpl: options.fetch
-		});
+		this.copy = messagesFor(this.locale, this.options.messages);
+		this.attribution = normalizeAttribution(this.options.branding?.proseid);
+		this.api = this.options.transport;
 		for (const method of ['manifest', 'validate', 'complete']) {
 			if (typeof this.api?.[method] !== 'function') {
-				throw new ProseIDError('invalid_transport', `The Flow transport must provide a ${method}() method.`);
+				throw new ProseIDError('invalid_transport', `The step transport must provide a ${method}() method.`);
 			}
 		}
-		this.signing = new SigningCoordinator(options.signingAdapter);
 		this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: 'open' });
 		this.values = {};
 		this.fields = new Map();
@@ -85,13 +76,13 @@ export class ProseIDForm {
 		this.submitting = false;
 		this.validationLocked = false;
 		this.cleanupFns = [];
-		const requestedRecordId = String(options.recordId || '').trim();
+		const requestedRecordId = String(this.options.recordId || '').trim();
 		if (requestedRecordId && !RECORD_ID_RE.test(requestedRecordId)) {
-			throw new ProseIDError('invalid_record_id', 'Use a valid Flow attempt ID.');
+			throw new ProseIDError('invalid_record_id', 'Use a valid Record ID.');
 		}
 		this.recordId = requestedRecordId || randomRecordId();
-		this.applyAppearance(options.appearance);
-		this.applyTheme(options.theme);
+		this.applyAppearance(this.options.appearance);
+		this.applyTheme(this.options.theme);
 		this.renderLoading();
 		this.ready = this.load();
 	}

@@ -61,7 +61,7 @@ export async function sendReceipt(event, { result, input, button, status }) {
 	status.dataset.state = 'idle';
 	status.textContent = '';
 	try {
-		await this.api.emailReceipt(this.manifest.flow.ref, result.recordId, email);
+		await this.api.emailReceipt(this.manifest.step.nodeId, result.recordId, email);
 		status.dataset.state = 'sent';
 		status.textContent = this.copy.receiptSent(email);
 		this.setButtonBusy(button, false, this.copy.receiptAction);

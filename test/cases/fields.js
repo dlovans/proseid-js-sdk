@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
 export function fieldsTests() {
@@ -27,7 +27,7 @@ export function fieldsTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(richManifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: resolved, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const name = root.querySelector('input[name="full_name"]');
@@ -66,7 +66,7 @@ export function fieldsTests() {
 				ok: true, valid: false, status: 'INCOMPLETE', definitions: booleanManifest.schema.definitions,
 				issues: [{ field_id: 'in_scope', severity: 'error', kind: 'missing_required', trigger: 'completion' }]
 			}));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_scope_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const choices = [...root.querySelectorAll('input[type="radio"][name="in_scope"]')];
@@ -88,7 +88,7 @@ export function fieldsTests() {
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response(incomplete))
 			.mockImplementationOnce(() => response(incomplete));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const input = root.querySelector('input[name="full_name"]');

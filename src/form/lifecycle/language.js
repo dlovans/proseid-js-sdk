@@ -5,7 +5,7 @@ import { text } from '../dom.js';
 export function setLocale(locale) {
 	const next = normalizeLocale(locale);
 	if (next === this.locale) return;
-	const restoreGuidedReview = this.flowType === 'guided_assessment' && this.guidedPhase === 'review';
+	const restoreGuidedReview = this.experience === 'guided_assessment' && this.guidedPhase === 'review';
 	this.locale = next;
 	this.copy = messagesFor(next, this.options.messages);
 	saveLocalePreference(next);

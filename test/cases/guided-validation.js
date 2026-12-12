@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { styles } from '../../src/styles.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
@@ -7,12 +7,12 @@ export function guidedValidationTests() {
 	it('renders a Guided Assessment as a progressive decision path', async () => {
 		const guided = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'guided_assessment' }
+			step: { ...manifest.step, experience: 'guided_assessment' }
 		};
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(guided))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: guided.schema.definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_12345678', fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('.guided')).not.toBeNull();
@@ -34,13 +34,13 @@ export function guidedValidationTests() {
 		]));
 		const guided = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'guided_assessment' },
+			step: { ...manifest.step, experience: 'guided_assessment' },
 			schema: { definitions }
 		};
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(guided))
 			.mockImplementation(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions, issues: [] }));
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_guided_12345678', fetch, validateDelay: 100000 });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, validateDelay: 100000 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const originalPath = root.querySelector('.guided-path ol');
@@ -66,12 +66,12 @@ export function guidedValidationTests() {
 	it('shows public field-constraint errors locally and reuses the matching live result on Continue', async () => {
 		const guided = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'guided_assessment' },
+			step: { ...manifest.step, experience: 'guided_assessment' },
 			schema: { definitions: { name: { type: 'string', label: 'Your name', required: true, min_length: 2 } } }
 		};
 		const transport = {
 			manifest: vi.fn().mockResolvedValue(guided),
-			validate: vi.fn(async (_flow, responses) => ({
+			validate: vi.fn(async (_nodeId, responses) => ({
 				ok: true,
 				valid: String(responses.name || '').length >= 2,
 				status: String(responses.name || '').length >= 2 ? 'READY' : 'INCOMPLETE',
@@ -81,7 +81,7 @@ export function guidedValidationTests() {
 			complete: vi.fn(),
 			emailReceipt: vi.fn()
 		};
-		const instance = mount('#form', { flow: 'flow_guided_12345678', transport, validateDelay: 5 });
+		const instance = mountStep('#form', { transport, validateDelay: 5 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const input = root.querySelector('input[name="name"]');
@@ -104,7 +104,7 @@ export function guidedValidationTests() {
 	it('checks a locally valid typed answer sooner without overriding an explicit validation delay', async () => {
 		const guided = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'guided_assessment' },
+			step: { ...manifest.step, experience: 'guided_assessment' },
 			schema: { definitions: { name: { type: 'string', label: 'Your name', required: true, min_length: 2 } } }
 		};
 		const transport = {
@@ -113,7 +113,7 @@ export function guidedValidationTests() {
 			complete: vi.fn(),
 			emailReceipt: vi.fn()
 		};
-		const instance = mount('#form', { flow: 'flow_guided_12345678', transport });
+		const instance = mountStep('#form', { transport });
 		await instance.ready;
 		const schedule = vi.spyOn(instance, 'scheduleValidation');
 		const input = document.querySelector('#form').shadowRoot.querySelector('input[name="name"]');
@@ -128,7 +128,7 @@ export function guidedValidationTests() {
 		instance.destroy();
 
 		document.body.innerHTML = '<div id="form"></div>';
-		const configured = mount('#form', { flow: 'flow_guided_12345678', transport, validateDelay: 900 });
+		const configured = mountStep('#form', { transport, validateDelay: 900 });
 		await configured.ready;
 		const configuredSchedule = vi.spyOn(configured, 'scheduleValidation');
 		const configuredInput = document.querySelector('#form').shadowRoot.querySelector('input[name="name"]');
@@ -141,7 +141,7 @@ export function guidedValidationTests() {
 	it('reuses an in-flight live validation when Guided Continue is clicked', async () => {
 		const guided = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'guided_assessment' },
+			step: { ...manifest.step, experience: 'guided_assessment' },
 			schema: { definitions: { name: { type: 'string', label: 'Your name', required: true } } }
 		};
 		let resolveLive;
@@ -154,7 +154,7 @@ export function guidedValidationTests() {
 			complete: vi.fn(),
 			emailReceipt: vi.fn()
 		};
-		const instance = mount('#form', { flow: 'flow_guided_12345678', transport, validateDelay: 0 });
+		const instance = mountStep('#form', { transport, validateDelay: 0 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		const input = root.querySelector('input[name="name"]');

@@ -14,8 +14,8 @@ export function applyDefinitions(definitions) {
 		field.message.textContent = resolved?.ui_message || '';
 		field.message.hidden = !resolved?.ui_message;
 	}
-	if (this.flowType === 'guided_assessment' && this.guidedPhase === 'questions') this.refreshGuided();
-	if (this.flowType === 'checklist') this.updateChecklistProgress();
+	if (this.experience === 'guided_assessment' && this.guidedPhase === 'questions') this.refreshGuided();
+	if (this.experience === 'checklist') this.updateChecklistProgress();
 	this.updateAnswerProgress();
 	this.updateValidationNavigator();
 }
@@ -50,7 +50,7 @@ export function renderIssues(issues) {
 			for (const control of field.controls || [field.control]) control.setAttribute('aria-invalid', 'true');
 		} else formIssues.push(friendlyIssue(issue, 'This field', this.copy));
 	}
-	if (this.submittedAttempted && this.flowType === 'checklist') {
+	if (this.submittedAttempted && this.experience === 'checklist') {
 		for (const name of this.checklistControlNames()) {
 			if (this.reviewed.has(name)) continue;
 			const field = this.fields.get(name);

@@ -4,11 +4,11 @@ import { VERSION } from '../../src/version.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
 export function testModeTests() {
-	it('mounts the built-in remote test form without a Flow ID', async () => {
+	it('mounts the built-in remote test form without a journey', async () => {
 		const testManifest = {
 			...manifest,
-			flow: { ...manifest.flow, ref: '__proseid_sdk_test__', title: 'SDK integration test' },
-			presentation: { attribution: 'compact', whiteLabel: false, completionMicrons: 0, surchargeMicrons: 0, testMode: true },
+			step: { ...manifest.step, nodeId: '__proseid_sdk_test__', title: 'SDK integration test' },
+			presentation: { attribution: 'compact', testMode: true },
 			capabilities: { ...manifest.capabilities, auditRecord: false, receiptEmail: false, testMode: true },
 			schema: {
 				definitions: {

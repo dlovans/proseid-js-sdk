@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { styles } from '../../src/styles.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
@@ -7,7 +7,7 @@ export function guidedCompletionTests() {
 	it('completes a Guided Assessment through questions, review and one record', async () => {
 		const guided = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'guided_assessment', title: 'Guided intake' },
+			step: { ...manifest.step, experience: 'guided_assessment', title: 'Guided intake' },
 			schema: { definitions: {
 				name: { type: 'string', label: 'Your name', required: true },
 				country: { type: 'select', label: 'Country', required: true, options: ['Sweden', 'Norway'] },
@@ -19,7 +19,7 @@ export function guidedCompletionTests() {
 			const payload = JSON.parse(init.body);
 			if (payload.action === 'complete') return response({
 				ok: true, status: 'completed', recordId: 'guided_record', duplicate: false,
-				delivered: { email: false, webhook: false }, nextAction: null,
+				delivered: { email: false, webhook: false },
 				result: { status: 'READY', outcomes: [{ fieldId: 'assessment', label: 'Assessment outcome', type: 'string', value: 'Eligible', message: 'Proceed with the next step.' }], notices: [] }
 			});
 			const issues = [];
@@ -30,7 +30,7 @@ export function guidedCompletionTests() {
 				definitions: { ...guided.schema.definitions, assessment: { ...guided.schema.definitions.assessment, value: 'Eligible' } }, issues
 			});
 		});
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_guided_12345678', fetch, validateDelay: 100000, showProgress: false });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, validateDelay: 100000, showProgress: false });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('.guided-progress')).toBeNull();

@@ -1,9 +1,9 @@
 import { text } from '../dom.js';
 
 export function defaultSubmitLabel() {
-	if (this.flowType === 'guided_assessment') return this.copy.completeAssessment;
-	if (this.flowType === 'determination') return this.copy.confirmDetermination;
-	if (this.flowType === 'checklist') return this.copy.completeChecklist;
+	if (this.experience === 'guided_assessment') return this.copy.completeAssessment;
+	if (this.experience === 'determination') return this.copy.confirmDetermination;
+	if (this.experience === 'checklist') return this.copy.completeChecklist;
 	return this.copy.submit;
 }
 

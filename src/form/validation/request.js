@@ -9,8 +9,8 @@ export const normalizedResponses = (definitions, values) => Object.fromEntries(
 export function validationRequest() {
 	const responses = normalizedResponses(this.manifest.schema?.definitions || {}, this.values);
 	const fingerprint = JSON.stringify([
-		this.manifest.flow.ref,
-		this.manifest.flow.effectiveAt,
+		this.manifest.step.nodeId,
+		this.manifest.step.effectiveAt,
 		responses
 	]);
 	return { responses, fingerprint };

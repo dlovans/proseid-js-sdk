@@ -30,7 +30,7 @@ export function renderForm() {
 	this.shadow.replaceChildren();
 	this.installStyles();
 	const shell = text('section', 'shell');
-	shell.setAttribute('aria-label', this.manifest.flow.title);
+	shell.setAttribute('aria-label', this.manifest.step.title);
 	const head = text('header', 'head');
 	const brands = text('div', 'brands');
 	brands.append(this.brand(this.manifest.publisher));
@@ -39,8 +39,8 @@ export function renderForm() {
 	const proseidBrand = this.proseidBrand();
 	if (proseidBrand) respondentTools.append(proseidBrand);
 	brands.append(respondentTools);
-	head.append(brands, text('h1', '', this.manifest.flow.title));
-	if (this.manifest.flow.description) head.append(text('p', 'description', this.manifest.flow.description));
+	head.append(brands, text('h1', '', this.manifest.step.title));
+	if (this.manifest.step.description) head.append(text('p', 'description', this.manifest.step.description));
 	const schemaDetails = this.renderSchemaDetails();
 	if (schemaDetails) head.append(schemaDetails);
 	this.statusNode = text('div', 'status');
@@ -63,9 +63,9 @@ export function renderForm() {
 	this.submitButton.type = 'submit';
 	this.submitButton.disabled = true;
 	this.validationNavigator = this.renderValidationNavigator();
-	if (this.flowType === 'guided_assessment') this.formNode.append(this.renderGuided());
-	else if (this.flowType === 'determination') this.formNode.append(this.renderDetermination());
-	else if (this.flowType === 'checklist') this.formNode.append(this.renderChecklist());
+	if (this.experience === 'guided_assessment') this.formNode.append(this.renderGuided());
+	else if (this.experience === 'determination') this.formNode.append(this.renderDetermination());
+	else if (this.experience === 'checklist') this.formNode.append(this.renderChecklist());
 	else this.formNode.append(this.fieldList, this.renderActions({ standardForm: true }));
 	body.append(this.formError, this.formNode);
 	this.progressNode = this.renderLedger();

@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
+import { mountStep, mountTest } from '../../src/index.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
 export function recordedExperiencesTests() {
 	it('checks a Determination live but reveals only the authoritative recorded result after submission', async () => {
 		const determination = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'determination', title: 'Deadline determination' },
+			step: { ...manifest.step, experience: 'determination', title: 'Deadline determination' },
 			schema: {
 				metadata: { legal_references: [{ instrument: 'Deadline Act', provision: 'Section 72', source_url: 'https://example.com/deadline' }] },
 				definitions: {
@@ -23,7 +23,7 @@ export function recordedExperiencesTests() {
 				completions += 1;
 				return response({
 					ok: true, status: 'completed', recordId: 'determination_record', duplicate: false,
-					delivered: { email: false, webhook: false }, nextAction: null,
+					delivered: { email: false, webhook: false },
 					result: {
 						status: 'READY',
 						outcomes: [{ fieldId: 'deadline', label: 'Deadline status', type: 'string', value: 'Within 72 hours', message: '' }],
@@ -40,7 +40,7 @@ export function recordedExperiencesTests() {
 					: [{ field_id: 'hours', severity: 'error', kind: 'missing_required', trigger: 'correction' }]
 			});
 		});
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_determination_12345678', fetch, validateDelay: 0 });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, validateDelay: 0 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('.standard-form-actions')).toBeNull();
@@ -62,7 +62,7 @@ export function recordedExperiencesTests() {
 	it('requires every Compliance Checklist control to be explicitly reviewed', async () => {
 		const checklist = {
 			...manifest,
-			flow: { ...manifest.flow, flowType: 'checklist', title: 'Control review' },
+			step: { ...manifest.step, experience: 'checklist', title: 'Control review' },
 			schema: { definitions: {
 				reviewer: { type: 'string', label: 'Reviewer', required: true },
 				control_met: { type: 'boolean', label: 'Control is met', required: true },
@@ -75,13 +75,13 @@ export function recordedExperiencesTests() {
 			const payload = JSON.parse(init.body);
 			if (payload.action === 'complete') return response({
 				ok: true, status: 'completed', recordId: 'checklist_record', duplicate: false,
-				delivered: { email: false, webhook: false }, nextAction: null,
+				delivered: { email: false, webhook: false },
 				result: { status: 'READY', outcomes: [{ fieldId: 'conclusion', label: 'Review conclusion', type: 'string', value: 'Controls current', message: '' }], notices: [] }
 			});
 			const valid = Boolean(payload.responses.reviewer) && payload.responses.confirmed === true;
 			return response({ ok: true, valid, status: valid ? 'READY' : 'INCOMPLETE', definitions: checklist.schema.definitions, issues: [] });
 		});
-		const instance = mount('#form', { apiKey: API_KEY, flow: 'flow_checklist_12345678', fetch, validateDelay: 100000, showProgress: false });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, validateDelay: 100000, showProgress: false });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('.checklist-progress').textContent).toContain('0/2');
@@ -109,18 +109,18 @@ export function recordedExperiencesTests() {
 			...manifest,
 			capabilities: {
 				...manifest.capabilities,
-				signing: { requested: true, available: true, provider: null, mode: 'basic' }
+				signing: { requested: true, available: true, mode: 'basic' }
 			}
 		};
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(signedManifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: true, status: 'READY', definitions: signedManifest.schema.definitions, issues: [] }))
 			.mockImplementationOnce(() => response({ ok: true, valid: true, status: 'READY', definitions: signedManifest.schema.definitions, issues: [] }))
-			.mockImplementationOnce(() => response({ ok: true, status: 'completed', recordId: 'signed_record', duplicate: false, delivered: { email: false, webhook: false }, nextAction: null }));
+			.mockImplementationOnce(() => response({ ok: true, status: 'completed', recordId: 'signed_record', duplicate: false, delivered: { email: false, webhook: false } }));
 		const complete = vi.fn();
 		const signing = vi.fn();
-		const instance = mount('#form', {
-			apiKey: API_KEY, flow: 'flow_12345678', fetch, onComplete: complete, onSigning: signing
+		const instance = mountTest('#form', {
+			apiKey: API_KEY, fetch, onComplete: complete, onSigning: signing
 		});
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;

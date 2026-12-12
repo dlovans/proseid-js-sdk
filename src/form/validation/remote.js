@@ -22,9 +22,9 @@ export async function validate() {
 	const request = (async () => {
 		try {
 			const result = await this.api.validate(
-				this.manifest.flow.ref,
+				this.manifest.step.nodeId,
 				responses,
-				this.manifest.flow.effectiveAt,
+				this.manifest.step.effectiveAt,
 				this.locale,
 				signal
 			);
@@ -35,7 +35,7 @@ export async function validate() {
 			this.validationLocked = false;
 			this.applyDefinitions(result.definitions || {});
 			this.renderIssues(result.issues || []);
-			if (this.flowType === 'determination') {
+			if (this.experience === 'determination') {
 				this.determinationActivity?.classList.remove('evaluating');
 				if (this.determinationActivity) this.determinationActivity.querySelector('span').textContent = this.copy.determinationAuto;
 				this.refreshDetermination();
@@ -51,7 +51,7 @@ export async function validate() {
 			this.updateSubmitState();
 			const message = errorMessage(error.code, this.copy.checkFailed);
 			this.setStatus('error', message);
-			if (error?.code === 'flow_changed' && this.formError) {
+			if (error?.code === 'step_changed' && this.formError) {
 				this.validationLocked = true;
 				this.formError.hidden = false;
 				this.formError.textContent = message;

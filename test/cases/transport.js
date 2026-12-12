@@ -1,12 +1,17 @@
 import { expect, it, vi } from 'vitest';
-import { mount } from '../../src/index.js';
-import { EmbedApi } from '../../src/api.js';
+import { mountStep, mountTest } from '../../src/index.js';
+import { TestApi } from '../../src/api.js';
 import { manifest, response, API_KEY } from '../support/fixtures.js';
 
 export function transportTests() {
-	it('requires a browser-safe publishable key', () => {
-		expect(() => mount('#form', { flow: 'flow_12345678', fetch: vi.fn() })).toThrow(/publishable key/i);
-		expect(() => mount('#form', { apiKey: `proseid_sk_${'a'.repeat(48)}`, flow: 'flow_12345678', fetch: vi.fn() })).toThrow(/publishable key/i);
+	it('requires a browser-safe publishable key for the test Policy', () => {
+		expect(() => mountTest('#form', { fetch: vi.fn() })).toThrow(/publishable key/i);
+		expect(() => mountTest('#form', { apiKey: `proseid_sk_${'a'.repeat(48)}`, fetch: vi.fn() })).toThrow(/publishable key/i);
+	});
+
+	it('requires a step transport', () => {
+		expect(() => mountStep('#form', {})).toThrow(/transport must provide a manifest/);
+		expect(() => mountStep('#form', { transport: { manifest() {}, validate() {} } })).toThrow(/complete\(\)/);
 	});
 
 	it('uses an injected host transport without requiring or exposing a publishable key', async () => {
@@ -23,19 +28,18 @@ export function transportTests() {
 			emailReceipt: vi.fn()
 		};
 		const onChange = vi.fn();
-		const instance = mount('#form', {
-			flow: 'flow_12345678',
+		const instance = mountStep('#form', {
 			transport,
-			recordId: 'hosted_attempt_123',
+			recordId: 'j-run_123-step_1',
 			initialValues: { full_name: 'Restored respondent' },
 			onChange
 		});
 		await instance.ready;
-		expect(transport.manifest).toHaveBeenCalledWith('hosted_attempt_123');
+		expect(transport.manifest).toHaveBeenCalledWith();
 		expect(document.querySelector('#form').shadowRoot.querySelector('input[name="full_name"]').value)
 			.toBe('Restored respondent');
 		expect(transport.validate).toHaveBeenCalledWith(
-			'flow_1',
+			'step_1',
 			{ full_name: 'Restored respondent' },
 			'2026-07-16',
 			'en',
@@ -54,7 +58,6 @@ export function transportTests() {
 			temporalRange: null,
 			duplicate: false,
 			delivered: { email: false, webhook: false },
-			nextAction: null,
 			result: { status: 'READY', outcomes: [], notices: [] }
 		};
 		const transport = {
@@ -64,8 +67,7 @@ export function transportTests() {
 			emailReceipt: vi.fn()
 		};
 		const onComplete = vi.fn();
-		const instance = mount('#form', {
-			flow: 'flow_12345678',
+		const instance = mountStep('#form', {
 			transport,
 			recordId: 'hosted_record_123',
 			initialCompletion: completion,
@@ -81,20 +83,23 @@ export function transportTests() {
 		expect(onComplete).not.toHaveBeenCalled();
 	});
 
-	it('accepts HTTPS and localhost API origins but rejects unsafe transport', () => {
-		expect(() => new EmbedApi({ apiKey: API_KEY, flow: 'flow_12345678', apiBase: 'http://proseid.example', fetchImpl: vi.fn() }))
-			.toThrow(/valid HTTPS/i);
-		expect(() => new EmbedApi({ apiKey: API_KEY, flow: 'flow_12345678', apiBase: 'http://localhost:4173', fetchImpl: vi.fn() }))
-			.not.toThrow();
+	it('refuses an experience this SDK cannot show', async () => {
+		const transport = {
+			manifest: vi.fn().mockResolvedValue({ ...manifest, step: { ...manifest.step, experience: 'wizard' } }),
+			validate: vi.fn(),
+			complete: vi.fn()
+		};
+		const onError = vi.fn();
+		const instance = mountStep('#form', { transport, onError });
+		await expect(instance.ready).rejects.toMatchObject({ code: 'experience_not_supported' });
+		expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: 'experience_not_supported' }));
+		expect(document.querySelector('#form').shadowRoot.textContent).toContain('newer version');
 	});
 
-	it('loads only by canonical Flow ID', async () => {
-		const byId = vi.fn().mockImplementation(() => response(manifest));
-		const idApi = new EmbedApi({ apiKey: API_KEY, flow: 'flow_12345678', fetchImpl: byId });
-		await idApi.manifest();
-		expect(byId.mock.calls[0][0]).toBe('https://proseid.com/api/embed/v1/flow-ids/flow_12345678');
-
-		expect(() => new EmbedApi({ apiKey: API_KEY, flow: 'acme/intake', fetchImpl: vi.fn() }))
-			.toThrow(/valid Flow ID/);
+	it('accepts HTTPS and localhost API origins but rejects unsafe transport', () => {
+		expect(() => new TestApi({ apiKey: API_KEY, apiBase: 'http://proseid.example', fetchImpl: vi.fn() }))
+			.toThrow(/valid HTTPS/i);
+		expect(() => new TestApi({ apiKey: API_KEY, apiBase: 'http://localhost:4173', fetchImpl: vi.fn() }))
+			.not.toThrow();
 	});
 }

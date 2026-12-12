@@ -54,7 +54,7 @@ export function refreshGuided() {
 	}
 	const entries = this.visibleFields();
 	if (!entries.length) {
-		this.guidedQuestion.replaceChildren(text('p', 'empty-state', 'This Flow has no visible questions.'));
+		this.guidedQuestion.replaceChildren(text('p', 'empty-state', 'This step has no visible questions.'));
 		this.guidedPath.hidden = true;
 		return;
 	}
