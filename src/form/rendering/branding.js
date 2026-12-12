@@ -1,5 +1,6 @@
 import { safeLogoUrl } from '../../presentation.js';
 import { text } from '../dom.js';
+import { icon } from '../../icons.js';
 
 export function brand(publisher) {
 	const wrap = text('div', 'brand');
@@ -30,9 +31,11 @@ export function brand(publisher) {
 		authorLink.target = '_blank';
 		authorLink.rel = 'noopener noreferrer';
 		if (author.verified) {
-			const verified = text('span', 'author-verified', '✓');
-			verified.setAttribute('aria-label', 'Verified professional');
-			verified.title = 'Verified professional';
+			const verified = icon('verified', 'icon author-verified');
+			verified.removeAttribute('aria-hidden');
+			verified.setAttribute('role', 'img');
+			verified.setAttribute('aria-label', this.copy.verifiedProfessional);
+			verified.title = this.copy.verifiedProfessional;
 			authorLink.append(verified);
 		}
 		wrap.append(authorLink);
@@ -47,16 +50,12 @@ export function registryUrl(path) {
 
 export function proseidBrand() {
 	if (this.attribution === 'hidden') return null;
-	const brand = this.manifest.branding.proseid;
 	const link = text('a', `proseid-brand${this.attribution === 'compact' ? ' compact' : ''}`);
-	link.href = brand.url;
+	link.href = safeLogoUrl(this.manifest.branding?.proseid?.url) || 'https://proseid.com/';
 	link.target = '_blank';
 	link.rel = 'noopener noreferrer';
 	link.setAttribute('aria-label', `${this.copy.verifiedBy} ProseID`);
-	const img = document.createElement('img');
-	img.src = brand.logo;
-	img.alt = 'ProseID';
-	if (this.attribution === 'full') link.append(text('span', '', this.copy.verifiedBy));
-	link.append(img);
+	if (this.attribution === 'full') link.append(text('span', 'proseid-brand-label', this.copy.verifiedBy));
+	link.append(icon('frame'), text('span', 'proseid-brand-name', 'ProseID'));
 	return link;
 }

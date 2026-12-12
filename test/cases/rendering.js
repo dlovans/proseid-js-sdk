@@ -57,7 +57,7 @@ export function renderingTests() {
 	it('keeps the progress rail on the step edge and allows hosts to hide it', async () => {
 		expect(styles).toContain('.ledger { position: absolute;');
 		expect(styles).toContain('top: -1px; right: -1px; left: -1px;');
-		expect(styles).toContain('height: max(4px, var(--proseid-radius));');
+		expect(styles).toContain('height: max(2px, var(--proseid-radius));');
 		expect(styles).not.toContain('.ledger { position: sticky;');
 		expect(styles).toContain('padding: 2px 7px 2px 2px;');
 		expect(styles).toContain('.checklist-control-list .check { min-height: 44px;');

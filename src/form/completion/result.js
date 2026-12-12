@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { icon } from '../../icons.js';
 import { humanizeText } from '../labels.js';
 
 export function renderComplete(result) {
@@ -12,7 +13,9 @@ export function renderComplete(result) {
 		text('p', '', result.test ? this.copy.testDelivered : this.copy.delivered(this.manifest.publisher.name)),
 		text('div', 'receipt', result.test ? this.copy.testRecord(result.recordId) : this.copy.auditRecord(result.recordId))
 	);
-	summary.append(text('div', 'seal', '✓'), summaryCopy);
+	const seal = text('div', 'seal');
+	seal.append(icon('check'));
+	summary.append(seal, summaryCopy);
 	complete.append(summary);
 	const recordedResult = this.renderRecordedResult(result.result);
 	if (recordedResult) complete.append(recordedResult);

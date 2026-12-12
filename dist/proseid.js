@@ -1,46 +1,3 @@
-// src/errors.js
-var ProseIDError = class extends Error {
-  constructor(code, message, status = 0, details = {}) {
-    super(message);
-    this.name = "ProseIDError";
-    this.code = code;
-    this.status = status;
-    this.details = details;
-  }
-};
-var messages = {
-  publishable_key_required: "This journey is missing its ProseID publishable key.",
-  invalid_publishable_key: "This journey is using an invalid or revoked ProseID key.",
-  secret_key_not_allowed: "Use a publishable ProseID key in the browser, never a secret key.",
-  journey_not_allowed: "This journey is not available for this ProseID key.",
-  embed_origin_not_allowed: "This website is not allowed to show this journey.",
-  invalid_journey: "A valid journey ID is required.",
-  journey_not_found: "This journey is no longer available.",
-  journey_unavailable: "A step in this journey is not available right now.",
-  journey_paused: "This journey is paused.",
-  check_limit_reached: "This journey is not taking answers right now.",
-  run_not_found: "This journey could not be continued. Start again.",
-  run_expired: "This journey has expired. Start again.",
-  step_changed: "This step changed while it was open. Reload before continuing.",
-  experience_not_supported: "This step needs a newer version of the ProseID JavaScript SDK.",
-  plan_required: "This journey is temporarily unavailable. Nothing was saved.",
-  rate_limited: "Too many requests. Wait a moment and try again.",
-  validation_failed: "Check the highlighted fields and try again.",
-  signature_required: "A signature is required before this step can be completed.",
-  invalid_signature: "The signature details are incomplete or invalid.",
-  invalid_email: "Enter a valid email address.",
-  receipt_not_available: "This completed Record is not available for email delivery.",
-  email_not_configured: "Email delivery is temporarily unavailable.",
-  send_failed: "The copy could not be sent. Try again.",
-  signing_not_available: "This signature method is not available here.",
-  encryption_unavailable: "Secure storage is unavailable. Nothing was saved. Try again shortly.",
-  proof_unavailable: "The proof service is unavailable. Nothing was saved. Try again shortly.",
-  service_unavailable: "ProseID is temporarily unavailable. Try again shortly."
-};
-function errorMessage(code, fallback = "") {
-  return messages[code] || fallback || "The request could not be completed.";
-}
-
 // src/i18n/en.js
 var en = {
   languageLabel: "Language",
@@ -171,6 +128,9 @@ var en = {
   chooseDateFor: (label) => `Choose date for ${label}`,
   previousMonth: "Previous month",
   nextMonth: "Next month",
+  changeMonth: "Change month",
+  verifiedProfessional: "Verified professional",
+  noVisibleQuestions: "This step has no visible questions.",
   clear: "Clear",
   today: "Today",
   weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
@@ -211,8 +171,55 @@ var en = {
   journeyTryAgain: "Try again",
   journeySaving: "Saving\u2026",
   journeyErrorBody: "That didn\u2019t go through. Check your connection and try again.",
-  journeyRateLimited: "Too many tries from this network. Wait a minute and try again."
+  journeyRateLimited: "Too many tries from this network. Wait a minute and try again.",
+  submissionNotSaved: "Submission not saved",
+  /** What a failure means for the respondent, by error code. */
+  errors: {
+    publishable_key_required: "This journey is missing its ProseID publishable key.",
+    invalid_publishable_key: "This journey is using an invalid or revoked ProseID key.",
+    secret_key_not_allowed: "Use a publishable ProseID key in the browser, never a secret key.",
+    journey_not_allowed: "This journey is not available for this ProseID key.",
+    embed_origin_not_allowed: "This website is not allowed to show this journey.",
+    invalid_journey: "A valid journey ID is required.",
+    journey_not_found: "This journey is no longer available.",
+    journey_unavailable: "A step in this journey is not available right now.",
+    journey_paused: "This journey is paused.",
+    check_limit_reached: "This journey is not taking answers right now.",
+    run_not_found: "This journey could not be continued. Start again.",
+    run_expired: "This journey has expired. Start again.",
+    step_changed: "This step changed while it was open. Reload before continuing.",
+    experience_not_supported: "This step needs a newer version of the ProseID JavaScript SDK.",
+    plan_required: "This journey is temporarily unavailable. Nothing was saved.",
+    rate_limited: "Too many requests. Wait a moment and try again.",
+    validation_failed: "Check the highlighted fields and try again.",
+    signature_required: "A signature is required before this step can be completed.",
+    invalid_signature: "The signature details are incomplete or invalid.",
+    invalid_email: "Enter a valid email address.",
+    receipt_not_available: "This completed Record is not available for email delivery.",
+    email_not_configured: "Email delivery is temporarily unavailable.",
+    send_failed: "The copy could not be sent. Try again.",
+    signing_not_available: "This signature method is not available here.",
+    encryption_unavailable: "Secure storage is unavailable. Nothing was saved. Try again shortly.",
+    proof_unavailable: "The proof service is unavailable. Nothing was saved. Try again shortly.",
+    service_unavailable: "ProseID is temporarily unavailable. Try again shortly.",
+    timeout: "ProseID took too long to answer. Check your connection and try again.",
+    request_failed: "The request could not be completed."
+  }
 };
+
+// src/errors.js
+var ProseIDError = class extends Error {
+  constructor(code, message, status = 0, details = {}) {
+    super(message);
+    this.name = "ProseIDError";
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+};
+function errorMessage(code, fallback = "", copy = en) {
+  return copy?.errors?.[code] || fallback || copy?.errors?.request_failed || en.errors.request_failed;
+}
 
 // src/i18n/sv.js
 var sv = {
@@ -344,6 +351,9 @@ var sv = {
   chooseDateFor: (label) => `V\xE4lj datum f\xF6r ${label}`,
   previousMonth: "F\xF6reg\xE5ende m\xE5nad",
   nextMonth: "N\xE4sta m\xE5nad",
+  changeMonth: "Byt m\xE5nad",
+  verifiedProfessional: "Verifierad yrkesperson",
+  noVisibleQuestions: "Det h\xE4r steget har inga synliga fr\xE5gor.",
   clear: "Rensa",
   today: "I dag",
   weekdays: ["M\xE5n", "Tis", "Ons", "Tor", "Fre", "L\xF6r", "S\xF6n"],
@@ -384,15 +394,63 @@ var sv = {
   journeyTryAgain: "F\xF6rs\xF6k igen",
   journeySaving: "Sparar\u2026",
   journeyErrorBody: "Det gick inte igenom. Kontrollera anslutningen och f\xF6rs\xF6k igen.",
-  journeyRateLimited: "F\xF6r m\xE5nga f\xF6rs\xF6k fr\xE5n det h\xE4r n\xE4tverket. V\xE4nta en minut och f\xF6rs\xF6k igen."
+  journeyRateLimited: "F\xF6r m\xE5nga f\xF6rs\xF6k fr\xE5n det h\xE4r n\xE4tverket. V\xE4nta en minut och f\xF6rs\xF6k igen.",
+  submissionNotSaved: "Inl\xE4mningen sparades inte",
+  errors: {
+    publishable_key_required: "Den h\xE4r resan saknar sin publicerbara ProseID-nyckel.",
+    invalid_publishable_key: "Den h\xE4r resan anv\xE4nder en ogiltig eller \xE5terkallad ProseID-nyckel.",
+    secret_key_not_allowed: "Anv\xE4nd en publicerbar ProseID-nyckel i webbl\xE4saren, aldrig en hemlig nyckel.",
+    journey_not_allowed: "Den h\xE4r resan \xE4r inte tillg\xE4nglig f\xF6r den h\xE4r ProseID-nyckeln.",
+    embed_origin_not_allowed: "Den h\xE4r webbplatsen f\xE5r inte visa den h\xE4r resan.",
+    invalid_journey: "Ett giltigt ID f\xF6r resan kr\xE4vs.",
+    journey_not_found: "Den h\xE4r resan \xE4r inte l\xE4ngre tillg\xE4nglig.",
+    journey_unavailable: "Ett steg i den h\xE4r resan \xE4r inte tillg\xE4ngligt just nu.",
+    journey_paused: "Den h\xE4r resan \xE4r pausad.",
+    check_limit_reached: "Den h\xE4r resan tar inte emot svar just nu.",
+    run_not_found: "Den h\xE4r resan kunde inte forts\xE4tta. B\xF6rja om.",
+    run_expired: "Den h\xE4r resan har g\xE5tt ut. B\xF6rja om.",
+    step_changed: "Det h\xE4r steget \xE4ndrades medan det var \xF6ppet. Ladda om sidan innan du forts\xE4tter.",
+    experience_not_supported: "Det h\xE4r steget kr\xE4ver en nyare version av ProseID JavaScript SDK.",
+    plan_required: "Den h\xE4r resan \xE4r tillf\xE4lligt otillg\xE4nglig. Inget sparades.",
+    rate_limited: "F\xF6r m\xE5nga f\xF6rfr\xE5gningar. V\xE4nta en stund och f\xF6rs\xF6k igen.",
+    validation_failed: "Kontrollera de markerade f\xE4lten och f\xF6rs\xF6k igen.",
+    signature_required: "En signatur kr\xE4vs innan det h\xE4r steget kan slutf\xF6ras.",
+    invalid_signature: "Uppgifterna f\xF6r signaturen \xE4r ofullst\xE4ndiga eller ogiltiga.",
+    invalid_email: "Ange en giltig e-postadress.",
+    receipt_not_available: "Den h\xE4r slutf\xF6rda posten kan inte skickas med e-post.",
+    email_not_configured: "E-postutskick \xE4r tillf\xE4lligt otillg\xE4ngligt.",
+    send_failed: "Kopian kunde inte skickas. F\xF6rs\xF6k igen.",
+    signing_not_available: "Den h\xE4r signaturmetoden \xE4r inte tillg\xE4nglig h\xE4r.",
+    encryption_unavailable: "S\xE4ker lagring \xE4r otillg\xE4nglig. Inget sparades. F\xF6rs\xF6k igen om en stund.",
+    proof_unavailable: "Bevistj\xE4nsten \xE4r otillg\xE4nglig. Inget sparades. F\xF6rs\xF6k igen om en stund.",
+    service_unavailable: "ProseID \xE4r tillf\xE4lligt otillg\xE4ngligt. F\xF6rs\xF6k igen om en stund.",
+    timeout: "ProseID svarade inte i tid. Kontrollera anslutningen och f\xF6rs\xF6k igen.",
+    request_failed: "Beg\xE4ran kunde inte slutf\xF6ras."
+  }
 };
 
 // src/i18n.js
 var dictionaries = { en, sv };
-function messagesFor(locale = "en", overrides = {}) {
+function copyLanguage(locale = "en") {
   const language = String(locale).toLowerCase().split("-")[0];
-  return { ...dictionaries[language] ?? dictionaries.en, ...overrides };
+  return Object.hasOwn(dictionaries, language) ? language : "en";
 }
+function messagesFor(locale = "en", overrides = {}) {
+  const copy = dictionaries[copyLanguage(locale)];
+  return { ...copy, ...overrides, errors: { ...copy.errors, ...overrides?.errors ?? {} } };
+}
+function markLanguage(host, locale) {
+  if (!pageLanguages.has(host)) pageLanguages.set(host, host.getAttribute("lang"));
+  host.setAttribute("lang", copyLanguage(locale));
+}
+function restoreLanguage(host) {
+  if (!pageLanguages.has(host)) return;
+  const pageLanguage = pageLanguages.get(host);
+  pageLanguages.delete(host);
+  if (pageLanguage === null) host.removeAttribute("lang");
+  else host.setAttribute("lang", pageLanguage);
+}
+var pageLanguages = /* @__PURE__ */ new WeakMap();
 
 // src/presentation.js
 var ATTRIBUTION_MODES = /* @__PURE__ */ new Set(["full", "compact", "hidden"]);
@@ -468,6 +526,7 @@ async function load() {
     this.attribution = normalizeAttribution(this.manifest.presentation?.attribution ?? this.attribution);
     this.locale = this.explicitLocale || readLocalePreference() || normalizeLocale(this.manifest.step?.language);
     this.copy = messagesFor(this.locale, this.options.messages);
+    markLanguage(this.target, this.locale);
     this.api.setAttribution?.(this.attribution);
     this.applyTheme(
       this.manifest.presentation?.theme ?? this.options.theme,
@@ -484,7 +543,11 @@ async function load() {
       this.renderComplete(this.options.initialCompletion);
       return this;
     }
-    await this.validate();
+    if (this.needsMountCheck()) await this.validate();
+    else {
+      this.updateSubmitState();
+      this.settleValidation();
+    }
     return this;
   } catch (error) {
     this.renderFatal(error);
@@ -500,6 +563,11 @@ function seedValues() {
     if (definition?.type === "attestation" && value !== true) value = false;
     this.values[name] = value;
   }
+}
+function needsMountCheck() {
+  const definitions = this.manifest.schema?.definitions || {};
+  const seeded = Object.keys(this.options.initialValues || {}).some((name) => definitions[name] && definitions[name].readonly !== true && this.options.initialValues[name] !== void 0);
+  return seeded || this.validationProblems().length === 0;
 }
 var EXPERIENCES = /* @__PURE__ */ new Set(["form", "guided_assessment", "determination", "checklist"]);
 
@@ -518,6 +586,7 @@ function setLocale(locale) {
   const restoreGuidedReview = this.experience === "guided_assessment" && this.guidedPhase === "review";
   this.locale = next;
   this.copy = messagesFor(next, this.options.messages);
+  markLanguage(this.target, next);
   saveLocalePreference(next);
   for (const cleanup of this.cleanupFns.splice(0)) cleanup();
   this.fields.clear();
@@ -584,64 +653,66 @@ function renderLanguageSelector() {
 
 // src/themes.js
 var THEMES = Object.freeze({
+  // ProseID's own palette: warm green-grey paper and hairlines, ink, and vermilion kept for what
+  // needs attention. charcoal is ProseID's dark; midnight and forest are alternative darks.
   light: Object.freeze({
-    accent: "#ff4d1f",
-    accentInk: "#b82d0d",
-    canvas: "#f5f6f5",
-    surface: "#ffffff",
-    ink: "#171918",
-    copy: "#515653",
-    muted: "#6c726e",
-    rule: "#dfe2df",
-    success: "#167653",
-    successTint: "#e8f5ef",
-    submitInk: "#171918",
-    skeletonGlow: "#ffffff",
+    accent: "#e34234",
+    accentInk: "#b22f22",
+    canvas: "#f2f2ee",
+    surface: "#fcfcfa",
+    ink: "#17191a",
+    copy: "#3c3f3e",
+    muted: "#555a56",
+    rule: "#d6d8d0",
+    success: "#176b42",
+    successTint: "#e4efe8",
+    submitInk: "#ffffff",
+    skeletonGlow: "#fcfcfa",
     colorScheme: "light"
   }),
   charcoal: Object.freeze({
-    accent: "#ff4d1f",
-    accentInk: "#ff9a7a",
-    canvas: "#171b1c",
-    surface: "#202526",
-    ink: "#f4f6f5",
-    copy: "#c4cbc7",
-    muted: "#a2aba6",
-    rule: "#3b4340",
-    success: "#71d6aa",
-    successTint: "#173a2e",
-    submitInk: "#24120d",
-    skeletonGlow: "#2c3331",
+    accent: "#e34234",
+    accentInk: "#ff7668",
+    canvas: "#111316",
+    surface: "#1c1f21",
+    ink: "#f0f1ed",
+    copy: "#c0c5c2",
+    muted: "#929b97",
+    rule: "#32383a",
+    success: "#55bd80",
+    successTint: "#16291f",
+    submitInk: "#ffffff",
+    skeletonGlow: "#25292d",
     colorScheme: "dark"
   }),
   midnight: Object.freeze({
-    accent: "#ff4d1f",
-    accentInk: "#ff9a7e",
-    canvas: "#111827",
-    surface: "#182235",
-    ink: "#f4f6fa",
-    copy: "#cbd3e1",
-    muted: "#a6b0c1",
-    rule: "#344057",
-    success: "#78d9b5",
-    successTint: "#143b32",
-    submitInk: "#24120d",
-    skeletonGlow: "#24314a",
+    accent: "#e34234",
+    accentInk: "#ff7668",
+    canvas: "#0f1522",
+    surface: "#172033",
+    ink: "#eff2f7",
+    copy: "#c3cbd8",
+    muted: "#949fb2",
+    rule: "#2c3850",
+    success: "#5cc394",
+    successTint: "#132c28",
+    submitInk: "#ffffff",
+    skeletonGlow: "#222d44",
     colorScheme: "dark"
   }),
   forest: Object.freeze({
-    accent: "#ff4d1f",
-    accentInk: "#ff9a7e",
-    canvas: "#151c1a",
-    surface: "#1e2825",
-    ink: "#f5f7f2",
-    copy: "#cbd2cb",
-    muted: "#a9b2ac",
-    rule: "#3b4943",
-    success: "#7fd7aa",
-    successTint: "#173a2c",
-    submitInk: "#24120d",
-    skeletonGlow: "#2b3834",
+    accent: "#e34234",
+    accentInk: "#ff7668",
+    canvas: "#121815",
+    surface: "#1b231f",
+    ink: "#eff2ec",
+    copy: "#c3cbc3",
+    muted: "#95a199",
+    rule: "#303d36",
+    success: "#5fc28d",
+    successTint: "#142a1f",
+    submitInk: "#ffffff",
+    skeletonGlow: "#26312b",
     colorScheme: "dark"
   })
 });
@@ -701,210 +772,242 @@ function applyAppearance(appearance) {
 // src/styles/shell.js
 var shellStyles = `
 :host {
-	--proseid-accent: #ff4d1f;
-	--proseid-accent-ink: #b82d0d;
-	--proseid-canvas: #f5f6f5;
-	--proseid-surface: #ffffff;
-	--proseid-ink: #171918;
-	--proseid-copy: #515653;
-	--proseid-muted: #6c726e;
-	--proseid-rule: #dfe2df;
-	--proseid-success: #167653;
-	--proseid-success-tint: #e8f5ef;
-	--proseid-submit-ink: #171918;
-	--proseid-skeleton-glow: #ffffff;
+	--proseid-accent: #e34234;
+	--proseid-accent-ink: #b22f22;
+	--proseid-canvas: #f2f2ee;
+	--proseid-surface: #fcfcfa;
+	--proseid-ink: #17191a;
+	--proseid-copy: #3c3f3e;
+	--proseid-muted: #555a56;
+	--proseid-rule: #d6d8d0;
+	--proseid-success: #176b42;
+	--proseid-success-tint: #e4efe8;
+	--proseid-submit-ink: #ffffff;
+	--proseid-skeleton-glow: #fcfcfa;
 	--proseid-color-scheme: light;
-	--proseid-radius: 16px;
-	--proseid-control-radius: 11px;
-	--proseid-button-radius: 11px;
-	--proseid-head-pad-y: 24px;
-	--proseid-head-pad-x: 26px;
-	--proseid-body-pad: 26px;
-	--proseid-field-gap: 18px;
-	--proseid-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	/* Filled accent surfaces that carry text use a deeper shade of the accent, so their copy keeps
+	   AA contrast for any accent a website picks. */
+	--proseid-accent-fill: color-mix(in srgb, var(--proseid-accent) 78%, #000);
+	--proseid-radius: 6px;
+	--proseid-control-radius: 4px;
+	--proseid-button-radius: 4px;
+	--proseid-head-pad-y: 28px;
+	--proseid-head-pad-x: 30px;
+	--proseid-body-pad: 30px;
+	--proseid-field-gap: 22px;
+	/* ProseID's faces when the page has them (ProseID's own pages do); system faces otherwise. */
+	--proseid-font: "Onest Variable", "Onest", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--proseid-display-font: "Funnel Display Variable", "Funnel Display", "Onest Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--proseid-mono-font: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--proseid-ease: cubic-bezier(.16, 1, .3, 1);
 	display: block;
 	min-width: 0;
 	max-width: 100%;
 	container-type: inline-size;
 	color: var(--proseid-ink);
 	font-family: var(--proseid-font);
+	font-size: 14px;
+	line-height: 1.5;
 	font-synthesis: none;
+	-webkit-font-smoothing: antialiased;
 	color-scheme: var(--proseid-color-scheme);
 }
-:host([data-proseid-shape="capsule"]) { --proseid-radius: 22px; --proseid-control-radius: 999px; --proseid-button-radius: 999px; }
-:host([data-proseid-shape="rigid"]) { --proseid-radius: 2px; --proseid-control-radius: 0px; --proseid-button-radius: 0px; }
-:host([data-proseid-density="compact"]) { --proseid-head-pad-y: 16px; --proseid-head-pad-x: 18px; --proseid-body-pad: 18px; --proseid-field-gap: 11px; }
+:host([data-proseid-shape="capsule"]) { --proseid-radius: 18px; --proseid-control-radius: 999px; --proseid-button-radius: 999px; }
+:host([data-proseid-shape="rigid"]) { --proseid-radius: 0px; --proseid-control-radius: 0px; --proseid-button-radius: 0px; }
+:host([data-proseid-density="compact"]) { --proseid-head-pad-y: 18px; --proseid-head-pad-x: 20px; --proseid-body-pad: 20px; --proseid-field-gap: 14px; }
 * { box-sizing: border-box; }
 button, input, select, textarea { font: inherit; }
-.shell { position: relative; width: 100%; min-width: 0; max-width: 100%; overflow: visible; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); box-shadow: 0 18px 55px rgba(22, 25, 23, .08); }
-.ledger { position: absolute; z-index: 2; top: -1px; right: -1px; left: -1px; height: max(4px, var(--proseid-radius)); overflow: hidden; border-radius: var(--proseid-radius) var(--proseid-radius) 0 0; pointer-events: none; }
-.ledger::before { position: absolute; top: 0; right: 0; left: 0; height: 4px; background: var(--proseid-rule); box-shadow: 0 1px 0 color-mix(in srgb, var(--proseid-rule) 72%, transparent); content: ''; }
-.ledger-fill { position: relative; z-index: 1; display: block; width: 0; height: 4px; background: var(--proseid-accent); transition: width .22s ease; }
+.icon { display: inline-grid; flex: none; place-items: center; }
+.icon svg { display: block; width: 100%; height: 100%; }
+.shell { position: relative; width: 100%; min-width: 0; max-width: 100%; overflow: visible; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); box-shadow: 0 1px 2px rgba(23, 25, 26, .04), 0 28px 56px -36px rgba(23, 25, 26, .22); }
+.ledger { position: absolute; z-index: 2; top: -1px; right: -1px; left: -1px; height: max(2px, var(--proseid-radius)); overflow: hidden; border-radius: var(--proseid-radius) var(--proseid-radius) 0 0; pointer-events: none; }
+.ledger::before { position: absolute; top: 0; right: 0; left: 0; height: 2px; background: transparent; content: ''; }
+.ledger-fill { position: relative; z-index: 1; display: block; width: 0; height: 2px; background: var(--proseid-accent); transition: width .3s var(--proseid-ease); }
 .ledger.loading .ledger-fill { width: 34%; animation: ledger-loading 1.15s ease-in-out infinite alternate; }
-.ledger.complete .ledger-fill { width: 100%; }
+.ledger.complete .ledger-fill { width: 100%; background: var(--proseid-success); }
 .head, .body, form, .fields, .field, .guided, .guided-layout, .guided-question, .determination, .determination-layout, .determination-facts, .checklist, .checklist-section, .actions { min-width: 0; max-width: 100%; }
-.head { padding: var(--proseid-head-pad-y) var(--proseid-head-pad-x) calc(var(--proseid-head-pad-y) - 2px); border-bottom: 1px solid var(--proseid-rule); }
-.brands { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
-.respondent-tools { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.head { padding: var(--proseid-head-pad-y) var(--proseid-head-pad-x) calc(var(--proseid-head-pad-y) - 4px); border-bottom: 1px solid var(--proseid-rule); }
+.brands { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 30px; }
+.respondent-tools { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; }
 .language-controls { display: flex; flex: 0 0 auto; align-items: center; }
 .language-selector { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; }
-.language-selector select { min-height: 36px; appearance: none; border: 1px solid var(--proseid-rule); border-radius: 9px; background: var(--proseid-canvas); padding: 7px 29px 7px 10px; color: var(--proseid-ink); font-size: 10px; font-weight: 700; cursor: pointer; }
-.language-selector select:hover { border-color: color-mix(in srgb, var(--proseid-ink) 26%, var(--proseid-rule)); background: var(--proseid-surface); }
-.language-selector select:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
+.language-selector select { min-height: 34px; appearance: none; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: transparent; padding: 6px 30px 6px 11px; color: var(--proseid-copy); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color .16s ease, color .16s ease; }
+.language-selector select:hover { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); color: var(--proseid-ink); }
+.language-selector select:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
 .language-chevron { position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--proseid-muted); border-bottom: 1.5px solid var(--proseid-muted); pointer-events: none; transform: translateY(-68%) rotate(45deg); }
 .language-selector-mobile { position: relative; display: none; }
-.language-summary { display: flex; min-width: 46px; min-height: 34px; align-items: center; justify-content: space-between; gap: 7px; border: 1px solid var(--proseid-rule); border-radius: 9px; background: var(--proseid-canvas); padding: 7px 9px 7px 10px; color: var(--proseid-ink); font-size: 10px; font-weight: 750; cursor: pointer; list-style: none; }
+.language-summary { display: flex; min-width: 46px; min-height: 34px; align-items: center; justify-content: space-between; gap: 7px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: transparent; padding: 6px 9px 6px 10px; color: var(--proseid-copy); font: 600 11px/1 var(--proseid-mono-font); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; list-style: none; }
 .language-summary::-webkit-details-marker { display: none; }
-.language-summary:hover { border-color: color-mix(in srgb, var(--proseid-ink) 26%, var(--proseid-rule)); background: var(--proseid-surface); }
-.language-summary:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
+.language-summary:hover { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); color: var(--proseid-ink); }
+.language-summary:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
 .language-summary-chevron { width: 6px; height: 6px; border-right: 1.5px solid var(--proseid-muted); border-bottom: 1.5px solid var(--proseid-muted); transform: translateY(-2px) rotate(45deg); transition: transform .16s ease; }
 .language-selector-mobile[open] .language-summary-chevron { transform: translateY(2px) rotate(225deg); }
-.language-menu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; width: max-content; min-width: 126px; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: 10px; background: var(--proseid-surface); padding: 4px; box-shadow: 0 14px 32px rgba(22, 25, 23, .14); }
-.language-option { border: 0; border-radius: 7px; background: transparent; padding: 9px 10px; color: var(--proseid-copy); font-size: 11px; font-weight: 650; text-align: left; cursor: pointer; }
+.language-menu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; width: max-content; min-width: 132px; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-radius), 10px); background: var(--proseid-surface); padding: 4px; box-shadow: 0 18px 36px -18px rgba(23, 25, 26, .3); }
+.language-option { border: 0; border-radius: min(var(--proseid-control-radius), 6px); background: transparent; padding: 9px 10px; color: var(--proseid-copy); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
 .language-option:hover, .language-option:focus-visible { outline: 0; background: var(--proseid-canvas); color: var(--proseid-ink); }
 .language-option[aria-current="true"] { color: var(--proseid-accent-ink); }
-.brand { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
-.brand-organization { display: flex; min-width: 0; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-.brand-organization:hover .brand-name, .brand-author:hover { text-decoration: underline; text-underline-offset: 2px; }
-.brand-organization:focus-visible, .brand-author:focus-visible { border-radius: 4px; outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
-.brand img, .brand-fallback { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px; object-fit: contain; }
-.brand-fallback { display: grid; place-items: center; background: var(--proseid-canvas); color: var(--proseid-ink); font: 650 13px/1 Georgia, serif; }
-.brand-copy { min-width: 0; }
-.brand-name { overflow: hidden; font-size: 13px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
-.brand-note { margin-top: 3px; color: var(--proseid-muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
-.brand-author { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: var(--proseid-muted); font-size: 10px; font-weight: 650; text-decoration: none; }
-.author-verified { display: inline-grid; width: 14px; height: 14px; place-items: center; border-radius: 50%; background: var(--proseid-success); color: #ffffff; font-size: 9px; font-weight: 800; line-height: 1; text-decoration: none; }
-.proseid-brand { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; border: 1px solid #dfe2df; border-radius: 999px; background: #ffffff; padding: 4px 8px 4px 5px; color: #454a47; font-size: 11px; text-decoration: none; }
-.proseid-brand img { width: 24px; height: 24px; border-radius: 6px; }
-.proseid-brand.compact { border: 0; border-radius: 0; background: transparent; padding: 0; }
-.proseid-brand.compact img { border-radius: 0; }
-h1 { max-width: 22ch; margin: 0; font: 500 clamp(25px, 5vw, 35px)/1.04 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
-.description { max-width: 62ch; margin: 12px 0 0; color: var(--proseid-copy); font-size: 14px; line-height: 1.65; }
-.schema-details { margin-top: 17px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }
-.schema-details summary { width: fit-content; color: var(--proseid-copy); font-size: 11px; font-weight: 650; cursor: pointer; }
-.schema-details summary::marker { color: var(--proseid-accent); }
-.schema-details-content { display: grid; gap: 13px; margin-top: 13px; }
-.schema-title { color: var(--proseid-ink); font: 500 16px/1.25 Georgia, serif; }
-.schema-summary { margin: 0; color: var(--proseid-copy); font-size: 12px; line-height: 1.55; }
-.temporal-context { display: flex; flex-wrap: wrap; gap: 6px 13px; color: var(--proseid-muted); font-size: 10px; }
-.metadata-group { display: grid; gap: 6px; }
-.metadata-label { color: var(--proseid-muted); font-size: 9px; font-weight: 720; letter-spacing: .09em; text-transform: uppercase; }
+.brand { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.brand-organization { display: flex; min-width: 0; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
+.brand-organization:hover .brand-name, .brand-author:hover { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+.brand-organization:focus-visible, .brand-author:focus-visible { border-radius: 2px; outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
+.brand img, .brand-fallback { width: 36px; height: 36px; flex: 0 0 36px; border-radius: min(var(--proseid-control-radius), 8px); object-fit: contain; }
+.brand-fallback { display: grid; place-items: center; border: 1px solid var(--proseid-rule); background: var(--proseid-canvas); color: var(--proseid-ink); font: 600 13px/1 var(--proseid-display-font); letter-spacing: -.02em; }
+.brand-copy { display: grid; min-width: 0; gap: 3px; }
+.brand-name { overflow: hidden; font-size: 14px; font-weight: 500; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.brand-note { color: var(--proseid-muted); font: 500 11px/1.2 var(--proseid-mono-font); }
+.brand-author { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: var(--proseid-muted); font: 500 11px/1.2 var(--proseid-mono-font); text-decoration: none; }
+.author-verified { width: 15px; height: 15px; color: var(--proseid-success); }
+.proseid-brand { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; color: var(--proseid-ink); text-decoration: none; }
+.proseid-brand-label { color: var(--proseid-muted); font: 500 10px/1 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.proseid-brand .icon { width: 18px; height: 18px; }
+.proseid-brand-name { font: 600 14px/1 var(--proseid-display-font); letter-spacing: -.04em; }
+.proseid-brand:hover .proseid-brand-name { color: var(--proseid-accent-ink); }
+.proseid-brand:focus-visible { border-radius: 2px; outline: 2px solid var(--proseid-accent); outline-offset: 4px; }
+.proseid-brand.compact { gap: 6px; }
+.proseid-brand.compact .icon { width: 16px; height: 16px; }
+.proseid-brand.compact .proseid-brand-name { font-size: 13px; }
+h1 { max-width: 24ch; margin: 0; font: 500 clamp(26px, 5vw, 38px)/1.04 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
+.description { max-width: 62ch; margin: 14px 0 0; color: var(--proseid-copy); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+.schema-details { margin-top: 22px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }
+.schema-details summary { display: inline-flex; width: fit-content; align-items: center; gap: 6px; color: var(--proseid-copy); font-size: 13px; font-weight: 500; cursor: pointer; list-style: none; }
+.schema-details summary::-webkit-details-marker { display: none; }
+.schema-details summary::before { width: 6px; height: 6px; margin: 0 3px 0 1px; border-right: 1.5px solid var(--proseid-muted); border-bottom: 1.5px solid var(--proseid-muted); content: ''; transform: rotate(-45deg); transition: transform .18s var(--proseid-ease); }
+.schema-details[open] summary::before { transform: translateY(-2px) rotate(45deg); }
+.schema-details summary:hover { color: var(--proseid-ink); }
+.schema-details summary:focus-visible { border-radius: 2px; outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
+.schema-details-content { display: grid; gap: 16px; margin-top: 16px; }
+.schema-title { color: var(--proseid-ink); font: 500 18px/1.2 var(--proseid-display-font); letter-spacing: -.025em; }
+.schema-summary { margin: 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.6; }
+.temporal-context { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--proseid-muted); font: 500 11px/1.4 var(--proseid-mono-font); }
+.metadata-group { display: grid; gap: 7px; }
+.metadata-label { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
 .jurisdiction-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.jurisdiction { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--proseid-rule); border-radius: 999px; background: var(--proseid-surface); padding: 4px 8px; color: var(--proseid-copy); font-size: 10px; line-height: 1.2; }
-.jurisdiction code { color: var(--proseid-muted); font: 9px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; }
-.reference-list { display: grid; gap: 6px; margin: 0; padding-left: 17px; color: var(--proseid-copy); font-size: 11px; line-height: 1.45; }
-.reference-list a { color: var(--proseid-accent-ink); text-underline-offset: 2px; }
-.status { display: flex; align-items: center; gap: 9px; margin-top: 20px; color: var(--proseid-muted); font-size: 11px; }
-.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #aeb4b0; }
-.status[data-state="checking"] .status-dot { background: var(--proseid-accent); animation: pulse 1s ease-in-out infinite; }
+.jurisdiction { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-control-radius), 4px); padding: 4px 8px; color: var(--proseid-copy); font-size: 12px; line-height: 1.2; }
+.jurisdiction code { color: var(--proseid-muted); font: 500 10px/1.2 var(--proseid-mono-font); }
+.reference-list { display: grid; gap: 6px; margin: 0; padding-left: 18px; color: var(--proseid-copy); font-size: 13px; line-height: 1.5; }
+.reference-list a { color: var(--proseid-ink); text-decoration-color: color-mix(in srgb, var(--proseid-ink) 35%, transparent); text-underline-offset: 3px; }
+.reference-list a:hover { color: var(--proseid-accent-ink); text-decoration-color: currentColor; }
+.status { display: flex; align-items: center; gap: 9px; margin-top: 18px; color: var(--proseid-muted); font: 500 10.5px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.status-dot { width: 6px; height: 6px; flex: 0 0 6px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--proseid-muted); }
+.status[data-state="checking"] .status-dot { background: var(--proseid-accent); box-shadow: none; animation: pulse 1s ease-in-out infinite; }
 .status[data-state="ready"] { color: var(--proseid-success); }
-.status[data-state="ready"] .status-dot { background: var(--proseid-success); }
+.status[data-state="ready"] .status-dot { background: var(--proseid-success); box-shadow: none; }
 .status[data-state="error"] { color: var(--proseid-accent-ink); }
-.status[data-state="error"] .status-dot { background: var(--proseid-accent); }
-.body { padding: calc(var(--proseid-body-pad) - 1px) var(--proseid-body-pad) var(--proseid-body-pad); border-radius: 0 0 var(--proseid-radius) var(--proseid-radius); background: color-mix(in srgb, var(--proseid-canvas) 42%, var(--proseid-surface)); }
+.status[data-state="error"] .status-dot { background: var(--proseid-accent); box-shadow: none; }
+.body { padding: calc(var(--proseid-body-pad) - 2px) var(--proseid-body-pad) var(--proseid-body-pad); border-radius: 0 0 var(--proseid-radius) var(--proseid-radius); background: color-mix(in srgb, var(--proseid-canvas) 55%, var(--proseid-surface)); }
 `;
 
 // src/styles/fields.js
 var fieldsStyles = `.fields { display: grid; gap: var(--proseid-field-gap); }
-.field { display: grid; gap: 7px; }
+.field { display: grid; gap: 8px; }
 .field[hidden] { display: none; }
 .label-row, .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .check-row .check { flex: 1 1 auto; }
-.label { color: var(--proseid-ink); font-size: 12px; font-weight: 650; }
-.required { display: inline-flex; align-items: center; margin-left: 7px; border: 1px solid color-mix(in srgb, var(--proseid-accent) 24%, var(--proseid-rule)); border-radius: 999px; background: color-mix(in srgb, var(--proseid-accent) 7%, var(--proseid-surface)); padding: 2px 6px; color: var(--proseid-accent-ink); font-size: 8px; font-weight: 750; letter-spacing: .06em; line-height: 1.2; text-transform: uppercase; vertical-align: 1px; }
+.label { color: var(--proseid-ink); font-size: 13.5px; font-weight: 500; line-height: 1.35; }
+.required { display: inline-flex; align-items: center; margin-left: 8px; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-control-radius), 3px); padding: 2px 5px; color: var(--proseid-muted); font: 500 9.5px/1.2 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; vertical-align: 2px; }
 .required[hidden] { display: none; }
 .info-tip { position: relative; z-index: 1; flex: 0 0 auto; }
-.info-trigger { display: grid; width: 19px; height: 19px; place-items: center; border: 1px solid var(--proseid-rule); border-radius: 50%; outline: 0; background: var(--proseid-surface); padding: 0; color: var(--proseid-muted); font: 700 11px/1 Georgia, serif; cursor: help; }
-.info-trigger:focus-visible { border-color: var(--proseid-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 13%, transparent); }
-.info-popover { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(260px, calc(100vw - 60px)); border: 1px solid var(--proseid-rule); border-radius: 9px; background: var(--proseid-ink); box-shadow: 0 12px 35px rgba(0, 0, 0, .2); padding: 9px 10px; color: var(--proseid-surface); font-size: 10px; font-weight: 500; line-height: 1.5; opacity: 0; pointer-events: none; transform: translateY(3px); transition: opacity .14s ease, transform .14s ease; }
+.info-trigger { display: grid; width: 26px; height: 26px; place-items: center; border: 0; border-radius: min(var(--proseid-control-radius), 4px); outline: 0; background: transparent; padding: 0; color: var(--proseid-muted); cursor: help; transition: color .16s ease; }
+.info-trigger .icon { width: 17px; height: 17px; }
+.info-trigger:hover { color: var(--proseid-ink); }
+.info-trigger:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 1px; }
+.info-popover { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(270px, calc(100vw - 60px)); border-radius: min(var(--proseid-radius), 8px); background: var(--proseid-ink); box-shadow: 0 18px 36px -18px rgba(0, 0, 0, .45); padding: 10px 12px; color: var(--proseid-surface); font-size: 12px; font-weight: 400; line-height: 1.55; opacity: 0; pointer-events: none; transform: translateY(3px); transition: opacity .14s ease, transform .14s ease; }
 .info-tip:hover .info-popover, .info-tip:focus-within .info-popover { opacity: 1; transform: translateY(0); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; margin: -1px; padding: 0; border: 0; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .boolean-field { min-width: 0; margin: 0; padding: 0; border: 0; }
-.boolean-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 18px; min-height: 62px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 13px 14px; }
-.boolean-copy { display: flex; min-width: 0; align-items: center; gap: 7px; color: var(--proseid-copy); font-size: 13px; line-height: 1.5; }
-.boolean-row .boolean-choice label { position: relative; display: grid; min-width: 52px; min-height: 31px; place-items: center; border-radius: 7px; color: var(--proseid-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
-.boolean-row .boolean-choice label.selected { background: var(--proseid-surface); color: var(--proseid-ink); box-shadow: 0 2px 8px rgba(18, 20, 19, .12); }
+.boolean-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 18px; min-height: 60px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 12px 14px; }
+.boolean-copy { display: flex; min-width: 0; align-items: center; gap: 8px; color: var(--proseid-copy); font-size: 14px; line-height: 1.5; }
+.boolean-row .boolean-choice label { position: relative; display: grid; min-width: 56px; min-height: 34px; place-items: center; color: var(--proseid-muted); font: 600 11px/1 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: color .16s ease; }
+.boolean-row .boolean-choice label + label { border-left: 1px solid var(--proseid-rule); }
+.boolean-row .boolean-choice label:hover { color: var(--proseid-ink); }
+.boolean-row .boolean-choice label.selected { color: var(--proseid-ink); box-shadow: inset 0 -2px var(--proseid-accent); }
 .boolean-row .boolean-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .boolean-row .boolean-choice label:has(input:focus-visible) { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
-.field.highlight, .field.warning, .field.success, .field.error { border: 1px solid color-mix(in srgb, var(--proseid-accent) 30%, var(--proseid-rule)); border-radius: var(--proseid-control-radius); background: color-mix(in srgb, var(--proseid-accent) 5%, var(--proseid-surface)); padding: 12px; }
+.field.highlight, .field.warning, .field.success, .field.error { border: 1px solid color-mix(in srgb, var(--proseid-accent) 32%, var(--proseid-rule)); border-radius: var(--proseid-control-radius); background: color-mix(in srgb, var(--proseid-accent) 5%, var(--proseid-surface)); padding: 14px; }
 .field.muted { opacity: .72; }
-.hint { color: var(--proseid-muted); font-size: 11px; line-height: 1.45; }
-.field-message { border-left: 2px solid var(--proseid-accent); padding-left: 9px; color: var(--proseid-copy); font-size: 11px; line-height: 1.5; }
+.hint { color: var(--proseid-muted); font-size: 12.5px; line-height: 1.5; }
+.field-message { border-left: 2px solid var(--proseid-accent); padding-left: 10px; color: var(--proseid-copy); font-size: 12.5px; line-height: 1.55; }
 .field-message[hidden] { display: none; }
-.control { width: 100%; min-height: 44px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 10px 12px; color: var(--proseid-ink); font-size: 14px; transition: border-color .16s ease, box-shadow .16s ease; }
-.control:focus { border-color: var(--proseid-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 13%, transparent); }
+.control { width: 100%; min-height: 44px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 10px 13px; color: var(--proseid-ink); font-size: 14.5px; transition: border-color .16s ease, box-shadow .16s ease; }
+.control::placeholder { color: color-mix(in srgb, var(--proseid-muted) 82%, transparent); }
+.control:hover { border-color: color-mix(in srgb, var(--proseid-ink) 28%, var(--proseid-rule)); }
+.control:focus { border-color: var(--proseid-accent); box-shadow: inset 0 0 0 1px var(--proseid-accent); }
 .control[aria-invalid="true"] { border-color: var(--proseid-accent); }
-select.control { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--proseid-muted) 50%), linear-gradient(135deg, var(--proseid-muted) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 32px; }
+select.control { appearance: none; background-image: linear-gradient(45deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)), linear-gradient(135deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)); background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 38px; }
 textarea.control { min-height: 150px; resize: vertical; line-height: 1.6; }
 .date-control { position: relative; width: 100%; }
 .date-input { padding-right: 47px; font-variant-numeric: tabular-nums; }
-.date-trigger { position: absolute; top: 50%; right: 5px; display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: calc(var(--proseid-control-radius) - 3px); outline: none; background: transparent; color: var(--proseid-muted); cursor: pointer; transform: translateY(-50%); }
-.date-trigger:hover, .date-trigger[aria-expanded="true"] { background: var(--proseid-canvas); color: var(--proseid-accent-ink); }
+.date-trigger { position: absolute; top: 50%; right: 5px; display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: max(0px, min(var(--proseid-control-radius), 999px) - 2px); outline: none; background: transparent; color: var(--proseid-muted); cursor: pointer; transform: translateY(-50%); }
+.date-trigger:hover, .date-trigger[aria-expanded="true"] { color: var(--proseid-ink); }
 .date-trigger:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 1px; }
 .date-trigger svg { width: 17px; height: 17px; }
-.date-panel { position: fixed; z-index: 2147483646; top: var(--date-top); left: var(--date-left); width: var(--date-width); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--proseid-rule); border-radius: 17px; background: var(--proseid-surface); box-shadow: 0 25px 70px rgba(12, 15, 13, .22); color: var(--proseid-ink); }
+.date-panel { position: fixed; z-index: 2147483646; top: var(--date-top); left: var(--date-left); width: var(--date-width); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-radius) + 4px, 10px); background: var(--proseid-surface); box-shadow: 0 1px 2px rgba(23, 25, 26, .06), 0 24px 56px -24px rgba(23, 25, 26, .34); color: var(--proseid-ink); }
 .date-panel-head { display: flex; min-height: 73px; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px 12px; border-bottom: 1px solid var(--proseid-rule); }
 .date-panel-title { display: grid; min-width: 0; gap: 2px; }
-.date-panel-title span { color: var(--proseid-accent-ink); font-size: 8px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-.date-panel-title strong { overflow: hidden; font: 500 21px/1.15 Georgia, serif; text-overflow: ellipsis; white-space: nowrap; }
+.date-panel-title span { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.date-panel-title strong { overflow: hidden; font: 500 20px/1.15 var(--proseid-display-font); letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
 .date-panel-period { display: flex; min-width: 0; align-items: center; gap: 8px; }
-.date-year-select { height: 30px; border: 1px solid var(--proseid-rule); border-radius: 9px; outline: none; appearance: none; background-color: var(--proseid-surface); background-image: linear-gradient(45deg, transparent 50%, var(--proseid-muted) 50%), linear-gradient(135deg, var(--proseid-muted) 50%, transparent 50%); background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%; background-size: 4px 4px; background-repeat: no-repeat; padding: 0 25px 0 9px; color: var(--proseid-ink); font: 650 10px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
+.date-year-select { height: 30px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; appearance: none; background-color: var(--proseid-surface); background-image: linear-gradient(45deg, transparent 50%, var(--proseid-muted) 50%), linear-gradient(135deg, var(--proseid-muted) 50%, transparent 50%); background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%; background-size: 4px 4px; background-repeat: no-repeat; padding: 0 25px 0 9px; color: var(--proseid-ink); font: 650 10px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
 .date-year-select:focus-visible { border-color: var(--proseid-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 13%, transparent); }
 .date-navigation { display: flex; gap: 5px; }
-.date-navigation button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--proseid-rule); border-radius: 9px; background: var(--proseid-surface); color: var(--proseid-copy); font: 400 22px/1 Georgia, serif; cursor: pointer; }
-.date-navigation button:hover { border-color: var(--proseid-accent); color: var(--proseid-accent-ink); }
+.date-navigation button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 0; color: var(--proseid-copy); cursor: pointer; }
+.date-navigation .icon { width: 16px; height: 16px; }
+.date-navigation .previous .icon { transform: rotate(180deg); }
+.date-navigation button:hover { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); color: var(--proseid-ink); }
 .date-navigation button:focus-visible, .date-grid button:focus-visible, .date-panel-footer button:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
 .date-weekdays, .date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .date-weekdays { padding: 12px 13px 4px; }
-.date-weekdays span { color: var(--proseid-muted); font-size: 8px; font-weight: 700; letter-spacing: .05em; text-align: center; text-transform: uppercase; }
+.date-weekdays span { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-align: center; text-transform: uppercase; }
 .date-grid { gap: 2px; padding: 3px 13px 13px; }
-.date-grid button { position: relative; display: grid; min-width: 0; aspect-ratio: 1; place-items: center; border: 0; border-radius: 9px; outline: none; background: transparent; color: var(--proseid-copy); font-size: 11px; font-weight: 650; cursor: pointer; }
+.date-grid button { position: relative; display: grid; min-width: 0; aspect-ratio: 1; place-items: center; border: 0; border-radius: var(--proseid-control-radius); outline: none; background: transparent; color: var(--proseid-copy); font: 500 12px/1 var(--proseid-mono-font); font-variant-numeric: tabular-nums; cursor: pointer; }
 .date-grid button:hover:not(:disabled) { background: var(--proseid-canvas); color: var(--proseid-ink); }
 .date-grid button.outside { color: color-mix(in srgb, var(--proseid-muted) 55%, transparent); }
-.date-grid button.today::after { position: absolute; bottom: 4px; width: 3px; height: 3px; border-radius: 50%; background: var(--proseid-accent); content: ''; }
-.date-grid button.selected { background: var(--proseid-accent); color: var(--proseid-submit-ink); }
+.date-grid button.today::after { position: absolute; bottom: 4px; width: 4px; height: 4px; background: var(--proseid-accent); content: ''; }
+.date-grid button.selected { background: var(--proseid-accent-fill); color: var(--proseid-submit-ink); }
 .date-grid button.selected::after { background: var(--proseid-submit-ink); }
 .date-grid button:disabled { cursor: not-allowed; opacity: .24; }
 .date-panel-footer { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--proseid-rule); padding: 10px 14px 13px; }
-.date-panel-footer button { min-height: 32px; border: 1px solid transparent; border-radius: 9px; background: transparent; padding: 6px 10px; color: var(--proseid-copy); font-size: 10px; font-weight: 700; cursor: pointer; }
+.date-panel-footer button { min-height: 32px; border: 1px solid transparent; border-radius: var(--proseid-button-radius); background: transparent; padding: 6px 10px; color: var(--proseid-copy); font: 600 10.5px/1.3 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
 .date-panel-footer button:hover:not(:disabled) { background: var(--proseid-canvas); color: var(--proseid-ink); }
 .date-panel-footer button:disabled { cursor: not-allowed; opacity: .35; }
-.date-panel-footer .today-action { border-color: color-mix(in srgb, var(--proseid-accent) 30%, var(--proseid-rule)); background: color-mix(in srgb, var(--proseid-accent) 7%, var(--proseid-surface)); color: var(--proseid-accent-ink); }
-.check { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; min-height: 62px; padding: 14px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); cursor: pointer; }
+.date-panel-footer .today-action { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); color: var(--proseid-ink); }
+.check { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 60px; padding: 14px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); cursor: pointer; transition: border-color .16s ease; }
+.check:hover { border-color: color-mix(in srgb, var(--proseid-ink) 28%, var(--proseid-rule)); }
 .check input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
-.toggle-track { position: relative; width: 34px; height: 20px; margin-top: 1px; border: 1px solid var(--proseid-rule); border-radius: 999px; background: var(--proseid-canvas); transition: border-color .16s ease, background .16s ease; }
-.toggle-track::after { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--proseid-muted); content: ''; transition: background .16s ease, transform .16s ease; }
-.check input:checked + .toggle-track { border-color: var(--proseid-accent); background: color-mix(in srgb, var(--proseid-accent) 16%, var(--proseid-surface)); }
-.check input:checked + .toggle-track::after { background: var(--proseid-accent); transform: translateX(14px); }
+.toggle-track { position: relative; width: 38px; height: 22px; margin-top: 1px; border: 1px solid color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-canvas); transition: border-color .2s ease, background .2s ease; }
+.toggle-track::after { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: max(0px, min(var(--proseid-control-radius), 999px) - 2px); background: var(--proseid-muted); content: ''; transition: background .2s ease, transform .25s var(--proseid-ease); }
+.check input:checked + .toggle-track { border-color: var(--proseid-accent); background: var(--proseid-accent); }
+.check input:checked + .toggle-track::after { background: var(--proseid-submit-ink); transform: translateX(16px); }
 .check input:focus-visible + .toggle-track { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
-.check-copy { color: var(--proseid-copy); font-size: 13px; line-height: 1.5; }
-.error { min-height: 0; color: var(--proseid-accent-ink); font-size: 11px; line-height: 1.45; }
-.form-error { margin-bottom: 16px; border: 1px solid color-mix(in srgb, var(--proseid-accent) 28%, var(--proseid-rule)); border-radius: 11px; background: color-mix(in srgb, var(--proseid-accent) 6%, var(--proseid-surface)); padding: 11px 12px; color: var(--proseid-accent-ink); font-size: 12px; line-height: 1.5; }
+.check-copy { color: var(--proseid-copy); font-size: 14px; line-height: 1.5; }
+.error { min-height: 0; color: var(--proseid-accent-ink); font-size: 12.5px; line-height: 1.5; }
+.form-error { margin-bottom: 18px; border: 1px solid color-mix(in srgb, var(--proseid-accent) 40%, var(--proseid-rule)); border-left-width: 2px; border-radius: var(--proseid-control-radius); background: color-mix(in srgb, var(--proseid-accent) 6%, var(--proseid-surface)); padding: 12px 14px; color: var(--proseid-accent-ink); font-size: 13px; line-height: 1.5; }
 `;
 
 // src/styles/actions.js
-var actionsStyles = `.actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--proseid-rule); }
+var actionsStyles = `.actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--proseid-rule); }
 .action-meta { display: flex; min-width: 0; align-items: center; justify-content: flex-end; }
 .standard-form-actions { grid-template-columns: minmax(0, 1fr); }
 .standard-form-actions .submit { display: flex; width: 100%; align-items: center; justify-content: center; text-align: center; }
-.privacy { display: flex; align-items: flex-start; gap: 7px; color: var(--proseid-muted); font-size: 10px; line-height: 1.5; }
-.privacy svg { width: 13px; height: 13px; flex: 0 0 13px; margin-top: 1px; }
-.submit { display: inline-flex; min-width: 128px; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--proseid-button-radius); background: var(--proseid-accent); padding: 10px 17px; color: var(--proseid-submit-ink); font-size: 12px; font-weight: 720; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
-.submit:hover:not(:disabled) { filter: brightness(.94); transform: translateY(-1px); }
-.submit:focus-visible { outline: 2px solid var(--proseid-ink); outline-offset: 3px; }
-.submit:disabled { cursor: not-allowed; filter: grayscale(.25); opacity: .48; }
-.submit[aria-busy="true"] { filter: none; opacity: 1; }
+.privacy { display: flex; align-items: flex-start; gap: 8px; color: var(--proseid-muted); font-size: 12px; line-height: 1.55; }
+.privacy svg { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 2px; }
+.submit { display: inline-flex; min-width: 132px; min-height: 46px; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--proseid-ink); border-radius: var(--proseid-button-radius); background: var(--proseid-ink); padding: 12px 20px; color: var(--proseid-surface); font: 600 11.5px/1.3 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease; }
+.submit:hover:not(:disabled) { border-color: var(--proseid-accent-fill); background: var(--proseid-accent-fill); color: var(--proseid-submit-ink); }
+.submit:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
+.submit:disabled { cursor: not-allowed; opacity: .4; }
+.submit[aria-busy="true"] { opacity: 1; }
 .button-spinner { width: 14px; height: 14px; flex: 0 0 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: button-spin .7s linear infinite; }
 .button-label { white-space: nowrap; }
 .validation-navigator-slot { position: relative; z-index: 40; display: flex; height: 46px; min-width: 46px; flex: 0 0 auto; justify-content: flex-end; pointer-events: none; }
 .validation-navigator { display: flex; width: fit-content; height: 46px; max-width: 100%; flex: 0 0 auto; align-items: stretch; border: 1px solid transparent; border-radius: var(--proseid-control-radius); background: transparent; box-shadow: none; pointer-events: auto; transition: border-color .18s ease, background .18s ease, box-shadow .22s ease; }
 .validation-navigator[data-open="true"] { border-color: color-mix(in srgb, var(--proseid-ink) 13%, var(--proseid-rule)); background: color-mix(in srgb, var(--proseid-surface) 94%, transparent); box-shadow: 0 18px 42px -22px rgba(18, 20, 19, .66); backdrop-filter: blur(14px); }
-.validation-orb { position: relative; z-index: 1; display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border: 0; border-radius: var(--proseid-button-radius); outline: 0; background: var(--proseid-ink); padding: 0; color: var(--proseid-surface); font-size: 12px; font-weight: 780; cursor: pointer; transition: border-radius .22s ease, filter .16s ease; }
-.validation-orb-value { grid-area: 1 / 1; }
+.validation-orb { position: relative; z-index: 1; display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border: 0; border-radius: var(--proseid-button-radius); outline: 0; background: var(--proseid-ink); padding: 0; color: var(--proseid-surface); font: 600 12px/1 var(--proseid-mono-font); font-variant-numeric: tabular-nums; cursor: pointer; transition: border-radius .22s ease, filter .16s ease; }
+.validation-orb-value { display: grid; grid-area: 1 / 1; place-items: center; }
+.validation-orb-value .icon { width: 18px; height: 18px; }
 .validation-orb:hover { filter: brightness(.94); }
 .validation-navigator[data-open="true"] .validation-orb { border-radius: 0 var(--proseid-control-radius) var(--proseid-control-radius) 0; }
 .validation-orb:focus-visible, .validation-jump:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
-.validation-navigator[data-state="needed"] .validation-orb, .validation-navigator[data-state="attention"] .validation-orb { background: var(--proseid-accent); color: var(--proseid-submit-ink); }
+.validation-navigator[data-state="needed"] .validation-orb, .validation-navigator[data-state="attention"] .validation-orb { background: var(--proseid-accent-fill); color: var(--proseid-submit-ink); }
 .validation-navigator[data-state="ready"] .validation-orb { background: var(--proseid-success); color: var(--proseid-surface); }
 .validation-navigator[data-state="checking"] .validation-orb::before { width: 16px; height: 16px; grid-area: 1 / 1; border: 2px solid color-mix(in srgb, var(--proseid-surface) 30%, transparent); border-top-color: var(--proseid-surface); border-radius: 50%; content: ''; animation: validation-spin .8s linear infinite; }
 .validation-reveal { width: 0; min-width: 0; overflow: hidden; opacity: 0; pointer-events: none; transform: translateX(-8px); transition: width .34s cubic-bezier(.22, 1, .36, 1), opacity .18s ease, transform .34s cubic-bezier(.22, 1, .36, 1); }
@@ -913,15 +1016,18 @@ var actionsStyles = `.actions { display: grid; grid-template-columns: minmax(0, 
 .validation-jump { display: grid; width: 100%; height: 44px; grid-template-columns: minmax(0, 1fr) 42px; align-items: stretch; border: 0; outline: 0; background: transparent; padding: 0; color: var(--proseid-ink); text-align: left; cursor: pointer; }
 .validation-copy { display: grid; min-width: 0; align-content: center; gap: 2px; padding: 6px 12px 6px 13px; }
 .validation-label, .validation-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.validation-label { font-size: 11px; line-height: 1.2; }
-.validation-detail { color: var(--proseid-muted); font-size: 8px; line-height: 1.25; }
-.validation-arrow { display: grid; place-items: center; border-left: 1px solid var(--proseid-rule); color: var(--proseid-muted); font-size: 15px; }
+.validation-label { font-size: 12.5px; font-weight: 500; line-height: 1.2; }
+.validation-detail { color: var(--proseid-muted); font: 500 9.5px/1.25 var(--proseid-mono-font); letter-spacing: .04em; text-transform: uppercase; }
+.validation-arrow { display: grid; place-items: center; border-left: 1px solid var(--proseid-rule); color: var(--proseid-muted); }
+.validation-arrow .icon { width: 16px; height: 16px; }
 .validation-navigator[data-state="ready"] .validation-label, .validation-navigator[data-state="ready"] .validation-arrow { color: var(--proseid-success); }
 @keyframes validation-spin { to { transform: rotate(360deg); } }
-.eyebrow { color: var(--proseid-accent-ink); font-size: 9px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-.primary-action, .secondary-action { min-height: 42px; border-radius: var(--proseid-button-radius); padding: 10px 16px; font-size: 12px; font-weight: 720; white-space: nowrap; cursor: pointer; }
+.eyebrow { color: var(--proseid-muted); font: 500 10.5px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.primary-action, .secondary-action { min-height: 44px; border-radius: var(--proseid-button-radius); padding: 11px 18px; font: 600 11px/1.3 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease; }
 .primary-action { border: 1px solid var(--proseid-ink); background: var(--proseid-ink); color: var(--proseid-surface); }
-.secondary-action { border: 1px solid var(--proseid-rule); background: transparent; color: var(--proseid-copy); }
+.primary-action:hover:not(:disabled) { border-color: var(--proseid-accent-fill); background: var(--proseid-accent-fill); color: var(--proseid-submit-ink); }
+.secondary-action { border: 1px solid color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); background: transparent; color: var(--proseid-ink); }
+.secondary-action:hover:not(:disabled) { border-color: var(--proseid-ink); background: var(--proseid-ink); color: var(--proseid-surface); }
 .primary-action:disabled, .secondary-action:disabled { cursor: not-allowed; opacity: .45; }
 .primary-action:focus-visible, .secondary-action:focus-visible, .review-change:focus-visible, .boolean-choice button:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
 
@@ -930,10 +1036,10 @@ var actionsStyles = `.actions { display: grid; grid-template-columns: minmax(0, 
 // src/styles/experiences.js
 var experiencesStyles = `.guided-layout { display: grid; grid-template-columns: minmax(150px, .62fr) minmax(0, 1.55fr); gap: clamp(24px, 5vw, 54px); align-items: start; min-height: 390px; }
 .guided-path { position: sticky; top: 20px; min-width: 0; }
-.guided-path-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--proseid-muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.guided-path-heading strong { color: var(--proseid-ink); font: 500 17px/1 Georgia, serif; letter-spacing: 0; }
-.guided-progress { height: 3px; margin: 12px 0 17px; overflow: hidden; border-radius: 2px; background: var(--proseid-rule); }
-.guided-progress span { display: block; height: 100%; border-radius: inherit; background: var(--proseid-accent); transition: width .2s ease; }
+.guided-path-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.guided-path-heading strong { color: var(--proseid-ink); font: 500 17px/1 var(--proseid-display-font); letter-spacing: -.02em; text-transform: none; }
+.guided-progress { height: 2px; margin: 12px 0 17px; overflow: hidden; background: var(--proseid-rule); }
+.guided-progress span { display: block; height: 100%; background: var(--proseid-accent); transition: width .3s var(--proseid-ease); }
 .guided-path ol { display: grid; max-height: min(48dvh, 440px); gap: 3px; overflow-y: auto; margin: 0; padding: 2px 7px 2px 2px; outline: 0; list-style: none; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .guided-path ol:hover, .guided-path ol:focus, .guided-path ol:focus-within { scrollbar-color: var(--proseid-rule) transparent; }
 .guided-path ol:focus-visible { outline: 1px solid var(--proseid-accent); outline-offset: 2px; }
@@ -941,38 +1047,43 @@ var experiencesStyles = `.guided-layout { display: grid; grid-template-columns: 
 .guided-path ol::-webkit-scrollbar-track { background: transparent; }
 .guided-path ol::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
 .guided-path ol:hover::-webkit-scrollbar-thumb, .guided-path ol:focus::-webkit-scrollbar-thumb, .guided-path ol:focus-within::-webkit-scrollbar-thumb { background: var(--proseid-rule); }
-.guided-path li { min-width: 0; border: 1px solid transparent; border-radius: max(7px, calc(var(--proseid-radius) * .7)); transition: border-color .2s ease, background-color .2s ease; }
+.guided-path li { min-width: 0; border: 1px solid transparent; border-radius: var(--proseid-control-radius); transition: border-color .2s ease, background-color .2s ease; }
 .guided-path li + li { margin-top: 4px; }
-.guided-path li.active { margin-right: 2px; border-color: color-mix(in srgb, var(--proseid-accent) 20%, var(--proseid-rule)); background-color: color-mix(in srgb, var(--proseid-accent) 7%, var(--proseid-surface)); }
+.guided-path li.active { margin-right: 2px; border-color: var(--proseid-rule); background-color: var(--proseid-surface); box-shadow: inset 2px 0 var(--proseid-accent); }
 .guided-path-button { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px; border: 0; background: transparent; padding: 7px 8px; color: var(--proseid-muted); text-align: left; cursor: pointer; }
 .guided-path-button:disabled { cursor: default; }
-.guided-marker { display: grid; width: 17px; height: 17px; place-items: center; border: 1px solid var(--proseid-rule); border-radius: 50%; color: var(--proseid-surface); font-size: 9px; }
+.guided-marker { display: grid; width: 16px; height: 16px; margin-top: 1px; place-items: center; border: 1px solid color-mix(in srgb, var(--proseid-ink) 25%, var(--proseid-rule)); border-radius: 2px; color: var(--proseid-surface); }
+.guided-marker .icon { width: 12px; height: 12px; }
 .answered .guided-marker { border-color: var(--proseid-success); background: var(--proseid-success); }
-.active .guided-marker { border: 5px solid color-mix(in srgb, var(--proseid-accent) 15%, var(--proseid-surface)); background: var(--proseid-accent); box-shadow: 0 0 0 1px var(--proseid-accent); }
+.active .guided-marker { border-color: var(--proseid-accent); background: var(--proseid-surface); box-shadow: inset 0 0 0 3px var(--proseid-surface), inset 0 0 0 8px var(--proseid-accent); }
+:host([data-proseid-shape="capsule"]) .guided-path li.active { box-shadow: none; }
 .active.answered .guided-marker { border: 1px solid var(--proseid-success); background: var(--proseid-success); box-shadow: none; }
 .guided-path-copy { display: grid; min-width: 0; gap: 2px; }
 .guided-path-copy strong, .guided-path-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.guided-path-copy strong { color: var(--proseid-copy); font-size: 11px; }
-.guided-path-copy small { color: var(--proseid-muted); font-size: 9px; }
-.guided-index { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; color: var(--proseid-accent-ink); font-size: 9px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-.guided-index small { max-width: 240px; color: var(--proseid-muted); font-size: 10px; font-weight: 500; letter-spacing: 0; line-height: 1.45; text-align: right; text-transform: none; }
-.guided-question { display: flex; min-height: clamp(360px, 48dvh, 480px); flex-direction: column; border: 1px solid var(--proseid-rule); border-radius: calc(var(--proseid-radius) + 2px); background: var(--proseid-surface); padding: clamp(20px, 3.4vw, 31px); }
+.guided-path-copy strong { color: var(--proseid-copy); font-size: 12.5px; font-weight: 500; }
+.active .guided-path-copy strong { color: var(--proseid-ink); }
+.guided-path-copy small { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); }
+.guided-index { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.guided-index small { max-width: 240px; color: var(--proseid-muted); font: 400 12px/1.45 var(--proseid-font); letter-spacing: 0; text-align: right; text-transform: none; }
+.guided-question { display: flex; min-height: clamp(360px, 48dvh, 480px); flex-direction: column; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); padding: clamp(20px, 3.4vw, 31px); }
 .guided-field-slot { min-height: 0; }
-.guided-field-slot .label, .guided-field-slot .check-copy { font: 500 clamp(20px, 4vw, 27px)/1.2 Georgia, serif; letter-spacing: -.02em; }
+.guided-field-slot .label, .guided-field-slot .check-copy { color: var(--proseid-ink); font: 500 clamp(20px, 4vw, 26px)/1.2 var(--proseid-display-font); letter-spacing: -.03em; text-wrap: balance; }
 .guided-field-slot .control { margin-top: 11px; min-height: 48px; font-size: 15px; }
 .guided-navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--proseid-rule); }
 .guided-path[hidden], .guided-question[hidden], .guided-review[hidden], .field-parking[hidden] { display: none !important; }
 .guided-navigation > .validation-navigator-slot { min-width: 46px; max-width: 338px; flex: 1 1 46px; }
 .guided-navigation > .primary-action, .guided-navigation > .secondary-action, .guided-review-actions > .primary-action, .guided-review-actions > .secondary-action, .guided-review-actions > .submit { flex: 0 0 auto; white-space: nowrap; }
-.guided-review { grid-column: 1 / -1; width: 100%; min-width: 0; border: 1px solid var(--proseid-rule); border-radius: calc(var(--proseid-radius) + 2px); background: var(--proseid-surface); padding: clamp(20px, 3.4vw, 31px); }
-.review-head h2, .experience-head h2, .checklist-title h2 { margin: 7px 0 0; font: 500 clamp(24px, 4vw, 32px)/1.08 Georgia, serif; letter-spacing: -.025em; }
-.review-head p, .experience-head p, .checklist-title p { margin: 9px 0 0; color: var(--proseid-copy); font-size: 12px; line-height: 1.6; }
+.guided-review { grid-column: 1 / -1; width: 100%; min-width: 0; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); padding: clamp(20px, 3.4vw, 31px); }
+.review-head h2, .experience-head h2, .checklist-title h2 { margin: 7px 0 0; font: 500 clamp(24px, 4vw, 30px)/1.08 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
+.review-head p, .experience-head p, .checklist-title p { max-width: 62ch; margin: 10px 0 0; color: var(--proseid-copy); font-size: 14px; line-height: 1.6; text-wrap: pretty; }
 .review-list { margin-top: 24px; border-top: 1px solid var(--proseid-rule); }
 .review-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--proseid-rule); }
 .review-answer { display: grid; min-width: 0; gap: 4px; }
-.review-answer small { color: var(--proseid-muted); font-size: 9px; letter-spacing: .05em; text-transform: uppercase; }
-.review-answer strong { overflow-wrap: anywhere; color: var(--proseid-ink); font-size: 13px; }
-.review-change { border: 0; background: transparent; padding: 4px 0; color: var(--proseid-accent-ink); font-size: 11px; font-weight: 700; cursor: pointer; }
+.review-answer small { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.review-answer strong { overflow-wrap: anywhere; color: var(--proseid-ink); font-size: 14px; font-weight: 500; }
+.review-change { border: 0; background: transparent; padding: 4px 0; color: var(--proseid-ink); font-size: 13px; font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--proseid-ink) 35%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.review-change:hover { color: var(--proseid-accent-ink); text-decoration-color: currentColor; }
+.review-change:focus-visible { border-radius: 2px; outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
 .guided-review .privacy { margin-top: 20px; }
 .guided-review-readiness { display: flex; min-width: 0; justify-content: flex-end; margin-top: 17px; padding-top: 18px; border-top: 1px solid var(--proseid-rule); }
 .guided-review-readiness > .validation-navigator-slot { width: min(338px, 100%); max-width: 100%; flex: 0 1 338px; container-type: inline-size; }
@@ -982,23 +1093,23 @@ var experiencesStyles = `.guided-layout { display: grid; grid-template-columns: 
 
 .determination-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; width: min(100%, 760px); margin-inline: auto; }
 .experience-head { margin-bottom: 23px; }
-.determination-activity { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; color: var(--proseid-muted); font-size: 10px; }
-.determination-activity i { width: 7px; height: 7px; border-radius: 50%; background: var(--proseid-success); box-shadow: 0 0 0 4px var(--proseid-success-tint); }
-.determination-activity.evaluating i { background: var(--proseid-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--proseid-accent) 12%, transparent); animation: pulse 1s ease-in-out infinite; }
+.determination-activity { display: inline-flex; align-items: center; gap: 9px; margin-top: 22px; color: var(--proseid-muted); font: 500 12px/1.5 var(--proseid-mono-font); }
+.determination-activity i { width: 6px; height: 6px; flex: 0 0 6px; background: var(--proseid-success); }
+.determination-activity.evaluating i { background: var(--proseid-accent); animation: pulse 1s ease-in-out infinite; }
 .determination > .actions { grid-template-columns: minmax(0, 1fr) auto; width: min(100%, 760px); margin-inline: auto; }
 .determination > .actions .submit { grid-column: 2; width: 100%; }
 
 .checklist { display: grid; gap: 28px; }
 .checklist-head { padding-bottom: 22px; border-bottom: 1px solid var(--proseid-rule); }
 .checklist-progress { min-width: 150px; }
-.checklist-progress strong { display: block; font: 500 26px/1 Georgia, serif; }
-.checklist-progress > span { display: block; margin-top: 5px; color: var(--proseid-muted); font-size: 8px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-.checklist-progress-rail { height: 3px; margin-top: 11px; overflow: hidden; border-radius: 2px; background: var(--proseid-rule); }
-.checklist-progress-rail i { display: block; height: 100%; background: var(--proseid-accent); transition: width .2s ease; }
-.checklist-completion { position: sticky; bottom: 12px; z-index: 30; grid-template-columns: auto minmax(0, 1fr) auto; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: color-mix(in srgb, var(--proseid-surface) 92%, transparent); padding: 11px 12px; box-shadow: 0 18px 45px -28px rgba(18, 20, 19, .72); backdrop-filter: blur(16px); }
+.checklist-progress strong { display: block; font: 500 26px/1 var(--proseid-display-font); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.checklist-progress > span { display: block; margin-top: 6px; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.checklist-progress-rail { height: 2px; margin-top: 11px; overflow: hidden; background: var(--proseid-rule); }
+.checklist-progress-rail i { display: block; height: 100%; background: var(--proseid-accent); transition: width .3s var(--proseid-ease); }
+.checklist-completion { position: sticky; bottom: 12px; z-index: 30; grid-template-columns: auto minmax(0, 1fr) auto; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: color-mix(in srgb, var(--proseid-surface) 92%, transparent); padding: 11px 12px; box-shadow: 0 1px 2px rgba(23, 25, 26, .04), 0 18px 40px -26px rgba(23, 25, 26, .4); backdrop-filter: blur(16px); }
 .checklist-section { display: grid; grid-template-columns: 145px minmax(0, 1fr); gap: 24px; }
-.checklist-section h3 { margin: 0; font: 500 18px/1.2 Georgia, serif; }
-.checklist-section-head p { margin: 7px 0 0; color: var(--proseid-copy); font-size: 11px; line-height: 1.55; }
+.checklist-section h3 { margin: 0; font: 500 18px/1.2 var(--proseid-display-font); letter-spacing: -.025em; }
+.checklist-section-head p { margin: 7px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
 .checklist-context-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--proseid-field-gap); }
 .checklist-context-grid .field:has(textarea) { grid-column: 1 / -1; }
 .checklist-control-list { display: grid; gap: 10px; }
@@ -1008,79 +1119,85 @@ var experiencesStyles = `.guided-layout { display: grid; grid-template-columns: 
 .checklist-control-list .error:empty { display: none; }
 .checklist-boolean { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .checklist-boolean-copy { display: flex; min-width: 0; align-items: center; gap: 7px; }
-.boolean-choice { display: inline-flex; flex: 0 0 auto; gap: 2px; border: 1px solid var(--proseid-rule); border-radius: 10px; background: var(--proseid-canvas); padding: 3px; }
-.boolean-choice button { min-width: 50px; min-height: 31px; border: 0; border-radius: 7px; background: transparent; color: var(--proseid-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
-.boolean-choice button.selected { background: var(--proseid-ink); color: var(--proseid-surface); }
-.empty-state { border: 1px dashed var(--proseid-rule); border-radius: var(--proseid-control-radius); padding: 25px; color: var(--proseid-copy); text-align: center; }
+.boolean-choice { display: inline-flex; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); }
+.boolean-choice button { min-width: 56px; min-height: 34px; border: 0; background: transparent; color: var(--proseid-muted); font: 600 11px/1 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: color .16s ease; }
+.boolean-choice button + button { border-left: 1px solid var(--proseid-rule); }
+.boolean-choice button:hover { color: var(--proseid-ink); }
+.boolean-choice button:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: -2px; }
+.boolean-choice button.selected { color: var(--proseid-ink); box-shadow: inset 0 -2px var(--proseid-accent); }
+.empty-state { border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); padding: 25px; color: var(--proseid-copy); text-align: center; }
 `;
 
 // src/styles/completion.js
 var completionStyles = `.signature-overlay { position: fixed; z-index: 2147483647; inset: 0; display: grid; place-items: center; background: rgba(18, 20, 19, .62); padding: 20px; }
-.signature-dialog { width: min(480px, 100%); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); box-shadow: 0 28px 90px rgba(0, 0, 0, .28); padding: 26px; }
-.signature-eyebrow { margin-bottom: 9px; color: var(--proseid-accent-ink); font-size: 9px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-.signature-dialog h2 { margin: 0; color: var(--proseid-ink); font: 500 28px/1.08 Georgia, "Times New Roman", serif; }
-.signature-help { margin: 9px 0 0; color: var(--proseid-copy); font-size: 12px; line-height: 1.6; }
+.signature-dialog { width: min(480px, 100%); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-radius) + 4px, 10px); background: var(--proseid-surface); box-shadow: 0 1px 2px rgba(23, 25, 26, .06), 0 28px 72px -28px rgba(0, 0, 0, .4); padding: 26px; }
+.signature-eyebrow { margin-bottom: 9px; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.signature-dialog h2 { margin: 0; color: var(--proseid-ink); font: 500 26px/1.08 var(--proseid-display-font); letter-spacing: -.035em; }
+.signature-help { margin: 10px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.6; }
 .signature-form { display: grid; gap: 10px; margin-top: 21px; }
-.signature-label { color: var(--proseid-ink); font-size: 11px; font-weight: 650; }
+.signature-label { color: var(--proseid-ink); font-size: 13px; font-weight: 500; }
 .signature-input { width: 100%; min-height: 44px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: 0; background: var(--proseid-surface); padding: 10px 12px; color: var(--proseid-ink); }
-.signature-input:focus { border-color: var(--proseid-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 13%, transparent); }
+.signature-input:focus { border-color: var(--proseid-accent); box-shadow: inset 0 0 0 1px var(--proseid-accent); }
 .signature-acknowledgement { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; margin-top: 5px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); padding: 12px; color: var(--proseid-copy); font-size: 10px; line-height: 1.55; cursor: pointer; }
 .signature-acknowledgement input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
-.signature-toggle { position: relative; width: 34px; height: 20px; margin-top: 1px; border: 1px solid var(--proseid-rule); border-radius: 999px; background: var(--proseid-canvas); }
-.signature-toggle::after { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--proseid-muted); content: ''; transition: transform .16s ease, background .16s ease; }
-.signature-acknowledgement input:checked + .signature-toggle { border-color: var(--proseid-accent); background: color-mix(in srgb, var(--proseid-accent) 16%, var(--proseid-surface)); }
-.signature-acknowledgement input:checked + .signature-toggle::after { background: var(--proseid-accent); transform: translateX(14px); }
+.signature-toggle { position: relative; width: 34px; height: 20px; margin-top: 1px; border: 1px solid color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-canvas); }
+.signature-toggle::after { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: max(0px, min(var(--proseid-control-radius), 999px) - 2px); background: var(--proseid-muted); content: ''; transition: transform .16s ease, background .16s ease; }
+.signature-acknowledgement input:checked + .signature-toggle { border-color: var(--proseid-accent); background: var(--proseid-accent); }
+.signature-acknowledgement input:checked + .signature-toggle::after { background: var(--proseid-submit-ink); transform: translateX(14px); }
 .signature-acknowledgement input:focus-visible + .signature-toggle { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
-.signature-error { min-height: 15px; margin: 0; color: var(--proseid-accent-ink); font-size: 10px; line-height: 1.45; }
+.signature-error { min-height: 15px; margin: 0; color: var(--proseid-accent-ink); font-size: 12px; line-height: 1.45; }
 .signature-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 4px; }
-.signature-cancel, .signature-confirm { min-height: 40px; border-radius: var(--proseid-button-radius); padding: 9px 14px; font-size: 11px; font-weight: 700; cursor: pointer; }
-.signature-cancel { border: 1px solid var(--proseid-rule); background: var(--proseid-surface); color: var(--proseid-copy); }
-.signature-confirm { border: 0; background: var(--proseid-accent); color: var(--proseid-submit-ink); }
-.signature-cancel:focus-visible, .signature-confirm:focus-visible { outline: 2px solid var(--proseid-ink); outline-offset: 2px; }
-.skeleton { padding: 28px; }
-.skeleton-line { height: 12px; margin: 10px 0; border-radius: 8px; background: linear-gradient(90deg, var(--proseid-canvas), var(--proseid-skeleton-glow), var(--proseid-canvas)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.signature-cancel, .signature-confirm { min-height: 42px; border-radius: var(--proseid-button-radius); padding: 10px 16px; font: 600 11px/1.3 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+.signature-cancel { border: 1px solid color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); background: transparent; color: var(--proseid-ink); }
+.signature-confirm { border: 1px solid var(--proseid-ink); background: var(--proseid-ink); color: var(--proseid-surface); }
+.signature-confirm:hover:not(:disabled) { border-color: var(--proseid-accent-fill); background: var(--proseid-accent-fill); color: var(--proseid-submit-ink); }
+.signature-cancel:focus-visible, .signature-confirm:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
+.skeleton { padding: 30px; }
+.skeleton-line { height: 12px; margin: 10px 0; border-radius: 2px; background: linear-gradient(90deg, var(--proseid-canvas), var(--proseid-skeleton-glow), var(--proseid-canvas)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
 .skeleton-line:nth-child(2) { width: 62%; height: 30px; margin-top: 28px; }
 .skeleton-line:nth-child(3) { width: 82%; }
-.completion-view { width: min(100%, 680px); margin: 0 auto; padding: 30px; text-align: left; }
-.completion-summary { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 13px; }
+.completion-view { width: min(100%, 680px); margin: 0 auto; padding: 36px 30px 32px; text-align: left; }
+.completion-summary { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: 16px; }
 .completion-summary-copy { min-width: 0; }
-.seal { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid color-mix(in srgb, var(--proseid-success) 26%, var(--proseid-rule)); border-radius: 50%; background: var(--proseid-success-tint); color: var(--proseid-success); font-size: 17px; font-weight: 720; }
-.completion-view h2 { margin: 0; font: 500 22px/1.12 Georgia, serif; letter-spacing: -.015em; }
-.completion-summary p { max-width: 54ch; margin: 5px 0 0; color: var(--proseid-copy); font-size: 11px; line-height: 1.55; }
-.recorded-result { margin: 20px 0 0; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); text-align: left; }
-.recorded-result-head { padding: 16px 18px 14px; border-bottom: 1px solid var(--proseid-rule); }
-.recorded-result-head h3 { margin: 5px 0 0; color: var(--proseid-ink); font: 500 19px/1.16 Georgia, serif; letter-spacing: -.015em; }
-.completion-view .recorded-result-head p { max-width: none; margin: 5px 0 0; color: var(--proseid-copy); font-size: 10px; line-height: 1.5; }
-.recorded-outcomes { display: grid; padding: 0 18px; }
-.recorded-outcome { padding: 14px 0; border-bottom: 1px solid var(--proseid-rule); }
+.seal { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid color-mix(in srgb, var(--proseid-success) 34%, var(--proseid-rule)); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-success-tint); color: var(--proseid-success); }
+.seal .icon { width: 20px; height: 20px; }
+.completion-view h2 { margin: 2px 0 0; font: 500 28px/1.08 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
+.completion-summary p { max-width: 54ch; margin: 8px 0 0; color: var(--proseid-copy); font-size: 14px; line-height: 1.6; }
+.recorded-result { margin: 26px 0 0; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); text-align: left; }
+.recorded-result-head { padding: 18px 20px 16px; border-bottom: 1px solid var(--proseid-rule); }
+.recorded-result-head h3 { margin: 6px 0 0; color: var(--proseid-ink); font: 500 21px/1.15 var(--proseid-display-font); letter-spacing: -.03em; }
+.completion-view .recorded-result-head p { max-width: none; margin: 6px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
+.recorded-outcomes { display: grid; padding: 0 20px; }
+.recorded-outcome { padding: 16px 0; border-bottom: 1px solid var(--proseid-rule); }
 .recorded-outcome:last-child { border-bottom: 0; }
-.recorded-outcome small { display: block; color: var(--proseid-muted); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
-.recorded-outcome strong { display: block; margin-top: 4px; color: var(--proseid-ink); font: 500 16px/1.25 Georgia, serif; overflow-wrap: anywhere; }
-.completion-view .recorded-outcome p { max-width: none; margin: 5px 0 0; color: var(--proseid-copy); font-size: 10px; line-height: 1.5; }
-.recorded-notices { margin: 0 18px 16px; padding-top: 13px; border-top: 1px solid var(--proseid-rule); }
-.recorded-notices ul { display: grid; gap: 7px; margin: 9px 0 0; padding: 0; list-style: none; }
-.recorded-notices li { position: relative; padding-left: 14px; color: var(--proseid-copy); font-size: 11px; line-height: 1.5; }
-.recorded-notices li::before { position: absolute; top: .62em; left: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--proseid-accent); content: ''; }
-.receipt { width: fit-content; max-width: 100%; margin: 9px 0 0; border: 1px solid var(--proseid-rule); border-radius: 8px; background: var(--proseid-canvas); padding: 6px 9px; color: var(--proseid-muted); font: 9px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
-.receipt-copy { margin: 18px 0 0; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-canvas); padding: 16px 18px; text-align: left; }
-.receipt-copy h3 { margin: 0; color: var(--proseid-ink); font: 650 14px/1.35 var(--proseid-font); }
-.completion-view .receipt-help { max-width: none; margin: 4px 0 0; color: var(--proseid-muted); font-size: 10px; line-height: 1.5; }
-.receipt-form { margin-top: 12px; }
-.receipt-field { display: grid; gap: 7px; }
-.receipt-label { color: var(--proseid-ink); font-size: 11px; font-weight: 650; }
+.recorded-outcome small { display: block; color: var(--proseid-muted); font: 500 10.5px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.recorded-outcome strong { display: block; margin-top: 6px; color: var(--proseid-ink); font: 500 19px/1.2 var(--proseid-display-font); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.completion-view .recorded-outcome p { max-width: none; margin: 6px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
+.recorded-notices { margin: 0 20px 18px; padding-top: 16px; border-top: 1px solid var(--proseid-rule); }
+.recorded-notices ul { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.recorded-notices li { position: relative; padding-left: 16px; color: var(--proseid-copy); font-size: 13.5px; line-height: 1.55; }
+.recorded-notices li::before { position: absolute; top: .58em; left: 0; width: 6px; height: 6px; background: var(--proseid-accent); content: ''; }
+.receipt { width: fit-content; max-width: 100%; margin: 12px 0 0; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-control-radius), 4px); background: transparent; padding: 5px 8px; color: var(--proseid-muted); font: 500 11px/1.4 var(--proseid-mono-font); overflow-wrap: anywhere; }
+.receipt-copy { margin: 20px 0 0; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: color-mix(in srgb, var(--proseid-canvas) 60%, var(--proseid-surface)); padding: 18px 20px 16px; text-align: left; }
+.receipt-copy h3 { margin: 0; color: var(--proseid-ink); font: 500 17px/1.25 var(--proseid-display-font); letter-spacing: -.02em; }
+.completion-view .receipt-help { max-width: none; margin: 5px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
+.receipt-form { margin-top: 14px; }
+.receipt-field { display: grid; gap: 8px; }
+.receipt-label { color: var(--proseid-ink); font-size: 13px; font-weight: 500; }
 .receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.receipt-input { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 9px 11px; color: var(--proseid-ink); font-size: 13px; transition: border-color .16s ease, box-shadow .16s ease; }
-.receipt-input:focus { border-color: var(--proseid-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 13%, transparent); }
+.receipt-input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 10px 13px; color: var(--proseid-ink); font-size: 14.5px; transition: border-color .16s ease, box-shadow .16s ease; }
+.receipt-input:hover { border-color: color-mix(in srgb, var(--proseid-ink) 28%, var(--proseid-rule)); }
+.receipt-input:focus { border-color: var(--proseid-accent); box-shadow: inset 0 0 0 1px var(--proseid-accent); }
 .receipt-input[aria-invalid="true"] { border-color: var(--proseid-accent); }
-.receipt-button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: var(--proseid-button-radius); background: var(--proseid-ink); padding: 9px 15px; color: var(--proseid-surface); font-size: 11px; font-weight: 720; white-space: nowrap; cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
-.receipt-button:hover:not(:disabled) { transform: translateY(-1px); }
+.receipt-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--proseid-ink); border-radius: var(--proseid-button-radius); background: var(--proseid-ink); padding: 11px 18px; color: var(--proseid-surface); font: 600 11px/1.3 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease; }
+.receipt-button:hover:not(:disabled) { border-color: var(--proseid-accent-fill); background: var(--proseid-accent-fill); color: var(--proseid-submit-ink); }
 .receipt-button:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
-.receipt-button:disabled { cursor: not-allowed; opacity: .42; }
+.receipt-button:disabled { cursor: not-allowed; opacity: .4; }
 .receipt-button[aria-busy="true"] { opacity: 1; }
-.completion-view .receipt-status { min-height: 17px; max-width: none; margin: 0; color: var(--proseid-muted); font-size: 11px; line-height: 1.5; }
+.completion-view .receipt-status { min-height: 18px; max-width: none; margin: 0; color: var(--proseid-muted); font-size: 12.5px; line-height: 1.5; }
 .completion-view .receipt-status[data-state="sent"] { color: var(--proseid-success); }
 .completion-view .receipt-status[data-state="error"] { color: var(--proseid-accent-ink); }
-.completion-view .receipt-test { margin: 16px 0 0 49px; color: var(--proseid-muted); font-size: 10px; }
+.completion-view .receipt-test { margin: 18px 0 0 56px; color: var(--proseid-muted); font-size: 12.5px; }
 `;
 
 // src/styles/appearance.js
@@ -1245,18 +1362,68 @@ var responsiveStyles = `@keyframes shimmer { to { background-position: -200% 0; 
 // src/styles.js
 var styles = shellStyles + fieldsStyles + actionsStyles + experiencesStyles + completionStyles + appearanceStyles + responsiveStyles;
 
+// src/styles/journey.js
+var journeyStyles = `
+.journey { display: grid; gap: 12px; min-width: 0; }
+.journey-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 2px; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.journey-bar b { margin-right: auto; overflow: hidden; color: var(--proseid-ink); font: 500 13px/1.3 var(--proseid-font); letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+.journey-count { color: var(--proseid-success); }
+.journey-card .body { display: grid; gap: 14px; padding: 4px var(--proseid-body-pad) var(--proseid-body-pad); }
+.journey-card h1 { margin: 0; font: 500 clamp(24px, 4.5vw, 32px)/1.08 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
+.journey-card .description, .journey-body { max-width: 62ch; margin: 0; color: var(--proseid-copy); font-size: 14px; line-height: 1.6; text-wrap: pretty; white-space: pre-line; }
+.journey-facts { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--proseid-muted); font: 500 11px/1.4 var(--proseid-mono-font); list-style: none; }
+.journey-facts li, .journey-records li { position: relative; padding-left: 16px; }
+.journey-facts li::before, .journey-records li::before { position: absolute; top: .5em; left: 0; width: 6px; height: 6px; background: var(--proseid-success); content: ''; }
+.journey-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
+.journey-actions a.submit { text-decoration: none; }
+.journey-choices { display: grid; gap: 8px; }
+.journey-choice { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 12px 16px; color: var(--proseid-ink); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease; }
+.journey-choice::after { width: 7px; height: 7px; flex: 0 0 7px; margin-right: 3px; border-top: 1.5px solid var(--proseid-muted); border-right: 1.5px solid var(--proseid-muted); content: ''; transform: rotate(45deg); transition: transform .16s var(--proseid-ease), border-color .16s ease; }
+.journey-choice:hover:not(:disabled) { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); box-shadow: inset 2px 0 var(--proseid-accent); }
+:host([data-proseid-shape="capsule"]) .journey-choice:hover:not(:disabled) { box-shadow: none; }
+.journey-choice:hover:not(:disabled)::after { border-color: var(--proseid-ink); transform: translateX(2px) rotate(45deg); }
+.journey-choice:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
+.journey-choice:disabled { cursor: progress; opacity: .6; }
+.journey-note { margin: 0; color: var(--proseid-muted); font-size: 12px; }
+.journey-error { margin: 0; color: var(--proseid-accent-ink); font-size: 13px; }
+.journey-records { display: grid; gap: 8px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }
+.journey-records h2 { margin: 0; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; font-weight: 500; }
+.journey-records ul { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--proseid-copy); list-style: none; font-size: 13px; }
+.journey-state { display: grid; justify-items: start; gap: 10px; }
+.journey-next { display: flex; justify-content: flex-end; }
+`;
+
+// src/stylesheet.js
+var sheetsByDocument = /* @__PURE__ */ new WeakMap();
+function sharedSheet(doc, key, css) {
+  let sheets = sheetsByDocument.get(doc);
+  if (!sheets) sheetsByDocument.set(doc, sheets = /* @__PURE__ */ new Map());
+  let sheet = sheets.get(key);
+  if (!sheet) {
+    sheet = new doc.defaultView.CSSStyleSheet();
+    sheet.replaceSync(css);
+    sheets.set(key, sheet);
+  }
+  return sheet;
+}
+function adoptStyles(shadow, { journey = false, nonce } = {}) {
+  const doc = shadow.ownerDocument;
+  const View = doc?.defaultView;
+  if ("adoptedStyleSheets" in shadow && View?.CSSStyleSheet?.prototype?.replaceSync) {
+    const sheets = [sharedSheet(doc, "step", styles)];
+    if (journey) sheets.push(sharedSheet(doc, "journey", journeyStyles));
+    shadow.adoptedStyleSheets = sheets;
+    return;
+  }
+  const style = doc.createElement("style");
+  if (nonce) style.setAttribute("nonce", nonce);
+  style.textContent = journey ? styles + journeyStyles : styles;
+  shadow.append(style);
+}
+
 // src/form/rendering/shell.js
 function installStyles() {
-  if ("adoptedStyleSheets" in this.shadow && typeof CSSStyleSheet !== "undefined" && CSSStyleSheet.prototype.replaceSync) {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(styles);
-    this.shadow.adoptedStyleSheets = [sheet];
-  } else {
-    const style = document.createElement("style");
-    if (this.options.nonce) style.setAttribute("nonce", this.options.nonce);
-    style.textContent = styles;
-    this.shadow.append(style);
-  }
+  adoptStyles(this.shadow, { nonce: this.options.nonce });
 }
 function renderLoading() {
   this.shadow.replaceChildren();
@@ -1325,6 +1492,29 @@ function renderForm() {
   this.updateValidationNavigator();
 }
 
+// src/icons.js
+var LINE = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
+var ICONS = {
+  frame: '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M5 13.5V8a3 3 0 0 1 3-3h5.5M27 18.5V24a3 3 0 0 1-3 3h-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="12" y="12" width="8" height="8" rx="1.5" fill="#e34234"/></svg>',
+  check: `<svg ${LINE}><path d="M5 12.5 10 17.5 19 7"/></svg>`,
+  info: `<svg ${LINE}><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.8v.01"/></svg>`,
+  verified: `<svg ${LINE}><path d="M12 3.5 18.5 6v5.6c0 4-2.7 7.3-6.5 8.9-3.8-1.6-6.5-4.9-6.5-8.9V6z"/><path d="m9 12.1 2.1 2.1 4-4.3"/></svg>`,
+  chevron: `<svg ${LINE}><path d="m9.5 6 6 6-6 6"/></svg>`,
+  arrow: `<svg ${LINE}><path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/></svg>`,
+  lock: `<svg ${LINE}><rect x="4.5" y="10.5" width="15" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>`,
+  calendar: `<svg ${LINE}><rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M8 3v4M16 3v4M3.5 9.5h17"/></svg>`
+};
+function icon(name, className = "icon") {
+  const node = document.createElement("span");
+  node.className = className;
+  node.setAttribute("aria-hidden", "true");
+  node.innerHTML = ICONS[name] || "";
+  return node;
+}
+function iconSource(name) {
+  return ICONS[name] || "";
+}
+
 // src/form/rendering/branding.js
 function brand(publisher) {
   const wrap = text("div", "brand");
@@ -1355,9 +1545,11 @@ function brand(publisher) {
     authorLink.target = "_blank";
     authorLink.rel = "noopener noreferrer";
     if (author.verified) {
-      const verified = text("span", "author-verified", "\u2713");
-      verified.setAttribute("aria-label", "Verified professional");
-      verified.title = "Verified professional";
+      const verified = icon("verified", "icon author-verified");
+      verified.removeAttribute("aria-hidden");
+      verified.setAttribute("role", "img");
+      verified.setAttribute("aria-label", this.copy.verifiedProfessional);
+      verified.title = this.copy.verifiedProfessional;
       authorLink.append(verified);
     }
     wrap.append(authorLink);
@@ -1370,17 +1562,13 @@ function registryUrl(path) {
 }
 function proseidBrand() {
   if (this.attribution === "hidden") return null;
-  const brand2 = this.manifest.branding.proseid;
   const link = text("a", `proseid-brand${this.attribution === "compact" ? " compact" : ""}`);
-  link.href = brand2.url;
+  link.href = safeLogoUrl(this.manifest.branding?.proseid?.url) || "https://proseid.com/";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.setAttribute("aria-label", `${this.copy.verifiedBy} ProseID`);
-  const img = document.createElement("img");
-  img.src = brand2.logo;
-  img.alt = "ProseID";
-  if (this.attribution === "full") link.append(text("span", "", this.copy.verifiedBy));
-  link.append(img);
+  if (this.attribution === "full") link.append(text("span", "proseid-brand-label", this.copy.verifiedBy));
+  link.append(icon("frame"), text("span", "proseid-brand-name", "ProseID"));
   return link;
 }
 
@@ -1477,7 +1665,7 @@ function setButtonBusy(button, busy, label) {
 }
 function renderPrivacy() {
   const privacy = text("div", "privacy");
-  privacy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  privacy.innerHTML = iconSource("lock");
   privacy.append(text("span", "", this.attribution === "hidden" ? this.copy.privacyWhiteLabel : this.copy.privacy));
   return privacy;
 }
@@ -1670,7 +1858,7 @@ function renderFatal(error) {
   const shell = text("section", "shell");
   const complete = text("div", "completion-view");
   complete.append(text("div", "seal", "!"), text("h2", "", this.copy.formUnavailable));
-  complete.append(text("p", "", errorMessage(error?.code, error?.message)));
+  complete.append(text("p", "", errorMessage(error?.code, error?.message, this.copy)));
   const ledger = this.renderLedger();
   if (ledger) shell.append(ledger);
   shell.append(complete);
@@ -1729,7 +1917,7 @@ function refreshGuided() {
   }
   const entries = this.visibleFields();
   if (!entries.length) {
-    this.guidedQuestion.replaceChildren(text("p", "empty-state", "This step has no visible questions."));
+    this.guidedQuestion.replaceChildren(text("p", "empty-state", this.copy.noVisibleQuestions));
     this.guidedPath.hidden = true;
     return;
   }
@@ -1798,7 +1986,10 @@ function refreshGuided() {
     if (isActive) item.setAttribute("aria-current", "step");
     else item.removeAttribute("aria-current");
     button.disabled = isActive || !hasAnswer;
-    marker.textContent = hasAnswer ? "\u2713" : "";
+    if (marker.dataset.answered !== String(hasAnswer)) {
+      marker.dataset.answered = String(hasAnswer);
+      marker.replaceChildren(...hasAnswer ? [icon("check")] : []);
+    }
     label.textContent = entryField.label;
     detail.textContent = isActive ? this.copy.guidedCurrent : hasAnswer ? this.displayValue(this.values[entryName], entryField.definition) : this.copy.notAnswered;
     return item;
@@ -1823,7 +2014,7 @@ function refreshGuided() {
 
 // src/form/experiences/guided-navigation.js
 function goToGuidedQuestion(name) {
-  clearTimeout(this.validationTimer);
+  this.flushScheduledValidation();
   const entries = this.visibleFields();
   const index = entries.findIndex(([entryName]) => entryName === name);
   if (index < 0) return;
@@ -1842,7 +2033,7 @@ function goToGuidedQuestion(name) {
 }
 async function guidedContinue() {
   if (this.guidedNext.disabled) return;
-  clearTimeout(this.validationTimer);
+  this.cancelScheduledValidation();
   const entries = this.visibleFields();
   const current = entries[this.guidedIndex];
   if (!current) return;
@@ -1851,7 +2042,10 @@ async function guidedContinue() {
   const localIssues = this.localValidationIssues([currentName], { includeRequired: true });
   this.renderLocalIssues([currentName], localIssues);
   if (localIssues.some((issue) => issue.severity === "error")) {
+    this.valid = false;
+    this.settleValidation();
     this.refreshGuided();
+    this.updateValidationNavigator();
     currentField.control?.focus?.();
     return;
   }
@@ -2116,7 +2310,7 @@ function renderValidationNavigator() {
   this.validationLabel.setAttribute("aria-live", "polite");
   this.validationDetail = text("small", "validation-detail");
   this.validationCopy.append(this.validationLabel, this.validationDetail);
-  this.validationArrow = text("span", "validation-arrow", "\u2192");
+  this.validationArrow = text("span", "validation-arrow");
   this.validationArrow.setAttribute("aria-hidden", "true");
   jump.append(this.validationCopy, this.validationArrow);
   reveal.append(jump);
@@ -2147,11 +2341,19 @@ function updateValidationNavigator() {
   reveal.setAttribute("aria-hidden", String(!this.validationNavigatorOpen));
   jump.tabIndex = this.validationNavigatorOpen ? 0 : -1;
   toggle.setAttribute("aria-label", this.validationNavigatorOpen ? this.copy.closeAnswerNavigator : `${this.copy.openAnswerNavigator}: ${state.label}`);
-  this.validationOrbValue.textContent = state.state === "ready" ? "\u2713" : state.state === "checking" ? "" : state.count > 99 ? "99+" : String(state.count);
+  const orb = state.state === "ready" ? "ready" : state.state === "checking" ? "" : state.count > 99 ? "99+" : String(state.count);
+  if (this.validationOrbValue.dataset.value !== orb) {
+    this.validationOrbValue.dataset.value = orb;
+    this.validationOrbValue.replaceChildren(orb === "ready" ? icon("check") : orb);
+  }
   this.validationLabel.textContent = state.label;
   this.validationDetail.textContent = state.detail;
   jump.setAttribute("aria-label", state.problems?.length ? `${state.label}. ${state.detail}` : state.label);
-  this.validationArrow.textContent = state.problems?.length ? "\u2192" : state.state === "ready" ? "\u2713" : "\xB7";
+  const arrow = state.problems?.length ? "arrow" : state.state === "ready" ? "check" : "";
+  if (this.validationArrow.dataset.icon !== arrow) {
+    this.validationArrow.dataset.icon = arrow;
+    this.validationArrow.replaceChildren(...arrow ? [icon(arrow)] : []);
+  }
 }
 async function navigateToFirstProblem(problems = this.validationProblems()) {
   const orderedNames = this.visibleFields().map(([name]) => name);
@@ -2223,7 +2425,7 @@ function renderDatePicker(id, definition, labelText) {
   trigger.setAttribute("aria-label", this.copy.chooseDateFor(labelText));
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
-  trigger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 9.5h17"/></svg>';
+  trigger.innerHTML = iconSource("calendar");
   wrap.append(input, trigger);
   const today = /* @__PURE__ */ new Date();
   const todayIso = iso(today.getFullYear(), today.getMonth() + 1, today.getDate());
@@ -2306,11 +2508,13 @@ function renderDatePicker(id, definition, labelText) {
     period.append(text("strong", "", monthName()), yearSelect);
     title.append(text("span", "", this.copy.selectDate), period);
     const navigation = text("nav", "date-navigation");
-    navigation.setAttribute("aria-label", "Change month");
-    const previous = text("button", "", "\u2039");
+    navigation.setAttribute("aria-label", this.copy.changeMonth);
+    const previous = text("button", "previous");
+    previous.append(icon("chevron"));
     previous.type = "button";
     previous.setAttribute("aria-label", this.copy.previousMonth);
-    const next = text("button", "", "\u203A");
+    const next = text("button", "next");
+    next.append(icon("chevron"));
     next.type = "button";
     next.setAttribute("aria-label", this.copy.nextMonth);
     const move = (delta) => {
@@ -2414,7 +2618,8 @@ function renderField(name, definition) {
   let info = null;
   if (definition.info) {
     info = text("span", "info-tip");
-    const trigger = text("button", "info-trigger", "i");
+    const trigger = text("button", "info-trigger");
+    trigger.append(icon("info"));
     trigger.type = "button";
     trigger.setAttribute("aria-label", this.copy.moreInformation(labelText));
     trigger.setAttribute("aria-describedby", infoId);
@@ -2440,8 +2645,11 @@ function renderField(name, definition) {
     const yes = text("button", "", this.copy.yes);
     const no = text("button", "", this.copy.no);
     yes.type = no.type = "button";
-    yes.setAttribute("aria-pressed", "false");
-    no.setAttribute("aria-pressed", "false");
+    const chosen = this.reviewed.has(name) ? this.values[name] : void 0;
+    yes.classList.toggle("selected", chosen === true);
+    no.classList.toggle("selected", chosen === false);
+    yes.setAttribute("aria-pressed", String(chosen === true));
+    no.setAttribute("aria-pressed", String(chosen === false));
     yes.addEventListener("click", () => this.setChecklistBoolean(name, true));
     no.addEventListener("click", () => this.setChecklistBoolean(name, false));
     choices.append(yes, no);
@@ -2655,18 +2863,36 @@ function scheduleValidation(delay, names = null, { includeRequired = false } = {
   clearTimeout(this.validationTimer);
   this.validationScheduled = true;
   this.updateValidationNavigator();
-  this.validationTimer = setTimeout(() => {
+  const run = () => {
+    this.validationTimer = null;
+    this.pendingValidation = null;
     this.validationScheduled = false;
     const localIssues = names?.length ? this.localValidationIssues(names, { includeRequired }) : [];
     if (names?.length) this.renderLocalIssues(names, localIssues);
     if (localIssues.some((issue) => issue.severity === "error")) {
       this.valid = false;
       this.updateSubmitState();
-      this.setStatus("idle", this.copy.incomplete);
+      this.settleValidation();
+      this.updateValidationNavigator();
       return;
     }
     this.validate();
-  }, Math.max(0, delay));
+  };
+  this.pendingValidation = run;
+  this.validationTimer = setTimeout(run, Math.max(0, delay));
+}
+function flushScheduledValidation() {
+  const run = this.pendingValidation;
+  clearTimeout(this.validationTimer);
+  this.validationTimer = null;
+  this.pendingValidation = null;
+  run?.();
+}
+function cancelScheduledValidation() {
+  clearTimeout(this.validationTimer);
+  this.validationTimer = null;
+  this.pendingValidation = null;
+  this.validationScheduled = false;
 }
 
 // src/form/validation/local-issues.js
@@ -2693,8 +2919,11 @@ async function validate() {
   const { responses, fingerprint } = this.validationRequest();
   if (this.lastValidation && this.lastValidationFingerprint === fingerprint) {
     this.validationScheduled = false;
+    this.valid = this.lastValidation.valid === true;
     this.renderIssues(this.lastValidation.issues || []);
     this.updateSubmitState();
+    this.settleValidation({ checked: true });
+    this.updateValidationNavigator();
     return this.lastValidation;
   }
   if (this.validationPromise && this.validationPromiseFingerprint === fingerprint) {
@@ -2723,13 +2952,9 @@ async function validate() {
       this.validationLocked = false;
       this.applyDefinitions(result.definitions || {});
       this.renderIssues(result.issues || []);
-      if (this.experience === "determination") {
-        this.determinationActivity?.classList.remove("evaluating");
-        if (this.determinationActivity) this.determinationActivity.querySelector("span").textContent = this.copy.determinationAuto;
-        this.refreshDetermination();
-      }
+      if (this.experience === "determination") this.refreshDetermination();
       this.updateSubmitState();
-      this.setStatus(this.valid ? "ready" : "idle", this.valid ? this.copy.ready : this.copy.incomplete);
+      this.settleValidation({ checked: true });
       this.emit("validation", { valid: this.valid, status: result.status, issues: result.issues || [] });
       return result;
     } catch (error) {
@@ -2737,8 +2962,8 @@ async function validate() {
       if (sequence !== this.validationSequence) return null;
       this.valid = false;
       this.updateSubmitState();
-      const message = errorMessage(error.code, this.copy.checkFailed);
-      this.setStatus("error", message);
+      const message = errorMessage(error.code, this.copy.checkFailed, this.copy);
+      this.settleValidation({ state: "error", message });
       if (error?.code === "step_changed" && this.formError) {
         this.validationLocked = true;
         this.formError.hidden = false;
@@ -2763,6 +2988,14 @@ async function validate() {
       this.updateValidationNavigator();
     }
   }
+}
+function settleValidation({ checked = false, state, message } = {}) {
+  if (this.experience === "determination" && this.determinationActivity) {
+    this.determinationActivity.classList.remove("evaluating");
+    this.determinationActivity.querySelector("span").textContent = checked ? this.copy.determinationAuto : this.copy.determinationWaiting;
+  }
+  const ready = checked && this.valid;
+  this.setStatus(state ?? (ready ? "ready" : "idle"), message ?? (ready ? this.copy.ready : this.copy.incomplete));
 }
 
 // src/form/validation/issue-copy.js
@@ -2818,29 +3051,29 @@ function shouldShow(issue) {
   return issue?.severity === "warning" || issue?.severity === "notice";
 }
 function renderIssues(issues) {
-  for (const field of this.fields.values()) {
-    field.error.textContent = "";
-    for (const control of field.controls || [field.control]) control.setAttribute("aria-invalid", "false");
-  }
+  const messages = /* @__PURE__ */ new Map();
   const formIssues = [];
   for (const issue of issues) {
     if (!this.shouldShow(issue)) continue;
     const field = this.fields.get(issue.field_id);
-    if (field) {
-      field.error.textContent = friendlyIssue(issue, field.label, this.copy);
-      for (const control of field.controls || [field.control]) control.setAttribute("aria-invalid", "true");
-    } else formIssues.push(friendlyIssue(issue, "This field", this.copy));
+    if (field) messages.set(issue.field_id, friendlyIssue(issue, field.label, this.copy));
+    else formIssues.push(friendlyIssue(issue, this.copy.thisField, this.copy));
   }
   if (this.submittedAttempted && this.experience === "checklist") {
     for (const name of this.checklistControlNames()) {
-      if (this.reviewed.has(name)) continue;
-      const field = this.fields.get(name);
-      if (!field || field.error.textContent) continue;
-      field.error.textContent = this.copy.checklistChoose;
-      for (const control of field.controls || [field.control]) control.setAttribute("aria-invalid", "true");
+      if (!this.reviewed.has(name) && this.fields.has(name) && !messages.get(name)) messages.set(name, this.copy.checklistChoose);
     }
   }
-  this.formError.textContent = formIssues.join(" ");
+  for (const [name, field] of this.fields) {
+    const message = messages.get(name) || "";
+    if (field.error.textContent !== message) field.error.textContent = message;
+    const invalid = String(messages.has(name));
+    for (const control of field.controls || [field.control]) {
+      if (control.getAttribute("aria-invalid") !== invalid) control.setAttribute("aria-invalid", invalid);
+    }
+  }
+  const formMessage = formIssues.join(" ");
+  if (this.formError.textContent !== formMessage) this.formError.textContent = formMessage;
   this.formError.hidden = formIssues.length === 0;
 }
 
@@ -2920,14 +3153,15 @@ function collectBasicSignature() {
 async function submit(event) {
   event.preventDefault();
   if (this.destroyed || this.submitting) return;
-  clearTimeout(this.validationTimer);
-  this.validationScheduled = false;
+  this.cancelScheduledValidation();
   this.submittedAttempted = true;
   const localIssues = this.localValidationIssues(null, { includeRequired: true });
   if (localIssues.some((issue) => issue.severity === "error")) {
     const { fingerprint } = this.validationRequest();
     const currentServerIssues = this.lastValidationFingerprint === fingerprint ? this.lastValidation?.issues || [] : [];
     this.renderIssues([...currentServerIssues, ...localIssues]);
+    this.valid = false;
+    this.settleValidation();
     this.validationNavigatorOpen = true;
     this.updateValidationNavigator();
     await this.navigateToFirstProblem(this.validationProblems());
@@ -3001,8 +3235,8 @@ async function submit(event) {
     this.updateSubmitState();
     this.setButtonBusy(this.submitButton, false, this.options.submitLabel || this.defaultSubmitLabel());
     this.formError.hidden = false;
-    this.formError.textContent = errorMessage(error.code, error.message);
-    this.setStatus("error", "Submission not saved");
+    this.formError.textContent = errorMessage(error.code, error.message, this.copy);
+    this.setStatus("error", this.copy.submissionNotSaved);
     this.emit("error", { error });
   }
 }
@@ -3019,7 +3253,9 @@ function renderComplete(result) {
     text("p", "", result.test ? this.copy.testDelivered : this.copy.delivered(this.manifest.publisher.name)),
     text("div", "receipt", result.test ? this.copy.testRecord(result.recordId) : this.copy.auditRecord(result.recordId))
   );
-  summary.append(text("div", "seal", "\u2713"), summaryCopy);
+  const seal2 = text("div", "seal");
+  seal2.append(icon("check"));
+  summary.append(seal2, summaryCopy);
   complete.append(summary);
   const recordedResult = this.renderRecordedResult(result.result);
   if (recordedResult) complete.append(recordedResult);
@@ -3157,6 +3393,7 @@ var ProseIDStep = class {
     this.explicitLocale = this.options.locale ? normalizeLocale(this.options.locale) : "";
     this.locale = this.explicitLocale || readLocalePreference() || "en";
     this.copy = messagesFor(this.locale, this.options.messages);
+    markLanguage(this.target, this.locale);
     this.attribution = normalizeAttribution(this.options.branding?.proseid);
     this.api = this.options.transport;
     for (const method of ["manifest", "validate", "complete"]) {
@@ -3220,6 +3457,9 @@ var ProseIDStep = class {
   }
   seedValues() {
     return seedValues.call(this);
+  }
+  needsMountCheck() {
+    return needsMountCheck.call(this);
   }
   setLocale(locale) {
     return setLocale.call(this, locale);
@@ -3341,8 +3581,17 @@ var ProseIDStep = class {
   scheduleValidation(delay, names = void 0, options = void 0) {
     return scheduleValidation.call(this, delay, names, options);
   }
+  flushScheduledValidation() {
+    return flushScheduledValidation.call(this);
+  }
+  cancelScheduledValidation() {
+    return cancelScheduledValidation.call(this);
+  }
   validate() {
     return validate.call(this);
+  }
+  settleValidation(outcome = void 0) {
+    return settleValidation.call(this, outcome);
   }
   applyDefinitions(definitions) {
     return applyDefinitions.call(this, definitions);
@@ -3391,22 +3640,23 @@ var ProseIDStep = class {
   destroy() {
     this.destroyed = true;
     this.validationSequence += 1;
-    clearTimeout(this.validationTimer);
-    this.validationScheduled = false;
+    this.cancelScheduledValidation();
     this.validationInFlight = false;
     this.validationAbort?.abort();
     this.signatureCancel?.();
     for (const cleanup of this.cleanupFns.splice(0)) cleanup();
     this.shadow.replaceChildren();
     this.fields.clear();
+    restoreLanguage(this.target);
   }
 };
 
 // src/version.js
-var VERSION = "0.13.0";
+var VERSION = "0.14.0";
 
 // src/api.js
 var PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;
+var REQUEST_TIMEOUT_MS = 15e3;
 function normalizedApiBase(value) {
   try {
     const url = new URL(value || "https://proseid.com");
@@ -3434,25 +3684,51 @@ var KeyedClient = class {
   setAttribution(value) {
     this.attribution = normalizeAttribution(value);
   }
-  /** @param {string} path @param {{ body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [init] */
+  /**
+   * One request, given up after REQUEST_TIMEOUT_MS (response body included) with a `timeout` error
+   * the step and the journey show as "try again". The caller's own signal still aborts it.
+   * @param {string} path @param {{ body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [init]
+   */
   async request(path, { body, headers = {}, signal } = {}) {
-    const response = await this.fetch(`${this.base}${path}`, {
-      method: body ? "POST" : "GET",
-      mode: "cors",
-      credentials: "omit",
-      headers: {
-        accept: "application/json",
-        "x-proseid-key": this.apiKey,
-        "x-proseid-sdk-version": VERSION,
-        "x-proseid-attribution": this.attribution,
-        ...this.parentOrigin ? { "x-proseid-embed-origin": this.parentOrigin } : {},
-        ...body ? { "content-type": "application/json" } : {},
-        ...headers
-      },
-      ...body ? { body: JSON.stringify(body) } : {},
-      ...signal ? { signal } : {}
-    });
-    const payload = await response.json().catch(() => ({}));
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+    const forwardAbort = () => controller.abort(signal.reason);
+    if (signal?.aborted) controller.abort(signal.reason);
+    else signal?.addEventListener("abort", forwardAbort, { once: true });
+    let response;
+    let payload;
+    try {
+      response = await this.fetch(`${this.base}${path}`, {
+        method: body ? "POST" : "GET",
+        mode: "cors",
+        credentials: "omit",
+        headers: {
+          accept: "application/json",
+          "x-proseid-key": this.apiKey,
+          "x-proseid-sdk-version": VERSION,
+          "x-proseid-attribution": this.attribution,
+          ...this.parentOrigin ? { "x-proseid-embed-origin": this.parentOrigin } : {},
+          ...body ? { "content-type": "application/json" } : {},
+          ...headers
+        },
+        ...body ? { body: JSON.stringify(body) } : {},
+        signal: controller.signal
+      });
+      payload = await response.json().catch((error) => {
+        if (timedOut) throw error;
+        return {};
+      });
+    } catch (error) {
+      if (timedOut) throw new ProseIDError("timeout", errorMessage("timeout"));
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", forwardAbort);
+    }
     if (!response.ok || payload?.ok === false) {
       const code = payload?.error || `http_${response.status}`;
       throw new ProseIDError(code, errorMessage(code, payload?.message), response.status, payload);
@@ -3708,13 +3984,37 @@ function forgetAnswers(journeyId) {
   } catch {
   }
 }
+var stepAnswersKey = (runId, nodeId) => `proseid:journey-answers:${runId}:${nodeId}`;
+function readStepAnswers(runId, nodeId) {
+  try {
+    const saved = JSON.parse(globalThis.sessionStorage?.getItem(stepAnswersKey(runId, nodeId)) || "null");
+    const values = saved?.values;
+    return values && typeof values === "object" && !Array.isArray(values) ? values : {};
+  } catch {
+    return {};
+  }
+}
+function saveStepAnswers(runId, nodeId, values) {
+  try {
+    globalThis.sessionStorage?.setItem(stepAnswersKey(runId, nodeId), JSON.stringify({ values, savedAt: (/* @__PURE__ */ new Date()).toISOString() }));
+  } catch {
+  }
+}
+function forgetStepAnswers(runId, nodeId) {
+  try {
+    globalThis.sessionStorage?.removeItem(stepAnswersKey(runId, nodeId));
+  } catch {
+  }
+}
 
 // src/journey/policyStep.js
 var STEP_EVENTS = ["ready", "change", "validation", "submit", "signing", "complete", "receipt", "language", "error"];
-var STOPS_STEP = /* @__PURE__ */ new Set(["run_not_found", "run_expired", "step_changed", "check_limit_reached", "journey_paused", "journey_not_found", "journey_unavailable"]);
+var STOPS_STEP = /* @__PURE__ */ new Set(["run_not_found", "run_expired", "check_limit_reached", "journey_paused", "journey_not_found", "journey_unavailable"]);
 function showPolicyStep(step) {
   const carried = carryForward(step.policy?.schema?.definitions ?? {}, { ...this.state.answers ?? {}, ...tabAnswers(this.journeyId) });
-  let latest = { ...carried };
+  const runId = this.run.runId;
+  const given = readStepAnswers(runId, step.nodeId);
+  let latest = { ...given, ...carried };
   const host = text("div", "journey-step");
   const next = text("div", "journey-next");
   next.hidden = true;
@@ -3735,7 +4035,7 @@ function showPolicyStep(step) {
     transport: hideCarriedQuestions(new Set(Object.keys(carried)), transport),
     recordId: `j-${this.run.runId}-${step.nodeId}`,
     locale: this.chosenLocale || this.explicitLocale || void 0,
-    initialValues: carried,
+    initialValues: { ...given, ...carried },
     theme: o.theme,
     colors: o.colors,
     appearance: o.appearance,
@@ -3748,12 +4048,14 @@ function showPolicyStep(step) {
     submitLabel: o.submitLabel,
     onChange: (detail) => {
       latest = { ...detail.values };
+      saveStepAnswers(runId, step.nodeId, latest);
       forward("change")(detail);
     },
     onValidation: forward("validation"),
     onReceipt: forward("receipt"),
     onComplete: (result) => {
       rememberAnswers(this.journeyId, latest);
+      forgetStepAnswers(runId, step.nodeId);
       this.emit("record", { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
       if (!this.nextState) return;
       const button = text("button", "submit", this.copy.continue);
@@ -3765,41 +4067,13 @@ function showPolicyStep(step) {
     onLanguage: ({ language }) => this.languageChosen(language),
     onError: (error) => {
       this.emit("error", { error });
-      if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
+      if (error?.code === "step_changed") this.refreshRun(error);
+      else if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
     }
   });
   this.step.ready.catch(() => {
   });
 }
-
-// src/styles/journey.js
-var journeyStyles = `
-.journey { display: grid; gap: 12px; min-width: 0; }
-.journey-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 2px; color: var(--proseid-muted); font-size: 11px; }
-.journey-bar b { margin-right: auto; overflow: hidden; color: var(--proseid-ink); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.journey-count { color: var(--proseid-success); font-weight: 650; }
-.journey-card .body { display: grid; gap: 14px; padding: 4px var(--proseid-body-pad) var(--proseid-body-pad); }
-.journey-card h1 { margin: 0; font: 500 26px/1.12 Georgia, serif; letter-spacing: -.02em; }
-.journey-card .description, .journey-body { max-width: 62ch; margin: 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.6; white-space: pre-line; }
-.journey-facts { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--proseid-copy); font-size: 12px; list-style: none; }
-.journey-facts li::before { content: "\u2713"; margin-right: 8px; color: var(--proseid-success); font-weight: 700; }
-.journey-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
-.journey-actions a.submit { text-decoration: none; }
-.journey-choices { display: grid; gap: 8px; }
-.journey-choice { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 12px 14px; color: var(--proseid-ink); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
-.journey-choice::after { content: "\u2192"; color: var(--proseid-muted); }
-.journey-choice:hover:not(:disabled) { border-color: var(--proseid-accent); transform: translateY(-1px); }
-.journey-choice:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
-.journey-choice:disabled { cursor: progress; opacity: .6; }
-.journey-note { margin: 0; color: var(--proseid-muted); font-size: 11px; }
-.journey-error { margin: 0; color: var(--proseid-accent-ink); font-size: 12px; }
-.journey-records { display: grid; gap: 8px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }
-.journey-records h2 { margin: 0; color: var(--proseid-muted); font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
-.journey-records ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
-.journey-records li::before { content: "\u2713"; margin-right: 8px; color: var(--proseid-success); font-weight: 700; }
-.journey-state { display: grid; justify-items: start; gap: 10px; }
-.journey-next { display: flex; justify-content: flex-end; }
-`;
 
 // src/journey/screens.js
 function action(label, onClick, { primary = true } = {}) {
@@ -3917,7 +4191,7 @@ function finishScreen(step) {
     records.append(text("h2", "", this.copy.journeyRecords), list);
   }
   return this.card(
-    text("div", "seal", "\u2713"),
+    seal(),
     text("h1", "", step?.title || this.copy.journeyDoneTitle),
     text("p", "journey-body", step?.body || this.copy.journeyDoneBody),
     records
@@ -3937,7 +4211,7 @@ function stateScreen(kind, error = null) {
   content.append(
     text("div", "seal", "!"),
     text("h1", "", this.copy[title]),
-    text("p", "journey-body", body ? this.copy[body] : errorMessage(error?.code, error?.message))
+    text("p", "journey-body", body ? this.copy[body] : errorMessage(error?.code, error?.message, this.copy))
   );
   if (next) {
     const actions = text("div", "journey-actions");
@@ -3950,6 +4224,11 @@ function stateScreen(kind, error = null) {
   wrap.append(content);
   shell.append(wrap);
   return shell;
+}
+function seal() {
+  const node = text("div", "seal");
+  node.append(icon("check"));
+  return node;
 }
 
 // src/journey/display.js
@@ -3967,7 +4246,7 @@ function fail(error, { emitted = false } = {}) {
   const code = error?.code;
   if (code === "run_not_found" || code === "run_expired") {
     storeRun(this.journeyId, null);
-    Object.assign(this, { run: code === "run_expired" ? this.run : null, savedRun: null, state: null });
+    Object.assign(this, { run: code === "run_expired" ? this.run : null, savedRun: null, savedState: null, state: null });
   }
   if (RUN_FAILURES[code] || code === "run_not_found" && this.summary) this.closeStep();
   if (RUN_FAILURES[code]) return this.draw(() => [stateScreen.call(this, RUN_FAILURES[code])]);
@@ -3993,21 +4272,13 @@ function draw(build) {
   }
 }
 function installStyles2() {
-  const css = styles + journeyStyles;
-  if ("adoptedStyleSheets" in this.shadow && typeof CSSStyleSheet !== "undefined" && CSSStyleSheet.prototype.replaceSync) {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(css);
-    this.shadow.adoptedStyleSheets = [sheet];
-  } else {
-    const style = document.createElement("style");
-    if (this.options.nonce) style.setAttribute("nonce", this.options.nonce);
-    style.textContent = css;
-    this.shadow.append(style);
-  }
+  adoptStyles(this.shadow, { journey: true, nonce: this.options.nonce });
 }
 
 // src/journey/ProseIDJourney.js
 var PROSEID_BRAND2 = { name: "ProseID", logo: "https://proseid.com/icon-192.png", url: "https://proseid.com" };
+var SAVED_STATE_FRESH_MS = 6e4;
+var REFRESH_GUARD_MS = 1e4;
 var ProseIDJourney = class {
   constructor(target, options) {
     this.target = typeof target === "string" ? document.querySelector(target) : target;
@@ -4027,7 +4298,7 @@ var ProseIDJourney = class {
     this.setCopy(this.explicitLocale || readLocalePreference() || "en");
     this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: "open" });
     this.root = text("div", "journey");
-    Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, state: null, nextState: null, step: null, chosenLocale: "", actionError: "", destroyed: false, finished: false });
+    Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: "", actionError: "", destroyed: false, finished: false });
     applyAppearance.call(this, this.options.appearance);
     applyTheme.call(this, this.options.theme);
     this.ready = this.load();
@@ -4050,11 +4321,16 @@ var ProseIDJourney = class {
   setCopy(locale) {
     this.locale = locale;
     this.copy = messagesFor(locale, this.options.messages);
+    markLanguage(this.target, locale);
   }
   async load() {
     this.draw(() => [loadingScreen.call(this)]);
     try {
-      const summary = await this.api.summary();
+      const stored = this.options.resume !== false ? readStoredRun(this.journeyId) : null;
+      const [summary, kept] = await Promise.all([
+        this.api.summary(),
+        stored ? this.api.read(stored.runId, stored.token).then((state) => ({ state }), (error) => ({ error })) : null
+      ]);
       if (this.destroyed) return this;
       this.summary = summary;
       this.manifest = { publisher: summary.publisher, author: null, branding: { proseid: summary.branding?.proseid ?? PROSEID_BRAND2 } };
@@ -4064,7 +4340,7 @@ var ProseIDJourney = class {
       applyTheme.call(this, summary.presentation?.theme ?? this.options.theme, summary.presentation?.colors);
       applyAppearance.call(this, this.options.appearance ?? summary.presentation?.appearance);
       this.emit("ready", { journey: summary });
-      if (this.options.resume !== false) this.savedRun = await this.activeStoredRun();
+      this.keepStoredRun(stored, kept);
       if (this.options.autoStart === true) await (this.savedRun ? this.resume() : this.start());
       else if (summary.status === "paused" && !this.savedRun) this.draw(() => [stateScreen.call(this, "paused")]);
       else this.draw(() => [introScreen.call(this)]);
@@ -4073,17 +4349,14 @@ var ProseIDJourney = class {
     }
     return this;
   }
-  /** The run this browser kept for the journey, if it can still go on. */
-  async activeStoredRun() {
-    const stored = readStoredRun(this.journeyId);
-    if (!stored) return null;
-    try {
-      const state = await this.api.read(stored.runId, stored.token);
-      if (state.status === "active") return stored;
-    } catch {
-    }
-    storeRun(this.journeyId, null);
-    return null;
+  /** Offer to continue the run this browser kept, if it can still go on; otherwise forget it. */
+  keepStoredRun(stored, kept) {
+    Object.assign(this, { savedRun: null, savedState: null });
+    if (!stored) return;
+    if (kept?.state?.status === "active") {
+      this.savedRun = stored;
+      this.savedState = { state: kept.state, at: Date.now() };
+    } else storeRun(this.journeyId, null);
   }
   async start() {
     try {
@@ -4101,7 +4374,9 @@ var ProseIDJourney = class {
     const saved = this.savedRun || this.run;
     if (!saved) return this.start();
     try {
-      const body = await this.api.read(saved.runId, saved.token);
+      const fresh = this.savedState && Date.now() - this.savedState.at < SAVED_STATE_FRESH_MS ? this.savedState.state : null;
+      this.savedState = null;
+      const body = fresh ?? await this.api.read(saved.runId, saved.token);
       this.run = saved;
       this.emit("start", { runId: saved.runId, resumed: true });
       this.show(body);
@@ -4114,6 +4389,22 @@ var ProseIDJourney = class {
     Object.assign(this, { state: null, actionError: "" });
     this.ready = this.load();
     return this.ready;
+  }
+  /**
+   * The open step changed on the server: draw where the run is now. The step's answers so far are
+   * kept per run and step, so they come back. A second change within moments stops at the
+   * "changed" screen instead of looping.
+   */
+  async refreshRun(error) {
+    if (!this.run || this.destroyed) return;
+    if (Date.now() - this.refreshedAt < REFRESH_GUARD_MS) return this.fail(error, { emitted: true });
+    this.refreshedAt = Date.now();
+    try {
+      const state = await this.api.read(this.run.runId, this.run.token);
+      if (!this.destroyed) this.show(state);
+    } catch (failure) {
+      this.fail(failure);
+    }
   }
   /** A move on the current step; the server answers with where the run is now. */
   async act(payload) {
@@ -4179,6 +4470,7 @@ var ProseIDJourney = class {
     this.destroyed = true;
     this.closeStep();
     this.shadow.replaceChildren();
+    restoreLanguage(this.target);
   }
 };
 

@@ -74,7 +74,7 @@ export function navigationTests() {
 		expect(navigator.dataset.state).toBe('checking');
 		await vi.waitFor(() => expect(navigator.dataset.state).toBe('ready'));
 		expect(root.querySelector('.validation-label').textContent).toBe('Ready to complete');
-		expect(orb.textContent).toBe('✓');
+		expect(orb.querySelector('.icon')).not.toBeNull();
 		expect(root.querySelector('.submit').disabled).toBe(false);
 	});
 

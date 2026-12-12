@@ -1,5 +1,6 @@
 import { answerProvided } from '../validation/local-constraints.js';
 import { text } from '../dom.js';
+import { icon } from '../../icons.js';
 
 export function renderGuided() {
 	const guided = text('div', 'guided');
@@ -54,7 +55,7 @@ export function refreshGuided() {
 	}
 	const entries = this.visibleFields();
 	if (!entries.length) {
-		this.guidedQuestion.replaceChildren(text('p', 'empty-state', 'This step has no visible questions.'));
+		this.guidedQuestion.replaceChildren(text('p', 'empty-state', this.copy.noVisibleQuestions));
 		this.guidedPath.hidden = true;
 		return;
 	}
@@ -125,7 +126,10 @@ export function refreshGuided() {
 		if (isActive) item.setAttribute('aria-current', 'step');
 		else item.removeAttribute('aria-current');
 		button.disabled = isActive || !hasAnswer;
-		marker.textContent = hasAnswer ? '✓' : '';
+		if (marker.dataset.answered !== String(hasAnswer)) {
+			marker.dataset.answered = String(hasAnswer);
+			marker.replaceChildren(...(hasAnswer ? [icon('check')] : []));
+		}
 		label.textContent = entryField.label;
 		detail.textContent = isActive
 			? this.copy.guidedCurrent

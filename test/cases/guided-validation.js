@@ -24,7 +24,7 @@ export function guidedValidationTests() {
 		expect(styles).toContain('scrollbar-color: transparent transparent');
 		expect(styles).toContain('.guided-path ol:hover::-webkit-scrollbar-thumb');
 		expect(styles).toContain('.guided-path li.active {');
-		expect(styles).toContain('background: color-mix(in srgb, var(--proseid-accent) 7%, var(--proseid-surface))');
+		expect(styles).toContain('box-shadow: inset 2px 0 var(--proseid-accent)');
 	});
 
 	it('preserves the guided decision-path scroll position when an answer updates its marker', async () => {
@@ -54,7 +54,7 @@ export function guidedValidationTests() {
 		expect(refreshedPath).toBe(originalPath);
 		expect(refreshedPath.children[0]).toBe(originalFirstItem);
 		expect(refreshedPath.scrollTop).toBe(96);
-		expect(refreshedPath.querySelector('.active .guided-marker').textContent).toBe('✓');
+		expect(refreshedPath.querySelector('.active .guided-marker .icon')).not.toBeNull();
 		root.querySelector('.guided-navigation .primary-action').click();
 		await vi.waitFor(() => expect(instance.guidedIndex).toBe(1));
 		expect(refreshedPath.children[0]).toBe(originalFirstItem);

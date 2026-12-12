@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { icon, iconSource } from '../../icons.js';
 import { isoParts, iso } from './date-values.js';
 
 export function renderDatePicker(id, definition, labelText) {
@@ -16,7 +17,7 @@ export function renderDatePicker(id, definition, labelText) {
 	trigger.setAttribute('aria-label', this.copy.chooseDateFor(labelText));
 	trigger.setAttribute('aria-haspopup', 'dialog');
 	trigger.setAttribute('aria-expanded', 'false');
-	trigger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 9.5h17"/></svg>';
+	trigger.innerHTML = iconSource('calendar');
 	wrap.append(input, trigger);
 
 	const today = new Date();
@@ -106,11 +107,13 @@ export function renderDatePicker(id, definition, labelText) {
 		period.append(text('strong', '', monthName()), yearSelect);
 		title.append(text('span', '', this.copy.selectDate), period);
 		const navigation = text('nav', 'date-navigation');
-		navigation.setAttribute('aria-label', 'Change month');
-		const previous = text('button', '', '‹');
+		navigation.setAttribute('aria-label', this.copy.changeMonth);
+		const previous = text('button', 'previous');
+		previous.append(icon('chevron'));
 		previous.type = 'button';
 		previous.setAttribute('aria-label', this.copy.previousMonth);
-		const next = text('button', '', '›');
+		const next = text('button', 'next');
+		next.append(icon('chevron'));
 		next.type = 'button';
 		next.setAttribute('aria-label', this.copy.nextMonth);
 		const move = (delta) => {

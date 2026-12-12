@@ -1,5 +1,6 @@
 import { errorMessage } from '../errors.js';
 import { text } from '../form/dom.js';
+import { icon } from '../icons.js';
 
 /** A primary or secondary button that shows it is busy once pressed, until the screen changes. */
 function action(label, onClick, { primary = true } = {}) {
@@ -125,7 +126,7 @@ export function finishScreen(step) {
 		records.append(text('h2', '', this.copy.journeyRecords), list);
 	}
 	return this.card(
-		text('div', 'seal', '✓'),
+		seal(),
 		text('h1', '', step?.title || this.copy.journeyDoneTitle),
 		text('p', 'journey-body', step?.body || this.copy.journeyDoneBody),
 		records
@@ -161,4 +162,11 @@ export function stateScreen(kind, error = null) {
 	wrap.append(content);
 	shell.append(wrap);
 	return shell;
+}
+
+/** The finish screen's mark: ProseID's square seal with a line check. */
+function seal() {
+	const node = text('div', 'seal');
+	node.append(icon('check'));
+	return node;
 }

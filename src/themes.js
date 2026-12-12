@@ -1,27 +1,29 @@
 export const THEMES = Object.freeze({
+	// ProseID's own palette: warm green-grey paper and hairlines, ink, and vermilion kept for what
+	// needs attention. charcoal is ProseID's dark; midnight and forest are alternative darks.
 	light: Object.freeze({
-		accent: '#ff4d1f', accentInk: '#b82d0d', canvas: '#f5f6f5', surface: '#ffffff',
-		ink: '#171918', copy: '#515653', muted: '#6c726e', rule: '#dfe2df',
-		success: '#167653', successTint: '#e8f5ef', submitInk: '#171918',
-		skeletonGlow: '#ffffff', colorScheme: 'light'
+		accent: '#e34234', accentInk: '#b22f22', canvas: '#f2f2ee', surface: '#fcfcfa',
+		ink: '#17191a', copy: '#3c3f3e', muted: '#555a56', rule: '#d6d8d0',
+		success: '#176b42', successTint: '#e4efe8', submitInk: '#ffffff',
+		skeletonGlow: '#fcfcfa', colorScheme: 'light'
 	}),
 	charcoal: Object.freeze({
-		accent: '#ff4d1f', accentInk: '#ff9a7a', canvas: '#171b1c', surface: '#202526',
-		ink: '#f4f6f5', copy: '#c4cbc7', muted: '#a2aba6', rule: '#3b4340',
-		success: '#71d6aa', successTint: '#173a2e', submitInk: '#24120d',
-		skeletonGlow: '#2c3331', colorScheme: 'dark'
+		accent: '#e34234', accentInk: '#ff7668', canvas: '#111316', surface: '#1c1f21',
+		ink: '#f0f1ed', copy: '#c0c5c2', muted: '#929b97', rule: '#32383a',
+		success: '#55bd80', successTint: '#16291f', submitInk: '#ffffff',
+		skeletonGlow: '#25292d', colorScheme: 'dark'
 	}),
 	midnight: Object.freeze({
-		accent: '#ff4d1f', accentInk: '#ff9a7e', canvas: '#111827', surface: '#182235',
-		ink: '#f4f6fa', copy: '#cbd3e1', muted: '#a6b0c1', rule: '#344057',
-		success: '#78d9b5', successTint: '#143b32', submitInk: '#24120d',
-		skeletonGlow: '#24314a', colorScheme: 'dark'
+		accent: '#e34234', accentInk: '#ff7668', canvas: '#0f1522', surface: '#172033',
+		ink: '#eff2f7', copy: '#c3cbd8', muted: '#949fb2', rule: '#2c3850',
+		success: '#5cc394', successTint: '#132c28', submitInk: '#ffffff',
+		skeletonGlow: '#222d44', colorScheme: 'dark'
 	}),
 	forest: Object.freeze({
-		accent: '#ff4d1f', accentInk: '#ff9a7e', canvas: '#151c1a', surface: '#1e2825',
-		ink: '#f5f7f2', copy: '#cbd2cb', muted: '#a9b2ac', rule: '#3b4943',
-		success: '#7fd7aa', successTint: '#173a2c', submitInk: '#24120d',
-		skeletonGlow: '#2b3834', colorScheme: 'dark'
+		accent: '#e34234', accentInk: '#ff7668', canvas: '#121815', surface: '#1b231f',
+		ink: '#eff2ec', copy: '#c3cbc3', muted: '#95a199', rule: '#303d36',
+		success: '#5fc28d', successTint: '#142a1f', submitInk: '#ffffff',
+		skeletonGlow: '#26312b', colorScheme: 'dark'
 	})
 });
 
@@ -50,7 +52,7 @@ export function normalizeTheme(value) {
 }
 
 /**
- * Accept only named palette tokens containing a complete six-digit hex colour. Values never become
+ * Accept only named palette tokens containing a complete six-digit hex color. Values never become
  * CSS source text; the renderer assigns each accepted token through style.setProperty.
  */
 export function normalizeColors(value) {

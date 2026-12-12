@@ -50,7 +50,7 @@ export function completionTests() {
 		resolveCompletion(await response({ ok: true, status: 'completed', recordId: 'audit_123', duplicate: false, delivered: { email: true, webhook: false } }));
 		await vi.waitFor(() => expect(complete).toHaveBeenCalledWith(expect.objectContaining({ recordId: 'audit_123' })));
 		expect(root.querySelector('.completion-view')).not.toBeNull();
-		expect(root.querySelector('.completion-summary .seal').textContent).toBe('✓');
+		expect(root.querySelector('.completion-summary .seal .icon')).not.toBeNull();
 		expect(root.querySelector('.completion-summary-copy').textContent).toContain('Audit record audit_123');
 		expect(root.querySelector('.ledger.complete')).not.toBeNull();
 		expect(root.querySelector('.ledger.complete.completion-view')).toBeNull();

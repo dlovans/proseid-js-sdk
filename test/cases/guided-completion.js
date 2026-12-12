@@ -45,7 +45,7 @@ export function guidedCompletionTests() {
 		name.dispatchEvent(new Event('input', { bubbles: true }));
 		expect(root.activeElement).toBe(name);
 		expect(root.querySelector('.guided-path .active').classList.contains('answered')).toBe(true);
-		expect(root.querySelector('.guided-path .active .guided-marker').textContent).toBe('✓');
+		expect(root.querySelector('.guided-path .active .guided-marker .icon')).not.toBeNull();
 		root.querySelector('.guided-navigation .primary-action').click();
 		await vi.waitFor(() => {
 			expect(instance.guidedIndex).toBe(1);
@@ -63,7 +63,7 @@ export function guidedCompletionTests() {
 		country.value = 'Sweden';
 		country.dispatchEvent(new Event('change', { bubbles: true }));
 		expect(root.querySelector('.guided-path .active').classList.contains('answered')).toBe(true);
-		expect(root.querySelector('.guided-path .active .guided-marker').textContent).toBe('✓');
+		expect(root.querySelector('.guided-path .active .guided-marker .icon')).not.toBeNull();
 		expect(styles).toContain('.active.answered .guided-marker');
 		expect(styles).toContain('white-space: nowrap');
 		root.querySelector('.guided-navigation .primary-action').click();

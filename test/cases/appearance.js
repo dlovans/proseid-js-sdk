@@ -24,7 +24,7 @@ export function appearanceTests() {
 		const root = target.shadowRoot;
 		expect(target.dataset).toMatchObject({ proseidShape: 'rigid', proseidFields: 'underline', proseidShell: 'flat', proseidDensity: 'compact' });
 		expect(target.dataset.proseidTheme).toBe('midnight');
-		expect(target.style.getPropertyValue('--proseid-canvas')).toBe('#111827');
+		expect(target.style.getPropertyValue('--proseid-canvas')).toBe('#0f1522');
 		expect(root.querySelector('.brand img').src).toBe('https://customer.example/logo.svg');
 		expect(root.querySelector('.brand img').alt).toBe('Customer logo');
 		expect(root.querySelector('.proseid-brand')).toBeNull();
@@ -45,11 +45,11 @@ export function appearanceTests() {
 		await instance.ready;
 		const target = document.querySelector('#form');
 		expect(target.dataset.proseidTheme).toBe('light');
-		expect(target.style.getPropertyValue('--proseid-accent')).toBe('#ff4d1f');
+		expect(target.style.getPropertyValue('--proseid-accent')).toBe('#e34234');
 		expect(target.getAttribute('style')).not.toContain('evil.example');
 	});
 
-	it('accepts only named six-digit hex colour overrides', async () => {
+	it('accepts only named six-digit hex color overrides', async () => {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
@@ -67,7 +67,7 @@ export function appearanceTests() {
 		const target = document.querySelector('#form');
 		expect(target.style.getPropertyValue('--proseid-canvas')).toBe('#112233');
 		expect(target.style.getPropertyValue('--proseid-accent')).toBe('#aabbcc');
-		expect(target.style.getPropertyValue('--proseid-ink')).toBe('#171918');
+		expect(target.style.getPropertyValue('--proseid-ink')).toBe('#17191a');
 		expect(target.style.getPropertyValue('--proseid-unknown')).toBe('');
 	});
 
@@ -83,14 +83,14 @@ export function appearanceTests() {
 		await instance.ready;
 		const target = document.querySelector('#form');
 		expect(target.dataset.proseidTheme).toBe('forest');
-		expect(target.style.getPropertyValue('--proseid-canvas')).toBe('#151c1a');
+		expect(target.style.getPropertyValue('--proseid-canvas')).toBe('#121815');
 	});
 
 	it.each([
-		['light', '#f5f6f5'],
-		['charcoal', '#171b1c'],
-		['midnight', '#111827'],
-		['forest', '#151c1a']
+		['light', '#f2f2ee'],
+		['charcoal', '#111316'],
+		['midnight', '#0f1522'],
+		['forest', '#121815']
 	])('renders the completed view with the %s journey theme', async (theme, canvas) => {
 		const themedManifest = {
 			...manifest,

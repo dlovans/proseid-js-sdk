@@ -21,7 +21,7 @@ typed signature. Calculated outcomes come from the completed Record, never from 
 
 ```html
 <div id="onboarding"></div>
-<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.13.0/dist/proseid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.14.0/dist/proseid.min.js"></script>
 <script>
   ProseID.mountJourney('#onboarding', {
     apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
@@ -113,7 +113,11 @@ Themes are `light`, `charcoal`, `midnight` and `forest`. Color tokens are `accen
 `skeletonGlow`; every value must be exactly `#RRGGBB`, and anything else is ignored. `logoUrl`
 accepts HTTPS images (HTTP on localhost) and falls back to the organization's logo. Raw HTML, SVG
 markup and arbitrary CSS are not accepted. `THEME_NAMES` and `COLOR_TOKEN_NAMES` list the accepted
-names.
+names. Buttons and other filled accent surfaces that carry text use a deeper shade of `accent`, so
+`submitInk` keeps AA contrast whatever accent you pick.
+
+The renderer uses ProseID's typefaces (Onest, Funnel Display and JetBrains Mono) when the page
+loads them, as ProseID's own pages do, and system faces otherwise.
 
 ProseID attribution is set on the journey: `full`, `compact` or `hidden`. Hiding it needs the Team
 plan or above; on other plans ProseID shows `compact` instead. The `branding.proseid` mount option is
@@ -124,7 +128,12 @@ only a loading-time preference.
 English and Swedish are bundled. A Policy step is shown in the respondent's chosen language, or in
 its Policy's own language until they pick one. The choice is saved in the browser as
 `proseid_language` and recorded with each Record. Pass `locale` to force one. Policy-authored
-labels and choices are not translated by the SDK.
+labels and choices are not translated by the SDK. The element you mount into gets a matching `lang`
+attribute while the step or journey is shown. `messages` rewords the SDK's own copy; to reword an
+error, pass `messages: { errors: { rate_limited: '…' } }` and the other errors keep their copy.
+
+A request to ProseID that takes longer than 15 seconds is given up with the error code `timeout`,
+and the respondent is asked to try again.
 
 ## Test your integration
 
@@ -171,6 +180,6 @@ Serve `examples/basic` over HTTP, add its exact localhost origin to the journey'
 live, then set your publishable key and journey ID in the example. `examples/test` needs only a
 publishable key. `examples/preview` renders every experience from local manifests without a server.
 
-## Licence
+## License
 
-Apache-2.0. You may use, modify, and redistribute the SDK, including in commercial products, subject to the licence's notice requirements. The licence does not grant rights to ProseID names or trademarks. Using the SDK does not grant access to the ProseID service without a valid publishable key and an allowed website origin.
+Apache-2.0. You may use, modify, and redistribute the SDK, including in commercial products, subject to the license's notice requirements. The license does not grant rights to ProseID names or trademarks. Using the SDK does not grant access to the ProseID service without a valid publishable key and an allowed website origin.

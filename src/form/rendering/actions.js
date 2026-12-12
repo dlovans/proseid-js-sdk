@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { iconSource } from '../../icons.js';
 
 export function defaultSubmitLabel() {
 	if (this.experience === 'guided_assessment') return this.copy.completeAssessment;
@@ -22,7 +23,7 @@ export function setButtonBusy(button, busy, label) {
 
 export function renderPrivacy() {
 	const privacy = text('div', 'privacy');
-	privacy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+	privacy.innerHTML = iconSource('lock');
 	privacy.append(text('span', '', this.attribution === 'hidden' ? this.copy.privacyWhiteLabel : this.copy.privacy));
 	return privacy;
 }

@@ -1,6 +1,6 @@
 {
 	"name": "@alentra/proseid-js-sdk",
-	"version": "0.13.0",
+	"version": "0.14.0",
 	"description": "Embed live, server-validated ProseID compliance journeys.",
 	"type": "module",
 	"license": "Apache-2.0",

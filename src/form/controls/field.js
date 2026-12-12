@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { icon } from '../../icons.js';
 import { humanizeText, humanizeChoice } from '../labels.js';
 
 export function renderField(name, definition) {
@@ -19,7 +20,8 @@ export function renderField(name, definition) {
 	let info = null;
 	if (definition.info) {
 		info = text('span', 'info-tip');
-		const trigger = text('button', 'info-trigger', 'i');
+		const trigger = text('button', 'info-trigger');
+		trigger.append(icon('info'));
 		trigger.type = 'button';
 		trigger.setAttribute('aria-label', this.copy.moreInformation(labelText));
 		trigger.setAttribute('aria-describedby', infoId);

@@ -1,5 +1,6 @@
 import { answerProvided } from './local-constraints.js';
 import { text } from '../dom.js';
+import { icon } from '../../icons.js';
 
 export function renderValidationNavigator() {
 	const wrap = text('div', 'validation-navigator-slot');
@@ -23,7 +24,7 @@ export function renderValidationNavigator() {
 	this.validationLabel.setAttribute('aria-live', 'polite');
 	this.validationDetail = text('small', 'validation-detail');
 	this.validationCopy.append(this.validationLabel, this.validationDetail);
-	this.validationArrow = text('span', 'validation-arrow', '→');
+	this.validationArrow = text('span', 'validation-arrow');
 	this.validationArrow.setAttribute('aria-hidden', 'true');
 	jump.append(this.validationCopy, this.validationArrow);
 	reveal.append(jump);
@@ -57,11 +58,19 @@ export function updateValidationNavigator() {
 	reveal.setAttribute('aria-hidden', String(!this.validationNavigatorOpen));
 	jump.tabIndex = this.validationNavigatorOpen ? 0 : -1;
 	toggle.setAttribute('aria-label', this.validationNavigatorOpen ? this.copy.closeAnswerNavigator : `${this.copy.openAnswerNavigator}: ${state.label}`);
-	this.validationOrbValue.textContent = state.state === 'ready' ? '✓' : state.state === 'checking' ? '' : state.count > 99 ? '99+' : String(state.count);
+	const orb = state.state === 'ready' ? 'ready' : state.state === 'checking' ? '' : state.count > 99 ? '99+' : String(state.count);
+	if (this.validationOrbValue.dataset.value !== orb) {
+		this.validationOrbValue.dataset.value = orb;
+		this.validationOrbValue.replaceChildren(orb === 'ready' ? icon('check') : orb);
+	}
 	this.validationLabel.textContent = state.label;
 	this.validationDetail.textContent = state.detail;
 	jump.setAttribute('aria-label', state.problems?.length ? `${state.label}. ${state.detail}` : state.label);
-	this.validationArrow.textContent = state.problems?.length ? '→' : state.state === 'ready' ? '✓' : '·';
+	const arrow = state.problems?.length ? 'arrow' : state.state === 'ready' ? 'check' : '';
+	if (this.validationArrow.dataset.icon !== arrow) {
+		this.validationArrow.dataset.icon = arrow;
+		this.validationArrow.replaceChildren(...(arrow ? [icon(arrow)] : []));
+	}
 }
 
 export async function navigateToFirstProblem(problems = this.validationProblems()) {
