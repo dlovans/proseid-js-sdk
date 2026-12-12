@@ -171,6 +171,22 @@ export const en = {
 	journeySaving: 'Saving…',
 	journeyErrorBody: 'That didn’t go through. Check your connection and try again.',
 	journeyRateLimited: 'Too many tries from this network. Wait a minute and try again.',
+	journeyRecordUntitled: 'Policy',
+	journeyEmailTitle: 'Email me a copy',
+	journeyEmailHelp: (count) => (count === 1 ? 'One email with your Record attached as a PDF.' : `One email with all ${count} Records attached as PDFs.`),
+	journeyProgressOffer: 'Email me what I’ve done so far',
+	journeyProgressHelp: (count) => (count === 1 ? 'One email with the Record you have so far, attached as a PDF.' : `One email with the ${count} Records you have so far, attached as PDFs.`),
+	// A completed Policy step inside a journey that goes on (the step's short saved screen).
+	handoffSaved: 'Saved',
+	handoffNext: (title) => (title ? `Next: ${title}` : 'Next step'),
+	handoffBecause: (label, value) => `Because ${label} is ${value}`,
+	// The journey's contact details step.
+	contactTitle: 'Your details',
+	contactName: 'Name',
+	contactEmail: 'Email',
+	contactPhone: 'Phone',
+	contactCompany: 'Company',
+	contactPhoneInvalid: 'Enter a valid phone number.',
 	submissionNotSaved: 'Submission not saved',
 	/** What a failure means for the respondent, by error code. */
 	errors: {
@@ -195,6 +211,7 @@ export const en = {
 		invalid_signature: 'The signature details are incomplete or invalid.',
 		invalid_email: 'Enter a valid email address.',
 		receipt_not_available: 'This completed Record is not available for email delivery.',
+		nothing_to_send: 'There’s nothing to send yet. Finish a Policy first.',
 		email_not_configured: 'Email delivery is temporarily unavailable.',
 		send_failed: 'The copy could not be sent. Try again.',
 		signing_not_available: 'This signature method is not available here.',

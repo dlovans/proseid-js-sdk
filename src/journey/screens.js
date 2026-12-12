@@ -1,6 +1,7 @@
 import { errorMessage } from '../errors.js';
 import { text } from '../form/dom.js';
 import { icon } from '../icons.js';
+import { humanizeChoice, humanizeText } from '../form/labels.js';
 
 /** A primary or secondary button that shows it is busy once pressed, until the screen changes. */
 function action(label, onClick, { primary = true } = {}) {
@@ -96,7 +97,7 @@ export function questionScreen(step) {
 		});
 		choices.append(button);
 	}
-	return this.card(heading, choices);
+	return this.card(heading, choices, this.progressOffer());
 }
 
 export function messageScreen(step) {
@@ -112,25 +113,63 @@ export function messageScreen(step) {
 	return this.card(
 		step.title ? text('h1', '', step.title) : null,
 		step.body ? text('p', 'journey-body', step.body) : null,
-		actions.childElementCount ? actions : null
+		actions.childElementCount ? actions : null,
+		this.progressOffer()
 	);
 }
 
+/**
+ * The end: every completed Policy with its Record id and result, and, when the journey offers it,
+ * one email with all of the run's Records.
+ */
 export function finishScreen(step) {
-	const items = this.state?.items ?? [];
+	const state = this.state ?? {};
+	const items = state.items ?? [];
 	let records = null;
 	if (items.length) {
 		records = text('section', 'journey-records');
-		const list = document.createElement('ul');
-		for (const item of items) list.append(text('li', '', item.title || this.copy.journeyRecords));
+		const list = text('ol', 'journey-record-list');
+		for (const item of items) list.append(recordItem.call(this, item));
 		records.append(text('h2', '', this.copy.journeyRecords), list);
 	}
+	const email = items.length && this.run && state.respondentEmail?.finish === true
+		? this.emailPanel({ title: this.copy.journeyEmailTitle, help: this.copy.journeyEmailHelp(items.length), kind: 'finish' })
+		: null;
 	return this.card(
 		seal(),
 		text('h1', '', step?.title || this.copy.journeyDoneTitle),
 		text('p', 'journey-body', step?.body || this.copy.journeyDoneBody),
-		records
+		records,
+		email
 	);
+}
+
+/** One completed Policy: its title, Record id and recorded outcomes. */
+function recordItem(item) {
+	const row = text('li', 'journey-record');
+	const head = text('div', 'journey-record-head');
+	head.append(text('strong', '', item.title || this.copy.journeyRecordUntitled), text('span', 'journey-record-id', this.copy.auditRecord(item.recordId)));
+	row.append(head);
+	// The run sends each item's result; a run read before that existed falls back to what this browser saw.
+	const result = item.result ?? this.results.get(item.nodeId) ?? null;
+	const outcomes = (Array.isArray(result?.outcomes) ? result.outcomes : []).filter((outcome) => outcome && String(outcome.fieldId || '').trim());
+	if (outcomes.length) {
+		const list = text('dl', 'journey-record-outcomes');
+		for (const outcome of outcomes) {
+			const pair = text('div', 'journey-record-outcome');
+			pair.append(text('dt', '', humanizeText(outcome.label || outcome.fieldId)), text('dd', '', outcomeValue.call(this, outcome)));
+			list.append(pair);
+		}
+		row.append(list);
+	}
+	return row;
+}
+
+function outcomeValue({ value, type }) {
+	if (value === undefined || value === null || value === '') return this.copy.notAnswered;
+	if (type === 'boolean' || typeof value === 'boolean') return value === true ? this.copy.yes : this.copy.no;
+	if (typeof value === 'object') return JSON.stringify(value);
+	return humanizeChoice(value);
 }
 
 const STATES = {

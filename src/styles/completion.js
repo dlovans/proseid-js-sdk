@@ -67,4 +67,9 @@ export const completionStyles = `.signature-overlay { position: fixed; z-index: 
 .completion-view .receipt-status[data-state="sent"] { color: var(--proseid-success); }
 .completion-view .receipt-status[data-state="error"] { color: var(--proseid-accent-ink); }
 .completion-view .receipt-test { margin: 18px 0 0 56px; color: var(--proseid-muted); font-size: 12.5px; }
+.handoff-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 24px 0 0; border-top: 1px solid var(--proseid-rule); padding-top: 20px; }
+.handoff-next-copy { display: grid; min-width: 0; flex: 1 1 260px; gap: 5px; }
+.handoff-next h3 { margin: 0; color: var(--proseid-ink); font: 500 19px/1.2 var(--proseid-display-font); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.completion-view .handoff-because { max-width: 60ch; margin: 0; color: var(--proseid-copy); font-size: 13.5px; line-height: 1.55; }
+.handoff-continue { flex: 0 0 auto; }
 `;

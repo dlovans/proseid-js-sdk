@@ -28,6 +28,7 @@ import { collectBasicSignature } from './form/completion/signature.js';
 import { submit } from './form/completion/submit.js';
 import { renderComplete, renderRecordedResult } from './form/completion/result.js';
 import { renderReceiptEmail, sendReceipt } from './form/completion/receipt.js';
+import { renderHandoff, renderHandoffNext } from './form/completion/handoff.js';
 
 const randomRecordId = () => `step_${globalThis.crypto?.randomUUID?.().replaceAll('-', '') || Math.random().toString(36).slice(2).padEnd(16, '0')}`;
 
@@ -151,6 +152,8 @@ export class ProseIDStep {
 	submit(event) { return submit.call(this, event); }
 	renderComplete(result) { return renderComplete.call(this, result); }
 	renderRecordedResult(result) { return renderRecordedResult.call(this, result); }
+	renderHandoff(result) { return renderHandoff.call(this, result); }
+	renderHandoffNext(result, next, because) { return renderHandoffNext.call(this, result, next, because); }
 	renderReceiptEmail(result) { return renderReceiptEmail.call(this, result); }
 	sendReceipt(event, receipt) { return sendReceipt.call(this, event, receipt); }
 	renderFatal(error) { return renderFatal.call(this, error); }

@@ -2,6 +2,8 @@ import { text } from '../dom.js';
 import { iconSource } from '../../icons.js';
 
 export function defaultSubmitLabel() {
+	// A journey step that leads on to another step doesn't submit anything final yet.
+	if (this.manifest?.step?.continues === true) return this.copy.continue;
 	if (this.experience === 'guided_assessment') return this.copy.completeAssessment;
 	if (this.experience === 'determination') return this.copy.confirmDetermination;
 	if (this.experience === 'checklist') return this.copy.completeChecklist;

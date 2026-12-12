@@ -21,7 +21,7 @@ typed signature. Calculated outcomes come from the completed Record, never from 
 
 ```html
 <div id="onboarding"></div>
-<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.14.0/dist/proseid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.15.0/dist/proseid.min.js"></script>
 <script>
   ProseID.mountJourney('#onboarding', {
     apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
@@ -60,6 +60,14 @@ returning respondent is offered **Continue where you left off**; pass `resume: f
 off. Answers given earlier in the run are filled into later Policy steps and their questions hidden,
 unless ProseID flags them.
 
+A journey with several Policies reads as one submission. A Policy step that leads on says
+**Continue** and ends on a short saved screen: the Record id, the result when the Policy has one,
+what comes next and why. The finish screen lists every completed Policy with its result and Record
+id. When the journey offers it, the respondent can have one email with every Record attached, from
+the finish screen and, if allowed, from any step before it. A **Contact details** step asks for
+name, email, phone and company, as the journey chooses; they are kept with the run, never in a
+Record, and the email address fills in the email form.
+
 `mountAll()` mounts every element with `data-proseid-journey="…"` and `data-proseid-key="…"`.
 
 ### What the server enforces
@@ -79,12 +87,12 @@ callbacks.
 | --- | --- | --- |
 | `proseid:ready` | `onReady` | `{ journey }`: title, description, publisher, number of Policies |
 | `proseid:start` | `onStart` | `{ runId, resumed }` |
-| `proseid:step` | `onStep` | `{ type, nodeId, title }` for `question`, `policy`, `message`, `link` and `finish` |
+| `proseid:step` | `onStep` | `{ type, nodeId, title }` for `question`, `contact`, `policy`, `message`, `link` and `finish` |
 | `proseid:change` | `onChange` | `{ nodeId, name, value, values }` |
 | `proseid:validation` | `onValidation` | `{ nodeId, valid, status, issues }` |
 | `proseid:record` | `onRecord` | `{ nodeId, recordId, result }`: one Policy step completed |
-| `proseid:receipt` | `onReceipt` | `{ nodeId, status, recordId, email }` |
 | `proseid:complete` | `onComplete` | `{ runId, records }`: the journey reached its end |
+| `proseid:email` | `onEmail` | `{ email, sent, finished }`: one email with the run's Records was sent |
 | `proseid:language` | `onLanguage` | `{ language }` |
 | `proseid:error` | `onError` | the `ProseIDError` (callback) or `{ error }` (event) |
 
@@ -156,6 +164,13 @@ await test.ready;
 `mountStep(target, { transport })` shows one Policy step through your own transport. ProseID's own
 hosted journey page uses it. A transport provides `manifest()`, `validate()`, `complete()` and,
 optionally, `emailReceipt()`; see `StepTransport` and `StepManifest` in `index.d.ts`.
+
+Inside a journey, set `manifest.step.continues` when the step leads on (its button then says
+**Continue**) and return `handoff: { next: { title } | null, because: { label, value } | null }` from
+`complete()`. The step then ends on the short saved screen instead of the completion view and never
+offers the per-Record email; its Continue button calls `onContinue({ nodeId, recordId })` and
+dispatches `proseid:continue`. `next: null` means the run finished on this step: show your finish
+screen from `onComplete`.
 
 ## Content Security Policy
 

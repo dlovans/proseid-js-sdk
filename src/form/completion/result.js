@@ -3,6 +3,8 @@ import { icon } from '../../icons.js';
 import { humanizeText } from '../labels.js';
 
 export function renderComplete(result) {
+	// Inside a journey that goes on, the step ends on a short saved screen instead.
+	if (result?.handoff && typeof result.handoff === 'object' && !result.test) return this.renderHandoff(result);
 	for (const cleanup of this.cleanupFns.splice(0)) cleanup();
 	const shell = this.shadow.querySelector('.shell');
 	const complete = text('div', 'completion-view');

@@ -11,6 +11,8 @@ import { showPolicyStep } from './policyStep.js';
 import { forgetAnswers, readStoredRun, storeRun } from './storage.js';
 import { draw, fail, installStyles } from './display.js';
 import { card, finishScreen, introScreen, loadingScreen, messageScreen, questionScreen, renderBar, stateScreen } from './screens.js';
+import { contactScreen, contactProblems, contactValues, focusContactError } from './contact.js';
+import { emailPanel, progressOffer } from './email.js';
 
 const PROSEID_BRAND = { name: 'ProseID', logo: 'https://proseid.com/icon-192.png', url: 'https://proseid.com' };
 /** How long the run state read on load may stand in for a fresh read when resuming. */
@@ -20,7 +22,8 @@ const REFRESH_GUARD_MS = 10_000;
 
 /**
  * A live journey embedded on another website. The server decides every step; this shows it: the
- * start card, routing questions, Policy steps (each a `ProseIDStep`), messages, links and the end.
+ * start card, routing questions, contact details, Policy steps (each a `ProseIDStep`), messages,
+ * links and the end, where the respondent can have one email with every Record of the run.
  */
 export class ProseIDJourney {
 	constructor(target, options) {
@@ -41,7 +44,9 @@ export class ProseIDJourney {
 		this.setCopy(this.explicitLocale || readLocalePreference() || 'en');
 		this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: 'open' });
 		this.root = text('div', 'journey');
-		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false });
+		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false, contactDraft: null, contactErrors: {}, emailSent: '' });
+		/** Each completed Policy step's result as this browser saw it, by node, for the finish screen. */
+		this.results = new Map();
 		applyAppearance.call(this, this.options.appearance);
 		applyTheme.call(this, this.options.theme);
 		this.ready = this.load();
@@ -142,6 +147,12 @@ export class ProseIDJourney {
 		if (!this.run || this.destroyed) return;
 		if (Date.now() - this.refreshedAt < REFRESH_GUARD_MS) return this.fail(error, { emitted: true });
 		this.refreshedAt = Date.now();
+		return this.readRun();
+	}
+
+	/** Read where the run is now and show it. */
+	async readRun() {
+		if (!this.run || this.destroyed) return;
 		try {
 			const state = await this.api.read(this.run.runId, this.run.token);
 			if (!this.destroyed) this.show(state);
@@ -163,12 +174,14 @@ export class ProseIDJourney {
 	/** Show the step the server chose. */
 	show(state) {
 		this.closeStep();
-		Object.assign(this, { state, nextState: null, actionError: '' });
+		Object.assign(this, { state, nextState: null, actionError: '', emailSent: '' });
+		if (state.step?.type !== 'contact') Object.assign(this, { contactDraft: null, contactErrors: {} });
 		const step = state.step ?? { type: 'finish' };
 		this.emit('step', { type: step.type, nodeId: step.nodeId ?? null, title: step.title || step.label || '' });
 		if (state.status === 'completed') storeRun(this.journeyId, null);
 		if (step.type === 'policy') this.showPolicy(step);
 		else if (step.type === 'question') this.draw(() => [questionScreen.call(this, step)]);
+		else if (step.type === 'contact') this.draw(() => [contactScreen.call(this, step)]);
 		else if (step.type === 'message' || step.type === 'link') this.draw(() => [messageScreen.call(this, step)]);
 		else this.draw(() => [finishScreen.call(this, step)]);
 		if (state.status === 'completed' && !this.finished) {
@@ -178,6 +191,47 @@ export class ProseIDJourney {
 	}
 
 	showPolicy(step) { return showPolicyStep.call(this, step); }
+
+	/** A step's name for "Next: {title}". */
+	stepTitle(step) {
+		if (!step) return '';
+		if (step.type === 'question') return step.label || '';
+		if (step.type === 'contact') return step.title || this.copy.contactTitle;
+		return step.title || step.label || '';
+	}
+
+	/**
+	 * Give the run who is filling it in. A missing or invalid detail stays on the screen with its
+	 * message, both when this browser spots it and when the server answers `bad_contact`.
+	 */
+	async submitContact(step, values) {
+		this.contactDraft = values;
+		this.contactErrors = contactProblems.call(this, step, values);
+		if (Object.keys(this.contactErrors).length) {
+			this.redraw();
+			return focusContactError.call(this);
+		}
+		try {
+			this.show(await this.api.act(this.run.runId, this.run.token, { action: 'contact', nodeId: step.nodeId, values: contactValues(step, values) }));
+		} catch (error) {
+			if (error?.code !== 'bad_contact' || this.destroyed) return this.fail(error);
+			this.emit('error', { error });
+			const fields = error.details?.fields && typeof error.details.fields === 'object' ? error.details.fields : {};
+			this.contactErrors = contactProblems.call(this, step, values, fields);
+			this.redraw();
+			focusContactError.call(this);
+		}
+	}
+
+	/** One email to the respondent with the run's Records so far (`{ sent }`), or a thrown error. */
+	async emailRecords(email) {
+		const reply = await this.api.act(this.run.runId, this.run.token, { action: 'email', email, language: this.locale });
+		this.emit('email', { email, sent: reply?.sent ?? 0, finished: this.state?.status === 'completed' });
+		return reply;
+	}
+
+	emailPanel(options) { return emailPanel.call(this, options); }
+	progressOffer() { return progressOffer.call(this); }
 
 	/** The respondent picked a language on a journey screen. */
 	setLocale(locale) {

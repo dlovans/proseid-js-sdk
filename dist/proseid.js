@@ -172,6 +172,22 @@ var en = {
   journeySaving: "Saving\u2026",
   journeyErrorBody: "That didn\u2019t go through. Check your connection and try again.",
   journeyRateLimited: "Too many tries from this network. Wait a minute and try again.",
+  journeyRecordUntitled: "Policy",
+  journeyEmailTitle: "Email me a copy",
+  journeyEmailHelp: (count) => count === 1 ? "One email with your Record attached as a PDF." : `One email with all ${count} Records attached as PDFs.`,
+  journeyProgressOffer: "Email me what I\u2019ve done so far",
+  journeyProgressHelp: (count) => count === 1 ? "One email with the Record you have so far, attached as a PDF." : `One email with the ${count} Records you have so far, attached as PDFs.`,
+  // A completed Policy step inside a journey that goes on (the step's short saved screen).
+  handoffSaved: "Saved",
+  handoffNext: (title) => title ? `Next: ${title}` : "Next step",
+  handoffBecause: (label, value) => `Because ${label} is ${value}`,
+  // The journey's contact details step.
+  contactTitle: "Your details",
+  contactName: "Name",
+  contactEmail: "Email",
+  contactPhone: "Phone",
+  contactCompany: "Company",
+  contactPhoneInvalid: "Enter a valid phone number.",
   submissionNotSaved: "Submission not saved",
   /** What a failure means for the respondent, by error code. */
   errors: {
@@ -196,6 +212,7 @@ var en = {
     invalid_signature: "The signature details are incomplete or invalid.",
     invalid_email: "Enter a valid email address.",
     receipt_not_available: "This completed Record is not available for email delivery.",
+    nothing_to_send: "There\u2019s nothing to send yet. Finish a Policy first.",
     email_not_configured: "Email delivery is temporarily unavailable.",
     send_failed: "The copy could not be sent. Try again.",
     signing_not_available: "This signature method is not available here.",
@@ -395,6 +412,20 @@ var sv = {
   journeySaving: "Sparar\u2026",
   journeyErrorBody: "Det gick inte igenom. Kontrollera anslutningen och f\xF6rs\xF6k igen.",
   journeyRateLimited: "F\xF6r m\xE5nga f\xF6rs\xF6k fr\xE5n det h\xE4r n\xE4tverket. V\xE4nta en minut och f\xF6rs\xF6k igen.",
+  journeyRecordUntitled: "Policy",
+  journeyEmailTitle: "Mejla mig en kopia",
+  journeyEmailHelp: (count) => count === 1 ? "Ett mejl med din post bifogad som PDF." : `Ett mejl med alla ${count} poster bifogade som PDF.`,
+  journeyProgressOffer: "Mejla mig det jag har gjort hittills",
+  journeyProgressHelp: (count) => count === 1 ? "Ett mejl med posten du har hittills, bifogad som PDF." : `Ett mejl med de ${count} poster du har hittills, bifogade som PDF.`,
+  handoffSaved: "Sparat",
+  handoffNext: (title) => title ? `N\xE4sta: ${title}` : "N\xE4sta steg",
+  handoffBecause: (label, value) => `Eftersom ${label} \xE4r ${value}`,
+  contactTitle: "Dina uppgifter",
+  contactName: "Namn",
+  contactEmail: "E-post",
+  contactPhone: "Telefon",
+  contactCompany: "F\xF6retag",
+  contactPhoneInvalid: "Ange ett giltigt telefonnummer.",
   submissionNotSaved: "Inl\xE4mningen sparades inte",
   errors: {
     publishable_key_required: "Den h\xE4r resan saknar sin publicerbara ProseID-nyckel.",
@@ -418,6 +449,7 @@ var sv = {
     invalid_signature: "Uppgifterna f\xF6r signaturen \xE4r ofullst\xE4ndiga eller ogiltiga.",
     invalid_email: "Ange en giltig e-postadress.",
     receipt_not_available: "Den h\xE4r slutf\xF6rda posten kan inte skickas med e-post.",
+    nothing_to_send: "Det finns inget att skicka \xE4n. Slutf\xF6r en policy f\xF6rst.",
     email_not_configured: "E-postutskick \xE4r tillf\xE4lligt otillg\xE4ngligt.",
     send_failed: "Kopian kunde inte skickas. F\xF6rs\xF6k igen.",
     signing_not_available: "Den h\xE4r signaturmetoden \xE4r inte tillg\xE4nglig h\xE4r.",
@@ -1198,6 +1230,11 @@ var completionStyles = `.signature-overlay { position: fixed; z-index: 214748364
 .completion-view .receipt-status[data-state="sent"] { color: var(--proseid-success); }
 .completion-view .receipt-status[data-state="error"] { color: var(--proseid-accent-ink); }
 .completion-view .receipt-test { margin: 18px 0 0 56px; color: var(--proseid-muted); font-size: 12.5px; }
+.handoff-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 24px 0 0; border-top: 1px solid var(--proseid-rule); padding-top: 20px; }
+.handoff-next-copy { display: grid; min-width: 0; flex: 1 1 260px; gap: 5px; }
+.handoff-next h3 { margin: 0; color: var(--proseid-ink); font: 500 19px/1.2 var(--proseid-display-font); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.completion-view .handoff-because { max-width: 60ch; margin: 0; color: var(--proseid-copy); font-size: 13.5px; line-height: 1.55; }
+.handoff-continue { flex: 0 0 auto; }
 `;
 
 // src/styles/appearance.js
@@ -1373,8 +1410,8 @@ var journeyStyles = `
 .journey-card h1 { margin: 0; font: 500 clamp(24px, 4.5vw, 32px)/1.08 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
 .journey-card .description, .journey-body { max-width: 62ch; margin: 0; color: var(--proseid-copy); font-size: 14px; line-height: 1.6; text-wrap: pretty; white-space: pre-line; }
 .journey-facts { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--proseid-muted); font: 500 11px/1.4 var(--proseid-mono-font); list-style: none; }
-.journey-facts li, .journey-records li { position: relative; padding-left: 16px; }
-.journey-facts li::before, .journey-records li::before { position: absolute; top: .5em; left: 0; width: 6px; height: 6px; background: var(--proseid-success); content: ''; }
+.journey-facts li { position: relative; padding-left: 16px; }
+.journey-facts li::before { position: absolute; top: .5em; left: 0; width: 6px; height: 6px; background: var(--proseid-success); content: ''; }
 .journey-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
 .journey-actions a.submit { text-decoration: none; }
 .journey-choices { display: grid; gap: 8px; }
@@ -1389,9 +1426,31 @@ var journeyStyles = `
 .journey-error { margin: 0; color: var(--proseid-accent-ink); font-size: 13px; }
 .journey-records { display: grid; gap: 8px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }
 .journey-records h2 { margin: 0; color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; font-weight: 500; }
-.journey-records ul { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--proseid-copy); list-style: none; font-size: 13px; }
+.journey-record-list { display: grid; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); list-style: none; }
+.journey-record { padding: 14px 16px; border-bottom: 1px solid var(--proseid-rule); }
+.journey-record:last-child { border-bottom: 0; }
+.journey-record-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.journey-record-head strong { position: relative; min-width: 0; padding-left: 16px; color: var(--proseid-ink); font-size: 14px; font-weight: 500; line-height: 1.4; }
+.journey-record-head strong::before { position: absolute; top: .5em; left: 0; width: 6px; height: 6px; background: var(--proseid-success); content: ''; }
+.journey-record-id { color: var(--proseid-muted); font: 500 10.5px/1.4 var(--proseid-mono-font); overflow-wrap: anywhere; }
+.journey-record-outcomes { display: grid; gap: 10px; margin: 10px 0 0; padding-left: 16px; }
+.journey-record-outcome { display: grid; gap: 3px; }
+.journey-record-outcome dt { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
+.journey-record-outcome dd { margin: 0; color: var(--proseid-ink); font: 500 16px/1.25 var(--proseid-display-font); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.journey-email { margin: 0; }
+.journey-email h2 { margin: 0; color: var(--proseid-ink); font: 500 17px/1.25 var(--proseid-display-font); letter-spacing: -.02em; }
+.journey-email .receipt-help { max-width: 60ch; margin: 5px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
+.journey-email .receipt-status { min-height: 18px; margin: 0; color: var(--proseid-muted); font-size: 12.5px; line-height: 1.5; }
+.journey-email .receipt-status[data-state="sent"] { color: var(--proseid-success); }
+.journey-email .receipt-status[data-state="error"] { color: var(--proseid-accent-ink); }
+.journey-progress-email { display: grid; justify-items: start; gap: 12px; margin-top: 4px; border-top: 1px solid var(--proseid-rule); padding-top: 16px; }
+.journey-progress-email > .journey-email { justify-self: stretch; }
+.journey-progress-email > [hidden] { display: none; }
+.journey-after-step:empty { display: none; }
+.journey-after-step .journey-progress-email { margin: 0; border-top: 0; padding: 0 2px; }
+.journey-contact { display: grid; gap: 18px; }
+.journey-contact-fields { display: grid; max-width: 520px; gap: 16px; }
 .journey-state { display: grid; justify-items: start; gap: 10px; }
-.journey-next { display: flex; justify-content: flex-end; }
 `;
 
 // src/stylesheet.js
@@ -1647,6 +1706,7 @@ var jurisdictionName = (value, locale = "en") => {
 
 // src/form/rendering/actions.js
 function defaultSubmitLabel() {
+  if (this.manifest?.step?.continues === true) return this.copy.continue;
   if (this.experience === "guided_assessment") return this.copy.completeAssessment;
   if (this.experience === "determination") return this.copy.confirmDetermination;
   if (this.experience === "checklist") return this.copy.completeChecklist;
@@ -3247,6 +3307,7 @@ async function submit(event) {
 
 // src/form/completion/result.js
 function renderComplete(result) {
+  if (result?.handoff && typeof result.handoff === "object" && !result.test) return this.renderHandoff(result);
   for (const cleanup of this.cleanupFns.splice(0)) cleanup();
   const shell = this.shadow.querySelector(".shell");
   const complete = text("div", "completion-view");
@@ -3384,6 +3445,53 @@ async function sendReceipt(event, { result, input, button, status }) {
     status.textContent = error?.code === "rate_limited" ? this.copy.receiptRateLimited : this.copy.receiptError;
     this.emit("receipt", { status: "error", recordId: result.recordId, email, error });
   }
+}
+
+// src/form/completion/handoff.js
+function renderHandoff(result) {
+  for (const cleanup of this.cleanupFns.splice(0)) cleanup();
+  const shell = this.shadow.querySelector(".shell");
+  const { next = null, because: because2 = null } = result.handoff ?? {};
+  const view = text("div", "completion-view handoff-view");
+  const summary = text("header", "completion-summary");
+  const summaryCopy = text("div", "completion-summary-copy");
+  const heading = text("h2", "", this.copy.handoffSaved);
+  heading.tabIndex = -1;
+  summaryCopy.append(heading, text("div", "receipt", this.copy.auditRecord(result.recordId)));
+  const seal2 = text("div", "seal");
+  seal2.append(icon("check"));
+  summary.append(seal2, summaryCopy);
+  view.append(summary);
+  const recordedResult = this.renderRecordedResult(result.result);
+  if (recordedResult) view.append(recordedResult);
+  if (next) view.append(this.renderHandoffNext(result, next, because2));
+  const ledger = this.renderLedger("complete");
+  shell.replaceChildren(...ledger ? [ledger, view] : [view]);
+  if (this.options.autoFocusCompletion !== false) {
+    requestAnimationFrame(() => {
+      if (this.destroyed) return;
+      const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      this.target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    });
+  }
+}
+function renderHandoffNext(result, next, because2) {
+  const section = text("section", "handoff-next");
+  const copy = text("div", "handoff-next-copy");
+  copy.append(text("h3", "", this.copy.handoffNext(String(next.title || "").trim())));
+  if (because2?.label && because2?.value != null && String(because2.value).trim()) {
+    copy.append(text("p", "handoff-because", this.copy.handoffBecause(String(because2.label), String(because2.value))));
+  }
+  const button = text("button", "submit handoff-continue", this.copy.continue);
+  button.type = "button";
+  button.addEventListener("click", () => {
+    if (button.disabled || this.destroyed) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    this.emit("continue", { nodeId: this.manifest.step.nodeId, recordId: result.recordId });
+  });
+  section.append(copy, button);
+  return section;
 }
 
 // src/ProseIDStep.js
@@ -3627,6 +3735,12 @@ var ProseIDStep = class {
   renderRecordedResult(result) {
     return renderRecordedResult.call(this, result);
   }
+  renderHandoff(result) {
+    return renderHandoff.call(this, result);
+  }
+  renderHandoffNext(result, next, because2) {
+    return renderHandoffNext.call(this, result, next, because2);
+  }
   renderReceiptEmail(result) {
     return renderReceiptEmail.call(this, result);
   }
@@ -3656,7 +3770,7 @@ var ProseIDStep = class {
 };
 
 // src/version.js
-var VERSION = "0.14.0";
+var VERSION = "0.15.0";
 
 // src/api.js
 var PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;
@@ -3849,13 +3963,11 @@ function hideCarriedQuestions(hidden, transport) {
 // src/journey/runTransport.js
 var API_VERSION = "2026-12-12";
 var PROSEID_BRAND = { name: "ProseID", logo: "https://proseid.com/icon-192.png", url: "https://proseid.com" };
-var RECEIPT_CAPABILITY_RE = /^[A-Za-z0-9_-]{40,128}$/;
-function receiptCapability() {
-  const bytes = new Uint8Array(32);
-  globalThis.crypto.getRandomValues(bytes);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+function because(value) {
+  if (!value || typeof value !== "object") return null;
+  const label = String(value.label ?? "").trim();
+  const shown = String(value.value ?? "").trim();
+  return label && shown ? { label, value: shown } : null;
 }
 function stepManifest(step, summary, run = {}) {
   const policy = step.policy ?? {};
@@ -3875,7 +3987,9 @@ function stepManifest(step, summary, run = {}) {
       effectiveAt: policy.effective_at,
       temporalContext: policy.temporal_context ?? null,
       completionBinding: policy.completion_binding,
-      language: policy.schema?.metadata?.language
+      language: policy.schema?.metadata?.language,
+      // True when a path from this step leads to another step the respondent sees.
+      continues: policy.continues === true
     },
     publisher: summary.publisher,
     author: policy.author ?? null,
@@ -3890,15 +4004,15 @@ function stepManifest(step, summary, run = {}) {
     capabilities: {
       validation: "remote",
       auditRecord: true,
-      receiptEmail: true,
+      // A journey sends one email for the whole run (from its finish screen), never one per Record.
+      receiptEmail: false,
       signing: { requested: mode !== "none", available: mode === "basic", mode }
     }
   };
 }
 function createRunStepTransport({ api, run, step, summary, onState = () => {
-} }) {
+}, titleOf = (next) => next?.title ?? "" }) {
   const binding = step.policy?.completion_binding;
-  let capability = "";
   const act = (body, signal) => api.act(run.runId, run.token, { nodeId: step.nodeId, ...body }, signal);
   return {
     manifest: async () => stepManifest(step, summary, run),
@@ -3914,18 +4028,11 @@ function createRunStepTransport({ api, run, step, summary, onState = () => {
       };
     },
     async complete(_nodeId, _recordId, responses, effectiveAt, signature = null, language = "en", signal) {
-      if (!capability) capability = receiptCapability();
-      const payload = await act({
-        action: "complete",
-        responses,
-        signature,
-        completionBinding: binding,
-        effectiveAt,
-        receiptCapability: capability,
-        language
-      }, signal);
-      if (RECEIPT_CAPABILITY_RE.test(payload.receiptCapability)) capability = payload.receiptCapability;
-      if (payload.state) onState(payload.state);
+      const payload = await act({ action: "complete", responses, signature, completionBinding: binding, effectiveAt, language }, signal);
+      const nextState = payload.state ?? null;
+      if (nextState) onState(nextState);
+      const nextStep = nextState?.status === "active" ? nextState.step : null;
+      const goesOn = Boolean(nextStep && nextStep.type !== "finish");
       return {
         ok: true,
         status: "completed",
@@ -3935,14 +4042,9 @@ function createRunStepTransport({ api, run, step, summary, onState = () => {
         temporalRange: step.policy?.temporal_context?.valid_range ?? null,
         duplicate: payload.duplicate === true,
         delivered: payload.delivered ?? { email: false },
-        result: payload.result ?? { status: "READY", outcomes: [], notices: [] }
+        result: payload.result ?? { status: "READY", outcomes: [], notices: [] },
+        handoff: { next: goesOn ? { title: titleOf(nextStep) } : null, because: because(payload.because) }
       };
-    },
-    async emailReceipt(_nodeId, recordId, email, signal) {
-      if (!capability) throw new ProseIDError("receipt_not_available", "This receipt is no longer available.");
-      const payload = await act({ action: "email_receipt", recordId, email, capability }, signal);
-      capability = "";
-      return payload;
     }
   };
 }
@@ -4012,7 +4114,7 @@ function forgetStepAnswers(runId, nodeId) {
 }
 
 // src/journey/policyStep.js
-var STEP_EVENTS = ["ready", "change", "validation", "submit", "signing", "complete", "receipt", "language", "error"];
+var STEP_EVENTS = ["ready", "change", "validation", "submit", "signing", "complete", "continue", "receipt", "language", "error"];
 var STOPS_STEP = /* @__PURE__ */ new Set(["run_not_found", "run_expired", "check_limit_reached", "journey_paused", "journey_not_found", "journey_unavailable"]);
 function showPolicyStep(step) {
   const carried = carryForward(step.policy?.schema?.definitions ?? {}, { ...this.state.answers ?? {}, ...tabAnswers(this.journeyId) });
@@ -4020,10 +4122,11 @@ function showPolicyStep(step) {
   const given = readStepAnswers(runId, step.nodeId);
   let latest = { ...given, ...carried };
   const host = text("div", "journey-step");
-  const next = text("div", "journey-next");
-  next.hidden = true;
+  const after = text("div", "journey-after-step");
+  const offer = () => after.replaceChildren(...[this.progressOffer()].filter(Boolean));
+  offer();
   for (const name of STEP_EVENTS) host.addEventListener(`proseid:${name}`, (event) => event.stopPropagation());
-  this.draw(() => [host, next]);
+  this.draw(() => [host, after]);
   const transport = createRunStepTransport({
     api: this.api,
     run: { ...this.run, journeyVersion: this.state.journeyVersion },
@@ -4031,7 +4134,8 @@ function showPolicyStep(step) {
     summary: this.summary,
     onState: (state) => {
       this.nextState = state;
-    }
+    },
+    titleOf: (next) => this.stepTitle(next)
   });
   const o = this.options;
   const forward = (name) => (detail) => this.emit(name, { ...detail, nodeId: step.nodeId });
@@ -4056,17 +4160,18 @@ function showPolicyStep(step) {
       forward("change")(detail);
     },
     onValidation: forward("validation"),
-    onReceipt: forward("receipt"),
     onComplete: (result) => {
       rememberAnswers(this.journeyId, latest);
       forgetStepAnswers(runId, step.nodeId);
+      this.results.set(step.nodeId, result.result ?? null);
       this.emit("record", { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
-      if (!this.nextState) return;
-      const button = text("button", "submit", this.copy.continue);
-      button.type = "button";
-      button.addEventListener("click", () => this.show(this.nextState));
-      next.replaceChildren(button);
-      next.hidden = false;
+      if (!this.nextState) return this.readRun();
+      if (!result.handoff?.next) return this.show(this.nextState);
+      this.state = { ...this.state, items: this.nextState.items ?? this.state.items };
+      offer();
+    },
+    onContinue: () => {
+      if (this.nextState) this.show(this.nextState);
     },
     onLanguage: ({ language }) => this.languageChosen(language),
     onError: (error) => {
@@ -4167,7 +4272,7 @@ function questionScreen(step) {
     });
     choices.append(button);
   }
-  return this.card(heading, choices);
+  return this.card(heading, choices, this.progressOffer());
 }
 function messageScreen(step) {
   const actions = text("div", "journey-actions");
@@ -4182,24 +4287,52 @@ function messageScreen(step) {
   return this.card(
     step.title ? text("h1", "", step.title) : null,
     step.body ? text("p", "journey-body", step.body) : null,
-    actions.childElementCount ? actions : null
+    actions.childElementCount ? actions : null,
+    this.progressOffer()
   );
 }
 function finishScreen(step) {
-  const items = this.state?.items ?? [];
+  const state = this.state ?? {};
+  const items = state.items ?? [];
   let records = null;
   if (items.length) {
     records = text("section", "journey-records");
-    const list = document.createElement("ul");
-    for (const item of items) list.append(text("li", "", item.title || this.copy.journeyRecords));
+    const list = text("ol", "journey-record-list");
+    for (const item of items) list.append(recordItem.call(this, item));
     records.append(text("h2", "", this.copy.journeyRecords), list);
   }
+  const email = items.length && this.run && state.respondentEmail?.finish === true ? this.emailPanel({ title: this.copy.journeyEmailTitle, help: this.copy.journeyEmailHelp(items.length), kind: "finish" }) : null;
   return this.card(
     seal(),
     text("h1", "", step?.title || this.copy.journeyDoneTitle),
     text("p", "journey-body", step?.body || this.copy.journeyDoneBody),
-    records
+    records,
+    email
   );
+}
+function recordItem(item) {
+  const row = text("li", "journey-record");
+  const head = text("div", "journey-record-head");
+  head.append(text("strong", "", item.title || this.copy.journeyRecordUntitled), text("span", "journey-record-id", this.copy.auditRecord(item.recordId)));
+  row.append(head);
+  const result = item.result ?? this.results.get(item.nodeId) ?? null;
+  const outcomes = (Array.isArray(result?.outcomes) ? result.outcomes : []).filter((outcome) => outcome && String(outcome.fieldId || "").trim());
+  if (outcomes.length) {
+    const list = text("dl", "journey-record-outcomes");
+    for (const outcome of outcomes) {
+      const pair = text("div", "journey-record-outcome");
+      pair.append(text("dt", "", humanizeText(outcome.label || outcome.fieldId)), text("dd", "", outcomeValue.call(this, outcome)));
+      list.append(pair);
+    }
+    row.append(list);
+  }
+  return row;
+}
+function outcomeValue({ value, type }) {
+  if (value === void 0 || value === null || value === "") return this.copy.notAnswered;
+  if (type === "boolean" || typeof value === "boolean") return value === true ? this.copy.yes : this.copy.no;
+  if (typeof value === "object") return JSON.stringify(value);
+  return humanizeChoice(value);
 }
 var STATES = {
   notFound: ["journeyNotFoundTitle", "journeyNotFoundBody", null],
@@ -4279,6 +4412,205 @@ function installStyles2() {
   adoptStyles(this.shadow, { journey: true, nonce: this.options.nonce });
 }
 
+// src/journey/contact.js
+var CONTACT_FIELDS = {
+  name: { copy: "contactName", type: "text", autocomplete: "name", maxLength: 120 },
+  email: { copy: "contactEmail", type: "email", autocomplete: "email", inputMode: "email", maxLength: 320 },
+  phone: { copy: "contactPhone", type: "tel", autocomplete: "tel", inputMode: "tel", maxLength: 40 },
+  company: { copy: "contactCompany", type: "text", autocomplete: "organization", maxLength: 160 }
+};
+var PHONE_RE = /^\+?[\d\s().-]+$/;
+function askedFields(step) {
+  const seen = /* @__PURE__ */ new Set();
+  return (Array.isArray(step.fields) ? step.fields : []).filter((field) => {
+    if (!CONTACT_FIELDS[field?.key] || seen.has(field.key)) return false;
+    seen.add(field.key);
+    return true;
+  });
+}
+function contactValues(step, values) {
+  const out = {};
+  for (const { key } of askedFields(step)) {
+    const value = String(values?.[key] ?? "").trim();
+    if (value) out[key] = value;
+  }
+  return out;
+}
+function contactProblems(step, values, refused = {}) {
+  const problems = {};
+  for (const { key, required } of askedFields(step)) {
+    const value = String(values?.[key] ?? "").trim();
+    const label = this.copy[CONTACT_FIELDS[key].copy];
+    let problem = "";
+    if (!value && required) problem = this.copy.required(label);
+    else if (value && key === "email" && !EMAIL_RE.test(value)) problem = this.copy.receiptInvalid;
+    else if (value && key === "phone" && (!PHONE_RE.test(value) || value.replace(/\D/g, "").length < 6)) problem = this.copy.contactPhoneInvalid;
+    else if (refused[key]) problem = key === "email" ? this.copy.receiptInvalid : key === "phone" ? this.copy.contactPhoneInvalid : this.copy.checkValue;
+    if (problem) problems[key] = problem;
+  }
+  return problems;
+}
+function contactScreen(step) {
+  const values = this.contactDraft ?? { ...this.state?.contact ?? {}, ...step.values ?? {} };
+  this.contactDraft = values;
+  const errors = this.contactErrors ?? {};
+  const form = document.createElement("form");
+  form.className = "journey-contact";
+  form.noValidate = true;
+  const list = text("div", "journey-contact-fields");
+  for (const { key, required } of askedFields(step)) {
+    const spec = CONTACT_FIELDS[key];
+    const id = `proseid-contact-${step.nodeId}-${key}`.replace(/[^A-Za-z0-9_-]/g, "-");
+    const wrap = text("div", "field");
+    const row = text("div", "label-row");
+    const label = text("label", "label", this.copy[spec.copy]);
+    label.htmlFor = id;
+    if (required) label.append(text("span", "required", this.copy.requiredLabel));
+    row.append(label);
+    const input = document.createElement("input");
+    Object.assign(input, { id, name: key, type: spec.type, autocomplete: spec.autocomplete, maxLength: spec.maxLength, className: "control", value: values[key] ?? "" });
+    if (spec.inputMode) input.inputMode = spec.inputMode;
+    if (key === "email" || key === "phone") input.spellcheck = false;
+    input.required = required === true;
+    if (required) input.setAttribute("aria-required", "true");
+    const error = text("span", "error", errors[key] ?? "");
+    error.id = `${id}-error`;
+    input.setAttribute("aria-describedby", error.id);
+    input.setAttribute("aria-invalid", errors[key] ? "true" : "false");
+    input.addEventListener("input", () => {
+      this.contactDraft = { ...this.contactDraft, [key]: input.value };
+      if (input.getAttribute("aria-invalid") === "true") {
+        input.setAttribute("aria-invalid", "false");
+        error.textContent = "";
+        delete this.contactErrors[key];
+      }
+    });
+    wrap.append(row, input, error);
+    list.append(wrap);
+  }
+  const actions = text("div", "journey-actions");
+  const submit2 = text("button", "submit", this.copy.continue);
+  submit2.type = "submit";
+  actions.append(submit2);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (submit2.disabled) return;
+    const draft = { ...this.contactDraft };
+    for (const input of form.querySelectorAll("input")) draft[input.name] = input.value;
+    submit2.disabled = true;
+    submit2.setAttribute("aria-busy", "true");
+    this.submitContact(step, draft);
+  });
+  form.append(list, actions);
+  return this.card(
+    text("h1", "", step.title || this.copy.contactTitle),
+    step.body ? text("p", "journey-body", step.body) : null,
+    form,
+    this.progressOffer()
+  );
+}
+function focusContactError() {
+  this.root.querySelector('.journey-contact input[aria-invalid="true"]')?.focus();
+}
+
+// src/journey/email.js
+function emailPanel({ title = "", help, kind }) {
+  const section = text("section", `receipt-copy journey-email journey-email-${kind}`);
+  if (title) section.append(text("h2", "", title));
+  section.append(text("p", "receipt-help", help));
+  const form = document.createElement("form");
+  form.className = "receipt-form";
+  form.noValidate = true;
+  const id = `proseid-journey-email-${kind}`;
+  const field = text("div", "receipt-field");
+  const label = text("label", "receipt-label", this.copy.receiptLabel);
+  label.htmlFor = id;
+  const row = text("div", "receipt-row");
+  const input = document.createElement("input");
+  Object.assign(input, { id, className: "receipt-input", type: "email", inputMode: "email", autocomplete: "email", placeholder: this.copy.receiptPlaceholder, maxLength: 320, required: true, spellcheck: false });
+  input.value = this.emailDraft ?? this.state?.contact?.email ?? "";
+  const button = text("button", "receipt-button", this.copy.receiptAction);
+  button.type = "submit";
+  const status = text("p", "receipt-status");
+  status.id = `${id}-status`;
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  input.setAttribute("aria-describedby", status.id);
+  const ready = () => {
+    button.disabled = !EMAIL_RE.test(input.value.trim());
+  };
+  if (this.emailSent) {
+    status.dataset.state = "sent";
+    status.textContent = this.copy.receiptSent(this.emailSent);
+  }
+  ready();
+  input.addEventListener("input", () => {
+    this.emailDraft = input.value;
+    input.setAttribute("aria-invalid", "false");
+    status.dataset.state = "idle";
+    status.textContent = "";
+    ready();
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = input.value.trim();
+    if (!EMAIL_RE.test(email)) {
+      input.setAttribute("aria-invalid", "true");
+      status.dataset.state = "error";
+      status.textContent = this.copy.receiptInvalid;
+      return;
+    }
+    input.disabled = true;
+    button.disabled = true;
+    setButtonBusy(button, true, this.copy.receiptSending);
+    status.dataset.state = "idle";
+    status.textContent = "";
+    try {
+      await this.emailRecords(email);
+      if (this.destroyed) return;
+      this.emailSent = email;
+      status.dataset.state = "sent";
+      status.textContent = this.copy.receiptSent(email);
+    } catch (error) {
+      if (this.destroyed) return;
+      this.emit("error", { error });
+      status.dataset.state = "error";
+      status.textContent = error?.code === "rate_limited" ? this.copy.receiptRateLimited : errorMessage(error?.code, this.copy.receiptError, this.copy);
+    } finally {
+      if (!this.destroyed) {
+        input.disabled = false;
+        setButtonBusy(button, false, this.copy.receiptAction);
+        ready();
+      }
+    }
+  });
+  row.append(input, button);
+  field.append(label, row, status);
+  form.append(field);
+  section.append(form);
+  return section;
+}
+function progressOffer() {
+  const state = this.state;
+  if (state?.status !== "active" || state?.respondentEmail?.progress !== true || !(state.items?.length > 0)) return null;
+  const wrap = text("div", "journey-progress-email");
+  const toggle = text("button", "secondary-action journey-progress-toggle", this.copy.journeyProgressOffer);
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", String(this.progressOpen === true));
+  const panel = this.emailPanel({ help: this.copy.journeyProgressHelp(state.items.length), kind: "progress" });
+  panel.hidden = this.progressOpen !== true;
+  panel.id = "proseid-journey-email-progress-panel";
+  toggle.setAttribute("aria-controls", panel.id);
+  toggle.addEventListener("click", () => {
+    this.progressOpen = !this.progressOpen;
+    toggle.setAttribute("aria-expanded", String(this.progressOpen));
+    panel.hidden = !this.progressOpen;
+    if (this.progressOpen) panel.querySelector("input")?.focus();
+  });
+  wrap.append(toggle, panel);
+  return wrap;
+}
+
 // src/journey/ProseIDJourney.js
 var PROSEID_BRAND2 = { name: "ProseID", logo: "https://proseid.com/icon-192.png", url: "https://proseid.com" };
 var SAVED_STATE_FRESH_MS = 6e4;
@@ -4302,7 +4634,8 @@ var ProseIDJourney = class {
     this.setCopy(this.explicitLocale || readLocalePreference() || "en");
     this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: "open" });
     this.root = text("div", "journey");
-    Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: "", actionError: "", destroyed: false, finished: false });
+    Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: "", actionError: "", destroyed: false, finished: false, contactDraft: null, contactErrors: {}, emailSent: "" });
+    this.results = /* @__PURE__ */ new Map();
     applyAppearance.call(this, this.options.appearance);
     applyTheme.call(this, this.options.theme);
     this.ready = this.load();
@@ -4403,6 +4736,11 @@ var ProseIDJourney = class {
     if (!this.run || this.destroyed) return;
     if (Date.now() - this.refreshedAt < REFRESH_GUARD_MS) return this.fail(error, { emitted: true });
     this.refreshedAt = Date.now();
+    return this.readRun();
+  }
+  /** Read where the run is now and show it. */
+  async readRun() {
+    if (!this.run || this.destroyed) return;
     try {
       const state = await this.api.read(this.run.runId, this.run.token);
       if (!this.destroyed) this.show(state);
@@ -4422,12 +4760,14 @@ var ProseIDJourney = class {
   /** Show the step the server chose. */
   show(state) {
     this.closeStep();
-    Object.assign(this, { state, nextState: null, actionError: "" });
+    Object.assign(this, { state, nextState: null, actionError: "", emailSent: "" });
+    if (state.step?.type !== "contact") Object.assign(this, { contactDraft: null, contactErrors: {} });
     const step = state.step ?? { type: "finish" };
     this.emit("step", { type: step.type, nodeId: step.nodeId ?? null, title: step.title || step.label || "" });
     if (state.status === "completed") storeRun(this.journeyId, null);
     if (step.type === "policy") this.showPolicy(step);
     else if (step.type === "question") this.draw(() => [questionScreen.call(this, step)]);
+    else if (step.type === "contact") this.draw(() => [contactScreen.call(this, step)]);
     else if (step.type === "message" || step.type === "link") this.draw(() => [messageScreen.call(this, step)]);
     else this.draw(() => [finishScreen.call(this, step)]);
     if (state.status === "completed" && !this.finished) {
@@ -4437,6 +4777,47 @@ var ProseIDJourney = class {
   }
   showPolicy(step) {
     return showPolicyStep.call(this, step);
+  }
+  /** A step's name for "Next: {title}". */
+  stepTitle(step) {
+    if (!step) return "";
+    if (step.type === "question") return step.label || "";
+    if (step.type === "contact") return step.title || this.copy.contactTitle;
+    return step.title || step.label || "";
+  }
+  /**
+   * Give the run who is filling it in. A missing or invalid detail stays on the screen with its
+   * message, both when this browser spots it and when the server answers `bad_contact`.
+   */
+  async submitContact(step, values) {
+    this.contactDraft = values;
+    this.contactErrors = contactProblems.call(this, step, values);
+    if (Object.keys(this.contactErrors).length) {
+      this.redraw();
+      return focusContactError.call(this);
+    }
+    try {
+      this.show(await this.api.act(this.run.runId, this.run.token, { action: "contact", nodeId: step.nodeId, values: contactValues(step, values) }));
+    } catch (error) {
+      if (error?.code !== "bad_contact" || this.destroyed) return this.fail(error);
+      this.emit("error", { error });
+      const fields = error.details?.fields && typeof error.details.fields === "object" ? error.details.fields : {};
+      this.contactErrors = contactProblems.call(this, step, values, fields);
+      this.redraw();
+      focusContactError.call(this);
+    }
+  }
+  /** One email to the respondent with the run's Records so far (`{ sent }`), or a thrown error. */
+  async emailRecords(email) {
+    const reply = await this.api.act(this.run.runId, this.run.token, { action: "email", email, language: this.locale });
+    this.emit("email", { email, sent: reply?.sent ?? 0, finished: this.state?.status === "completed" });
+    return reply;
+  }
+  emailPanel(options) {
+    return emailPanel.call(this, options);
+  }
+  progressOffer() {
+    return progressOffer.call(this);
   }
   /** The respondent picked a language on a journey screen. */
   setLocale(locale) {

@@ -83,6 +83,8 @@ export interface StepEvents {
 	/** The step was completed: one Record. */
 	onComplete?: (result: CompletionResult) => void;
 	onReceipt?: (result: ReceiptResult) => void;
+	/** Continue was pressed on the saved screen of a step inside a journey (see `CompletionResult.handoff`). */
+	onContinue?: (detail: { nodeId: string; recordId: string }) => void;
 	onLanguage?: (detail: { language: 'en' | 'sv' }) => void;
 	onError?: (error: ProseIDError) => void;
 }
@@ -104,6 +106,9 @@ export interface TestOptions extends DisplayOptions, StepEvents {
 
 export interface JourneyRecord { nodeId: string; recordId: string; title: string }
 
+/** Who is filling in the journey, as given on its contact details step. */
+export interface JourneyContact { name?: string; email?: string; phone?: string; company?: string }
+
 export interface JourneyOptions extends DisplayOptions {
 	/** The journey's ID, as shown in the ProseID workspace. */
 	journey: string;
@@ -115,14 +120,15 @@ export interface JourneyOptions extends DisplayOptions {
 	resume?: boolean;
 	onReady?: (detail: { journey: JourneySummary }) => void;
 	onStart?: (detail: { runId: string; resumed: boolean }) => void;
-	onStep?: (detail: { type: 'question' | 'policy' | 'message' | 'link' | 'finish'; nodeId: string | null; title: string }) => void;
+	onStep?: (detail: { type: 'question' | 'contact' | 'policy' | 'message' | 'link' | 'finish'; nodeId: string | null; title: string }) => void;
 	onChange?: (detail: { nodeId: string; name: string; value: unknown; values: Record<string, unknown> }) => void;
 	onValidation?: (detail: { nodeId: string; valid: boolean; status: string; issues: unknown[] }) => void;
 	/** A Policy step was completed: one Record. */
 	onRecord?: (detail: { nodeId: string; recordId: string; result: RecordedResult }) => void;
-	onReceipt?: (detail: ReceiptResult & { nodeId: string }) => void;
 	/** The journey reached its end. */
 	onComplete?: (detail: { runId: string; records: JourneyRecord[] }) => void;
+	/** The respondent had one email sent with the run's Records (`sent` of them), from the finish or an earlier step. */
+	onEmail?: (detail: { email: string; sent: number; finished: boolean }) => void;
 	onLanguage?: (detail: { language: 'en' | 'sv' }) => void;
 	onError?: (error: ProseIDError) => void;
 }
@@ -154,6 +160,8 @@ export interface StepManifest {
 		temporalContext?: { effective_at: string; logic_version: string | null; valid_range: [string | null, string | null] | null } | null;
 		completionBinding?: string;
 		language?: 'en' | 'sv';
+		/** Inside a journey: a path from this step leads to another step, so its button says Continue. */
+		continues?: boolean;
 	};
 	publisher: { slug: string; name: string; logo: string | null };
 	author?: { username: string; verified: boolean } | null;
@@ -213,6 +221,12 @@ export interface CompletionResult {
 	/** Authoritative calculated output returned by the server after the Record is created. */
 	result: RecordedResult;
 	test?: boolean;
+	/**
+	 * Set by a journey's transport: the step ends on a short saved screen instead of the completion
+	 * view, and never offers the per-Record email. `next` names the step that follows (null when the
+	 * run finished here); `because` is the outcome that chose the path, if one did.
+	 */
+	handoff?: { next: { title: string } | null; because: { label: string; value: string } | null };
 }
 
 export declare class ProseIDError extends Error { code: string; status: number; details: Record<string, unknown>; }

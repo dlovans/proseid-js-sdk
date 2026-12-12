@@ -1,16 +1,13 @@
-import { ProseIDError } from '../errors.js';
 
 export const API_VERSION = '2026-12-12';
 const PROSEID_BRAND = { name: 'ProseID', logo: 'https://proseid.com/icon-192.png', url: 'https://proseid.com' };
-const RECEIPT_CAPABILITY_RE = /^[A-Za-z0-9_-]{40,128}$/;
 
-/** A one-time secret that lets this browser ask for the Record's receipt email, and nothing else. */
-function receiptCapability() {
-	const bytes = new Uint8Array(32);
-	globalThis.crypto.getRandomValues(bytes);
-	let binary = '';
-	for (const byte of bytes) binary += String.fromCharCode(byte);
-	return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+/** The outcome that chose the path after a Policy step, when one did: `{ label, value }`. */
+function because(value) {
+	if (!value || typeof value !== 'object') return null;
+	const label = String(value.label ?? '').trim();
+	const shown = String(value.value ?? '').trim();
+	return label && shown ? { label, value: shown } : null;
 }
 
 /**
@@ -35,7 +32,9 @@ export function stepManifest(step, summary, run = {}) {
 			effectiveAt: policy.effective_at,
 			temporalContext: policy.temporal_context ?? null,
 			completionBinding: policy.completion_binding,
-			language: policy.schema?.metadata?.language
+			language: policy.schema?.metadata?.language,
+			// True when a path from this step leads to another step the respondent sees.
+			continues: policy.continues === true
 		},
 		publisher: summary.publisher,
 		author: policy.author ?? null,
@@ -50,20 +49,21 @@ export function stepManifest(step, summary, run = {}) {
 		capabilities: {
 			validation: 'remote',
 			auditRecord: true,
-			receiptEmail: true,
+			// A journey sends one email for the whole run (from its finish screen), never one per Record.
+			receiptEmail: false,
 			signing: { requested: mode !== 'none', available: mode === 'basic', mode }
 		}
 	};
 }
 
 /**
- * The step transport for one Policy step of an embedded run: validation, completion and the
- * receipt email all go to the run, with its token. `onState` gets the run's next state once the
- * step is complete.
+ * The step transport for one Policy step of an embedded run: validation and completion go to the
+ * run, with its token. `onState` gets the run's next state once the step is complete, and the
+ * completion carries `handoff`, so the step ends on the short saved screen (`next` null when the
+ * run finished on this step). `titleOf` names a step for "Next: {title}".
  */
-export function createRunStepTransport({ api, run, step, summary, onState = () => {} }) {
+export function createRunStepTransport({ api, run, step, summary, onState = () => {}, titleOf = (next) => next?.title ?? '' }) {
 	const binding = step.policy?.completion_binding;
-	let capability = '';
 	const act = (body, signal) => api.act(run.runId, run.token, { nodeId: step.nodeId, ...body }, signal);
 	return {
 		manifest: async () => stepManifest(step, summary, run),
@@ -79,12 +79,11 @@ export function createRunStepTransport({ api, run, step, summary, onState = () =
 			};
 		},
 		async complete(_nodeId, _recordId, responses, effectiveAt, signature = null, language = 'en', signal) {
-			if (!capability) capability = receiptCapability();
-			const payload = await act({
-				action: 'complete', responses, signature, completionBinding: binding, effectiveAt, receiptCapability: capability, language
-			}, signal);
-			if (RECEIPT_CAPABILITY_RE.test(payload.receiptCapability)) capability = payload.receiptCapability;
-			if (payload.state) onState(payload.state);
+			const payload = await act({ action: 'complete', responses, signature, completionBinding: binding, effectiveAt, language }, signal);
+			const nextState = payload.state ?? null;
+			if (nextState) onState(nextState);
+			const nextStep = nextState?.status === 'active' ? nextState.step : null;
+			const goesOn = Boolean(nextStep && nextStep.type !== 'finish');
 			return {
 				ok: true,
 				status: 'completed',
@@ -94,14 +93,9 @@ export function createRunStepTransport({ api, run, step, summary, onState = () =
 				temporalRange: step.policy?.temporal_context?.valid_range ?? null,
 				duplicate: payload.duplicate === true,
 				delivered: payload.delivered ?? { email: false },
-				result: payload.result ?? { status: 'READY', outcomes: [], notices: [] }
+				result: payload.result ?? { status: 'READY', outcomes: [], notices: [] },
+				handoff: { next: goesOn ? { title: titleOf(nextStep) } : null, because: because(payload.because) }
 			};
-		},
-		async emailReceipt(_nodeId, recordId, email, signal) {
-			if (!capability) throw new ProseIDError('receipt_not_available', 'This receipt is no longer available.');
-			const payload = await act({ action: 'email_receipt', recordId, email, capability }, signal);
-			capability = '';
-			return payload;
 		}
 	};
 }

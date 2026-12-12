@@ -5,15 +5,16 @@ import { createRunStepTransport } from './runTransport.js';
 import { forgetStepAnswers, readStepAnswers, rememberAnswers, saveStepAnswers, tabAnswers } from './storage.js';
 
 /** The Policy step's own events; the journey stops them at the step and passes on what it promises. */
-const STEP_EVENTS = ['ready', 'change', 'validation', 'submit', 'signing', 'complete', 'receipt', 'language', 'error'];
+const STEP_EVENTS = ['ready', 'change', 'validation', 'submit', 'signing', 'complete', 'continue', 'receipt', 'language', 'error'];
 /** Step failures that mean the run itself can't go on here. */
 const STOPS_STEP = new Set(['run_not_found', 'run_expired', 'check_limit_reached', 'journey_paused', 'journey_not_found', 'journey_unavailable']);
 
 /**
  * The run's current Policy step, drawn by `ProseIDStep` inside the journey. Earlier answers are
  * carried in (and hidden), answers already given on this step come back after a reload or a
- * remount, and the step completes through the run, which sends back the next step.
- * Called with the journey as `this`.
+ * remount, and the step completes through the run, which sends back the next step. A step that
+ * leads on ends on the step's short saved screen, whose Continue shows the next step; one the run
+ * finished on goes straight to the finish screen. Called with the journey as `this`.
  */
 export function showPolicyStep(step) {
 	const carried = carryForward(step.policy?.schema?.definitions ?? {}, { ...(this.state.answers ?? {}), ...tabAnswers(this.journeyId) });
@@ -21,16 +22,18 @@ export function showPolicyStep(step) {
 	const given = readStepAnswers(runId, step.nodeId);
 	let latest = { ...given, ...carried };
 	const host = text('div', 'journey-step');
-	const next = text('div', 'journey-next');
-	next.hidden = true;
+	const after = text('div', 'journey-after-step');
+	const offer = () => after.replaceChildren(...[this.progressOffer()].filter(Boolean));
+	offer();
 	for (const name of STEP_EVENTS) host.addEventListener(`proseid:${name}`, (event) => event.stopPropagation());
-	this.draw(() => [host, next]);
+	this.draw(() => [host, after]);
 	const transport = createRunStepTransport({
 		api: this.api,
 		run: { ...this.run, journeyVersion: this.state.journeyVersion },
 		step,
 		summary: this.summary,
-		onState: (state) => { this.nextState = state; }
+		onState: (state) => { this.nextState = state; },
+		titleOf: (next) => this.stepTitle(next)
 	});
 	const o = this.options;
 	const forward = (name) => (detail) => this.emit(name, { ...detail, nodeId: step.nodeId });
@@ -47,18 +50,20 @@ export function showPolicyStep(step) {
 			forward('change')(detail);
 		},
 		onValidation: forward('validation'),
-		onReceipt: forward('receipt'),
 		onComplete: (result) => {
 			rememberAnswers(this.journeyId, latest);
 			forgetStepAnswers(runId, step.nodeId);
+			this.results.set(step.nodeId, result.result ?? null);
 			this.emit('record', { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
-			if (!this.nextState) return;
-			const button = text('button', 'submit', this.copy.continue);
-			button.type = 'button';
-			button.addEventListener('click', () => this.show(this.nextState));
-			next.replaceChildren(button);
-			next.hidden = false;
+			// No next state came back: read where the run is now.
+			if (!this.nextState) return this.readRun();
+			// The run finished on this step: its finish screen lists this Record, so go there now.
+			if (!result.handoff?.next) return this.show(this.nextState);
+			// The saved screen shows; the email offer now counts this Record too.
+			this.state = { ...this.state, items: this.nextState.items ?? this.state.items };
+			offer();
 		},
+		onContinue: () => { if (this.nextState) this.show(this.nextState); },
 		onLanguage: ({ language }) => this.languageChosen(language),
 		onError: (error) => {
 			this.emit('error', { error });

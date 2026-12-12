@@ -123,11 +123,12 @@ describe('Embedded journeys', () => {
 
 		const completion = calls.find((c) => c.body?.action === 'complete').body;
 		expect(completion).toMatchObject({ token: TOKEN, nodeId: 'intake', completionBinding: 'b'.repeat(43), responses: { full_name: 'Ada Lovelace', country: 'Sweden' } });
-		expect(completion.receiptCapability).toMatch(/^[A-Za-z0-9_-]{43}$/);
+		// A journey sends one email for the whole run, so no per-Record receipt is set up.
+		expect(completion.receiptCapability).toBeUndefined();
 		expect(calls.filter((c) => c.body?.action === 'validate').every((c) => c.body.token === TOKEN && c.body.nodeId === 'intake')).toBe(true);
-		await vi.waitFor(() => expect(button('Continue')).toBeDefined());
-		button('Continue').click();
-		expect(root().querySelector('h1').textContent).toBe('All set');
+		// The run finished on this step: straight to the finish screen, no "Submission complete" in between.
+		await vi.waitFor(() => expect(root().querySelector('h1')?.textContent).toBe('All set'));
+		expect(root().textContent).not.toContain('Submission complete');
 		expect(root().querySelector('.journey-records').textContent).toContain('Client intake');
 		expect(events.complete).toHaveBeenCalledWith({ runId: RUN, records: [{ nodeId: 'intake', recordId: `j-${RUN}-intake`, title: 'Client intake' }] });
 		expect(events.step.mock.calls.map(([d]) => d.type)).toEqual(['question', 'policy', 'finish']);
@@ -215,7 +216,7 @@ describe('Embedded journeys', () => {
 		name.dispatchEvent(new Event('input', { bubbles: true }));
 		expect(sessionStorage.getItem(`proseid:journey-answers:${RUN}:intake`)).not.toBeNull();
 		stepRoot().querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-		await vi.waitFor(() => expect(button('Continue')).toBeDefined());
+		await vi.waitFor(() => expect(root().querySelector('h1')?.textContent).toBe('All set'));
 		expect(sessionStorage.getItem(`proseid:journey-answers:${RUN}:intake`)).toBeNull();
 	});
 
@@ -270,5 +271,212 @@ describe('Embedded journeys', () => {
 		release();
 		await journey.ready;
 		expect(button('Continue where you left off')).toBeDefined();
+	});
+});
+
+describe('A journey across several Policies', () => {
+	const contact = {
+		type: 'contact', nodeId: 'who', title: '', body: 'So we know who to send copies to.',
+		fields: [{ key: 'name', required: true }, { key: 'email', required: true }, { key: 'phone', required: false }, { key: 'company', required: false }],
+		values: {}
+	};
+	const intake = { ...policy, policy: { ...policy.policy, continues: true } };
+	const kyc = { ...policy, nodeId: 'kyc', title: 'Identity check', policy: { ...policy.policy, schema_id: 'kyc', continues: false } };
+	const risk = { status: 'READY', outcomes: [{ fieldId: 'risk_level', label: 'Risk level', type: 'string', value: 'High' }], notices: [] };
+	const verified = { status: 'READY', outcomes: [{ fieldId: 'verified', label: 'Identity verified', type: 'boolean', value: true }], notices: [] };
+
+	/** Start → contact → intake → kyc → finish, with both respondent emails offered. */
+	function multiServer({ respondentEmail = { finish: true, progress: true }, email } = {}) {
+		const calls = [];
+		let given = {};
+		// The country was answered at the entry point, so it is carried into both Policies.
+		const run = (step, extra = {}) => ({ ...state(step, { answers: { country: 'Sweden' }, ...extra }), contact: given, respondentEmail });
+		const fetch = vi.fn(async (url, init) => {
+			const path = new URL(url).pathname;
+			const body = init.body ? JSON.parse(init.body) : null;
+			calls.push({ path, method: init.method, body });
+			if (path === '/api/embed/v1/journeys/journey_1') {
+				return init.method === 'GET' ? response({ ok: true, journey: { ...summary, policies: 2 } }) : response({ token: TOKEN, ...run(contact) }, 201);
+			}
+			if (body?.action === 'contact') {
+				if (body.values.company) return response({ ok: false, error: 'bad_contact', fields: { company: 'Not allowed.' } }, 400);
+				given = body.values;
+				return response(run(intake));
+			}
+			if (body?.action === 'validate') return response({ ok: true, valid: Boolean(body.responses.full_name), status: 'READY', definitions: policy.policy.schema.definitions, issues: [] });
+			if (body?.action === 'complete' && body.nodeId === 'intake') {
+				const items = [{ nodeId: 'intake', recordId: 'rec_intake_1', title: 'Client intake' }];
+				return response({ ok: true, recordId: 'rec_intake_1', result: risk, because: { label: 'Risk level', value: 'High' }, state: run(kyc, { items }) });
+			}
+			if (body?.action === 'complete' && body.nodeId === 'kyc') {
+				const items = [{ nodeId: 'intake', recordId: 'rec_intake_1', title: 'Client intake' }, { nodeId: 'kyc', recordId: 'rec_kyc_1', title: 'Identity check', result: verified }];
+				return response({ ok: true, recordId: 'rec_kyc_1', result: verified, because: null, state: run(finish, { status: 'completed', items }) });
+			}
+			if (body?.action === 'email') return email?.(body) ?? response({ ok: true, sent: 2 });
+			return response({ ok: false, error: 'bad_request' }, 400);
+		});
+		return { fetch, calls };
+	}
+
+	const type = (input, value) => {
+		input.value = value;
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+	};
+	const contactInput = (key) => root().querySelector(`.journey-contact input[name="${key}"]`);
+	const submitContact = () => root().querySelector('.journey-contact').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+	async function completePolicy(name) {
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('input[name="full_name"]')).toBeTruthy());
+		type(stepRoot().querySelector('input[name="full_name"]'), name);
+		await vi.waitFor(() => expect(stepRoot().querySelector('button[type="submit"]').disabled).toBe(false));
+		stepRoot().querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+	}
+
+	it('asks for contact details with labels, browser hints and plain messages', async () => {
+		const { fetch, calls } = multiServer();
+		await mount({ fetch, autoStart: true, resume: false }).ready;
+		await vi.waitFor(() => expect(root().querySelector('.journey-contact')).not.toBeNull());
+		expect(root().querySelector('h1').textContent).toBe('Your details');
+		expect(root().textContent).toContain('So we know who to send copies to.');
+		expect([...root().querySelectorAll('.journey-contact label')].map((l) => l.firstChild.textContent)).toEqual(['Name', 'Email', 'Phone', 'Company']);
+		expect([...root().querySelectorAll('.journey-contact input')].map((i) => [i.type, i.autocomplete])).toEqual([['text', 'name'], ['email', 'email'], ['tel', 'tel'], ['text', 'organization']]);
+		expect(root().querySelectorAll('.journey-contact .required')).toHaveLength(2);
+		expect(contactInput('name').getAttribute('aria-required')).toBe('true');
+		expect(contactInput('phone').required).toBe(false);
+
+		// Missing and malformed details are named before anything is sent.
+		submitContact();
+		expect(root().querySelector('.journey-contact').textContent).toContain('Name is required.');
+		expect(root().querySelector('.journey-contact').textContent).toContain('Email is required.');
+		expect(contactInput('name').getAttribute('aria-invalid')).toBe('true');
+		expect(root().activeElement ?? document.activeElement).toBeTruthy();
+		type(contactInput('name'), 'Ada Lovelace');
+		type(contactInput('email'), 'ada@');
+		type(contactInput('phone'), '12');
+		submitContact();
+		expect(root().textContent).toContain('Enter a valid email address.');
+		expect(root().textContent).toContain('Enter a valid phone number.');
+		expect(contactInput('name').value).toBe('Ada Lovelace');
+		expect(calls.some((c) => c.body?.action === 'contact')).toBe(false);
+
+		// A detail the server refuses (bad_contact) is marked in the respondent's language.
+		type(contactInput('email'), 'ada@example.com');
+		type(contactInput('phone'), '');
+		type(contactInput('company'), 'Analytical Engines');
+		submitContact();
+		await vi.waitFor(() => expect(contactInput('company').getAttribute('aria-invalid')).toBe('true'));
+		expect(root().textContent).toContain('Please check this value.');
+		type(contactInput('company'), '');
+		submitContact();
+		await vi.waitFor(() => expect(stepRoot()).toBeTruthy());
+		const sent = calls.filter((c) => c.body?.action === 'contact').at(-1).body;
+		expect(sent).toEqual({ token: TOKEN, action: 'contact', nodeId: 'who', values: { name: 'Ada Lovelace', email: 'ada@example.com' } });
+	});
+
+	it('reads as one submission: saved between Policies, then every Record and one email at the end', async () => {
+		const onEmail = vi.fn();
+		const { fetch, calls } = multiServer();
+		await mount({ fetch, autoStart: true, resume: false, onEmail }).ready;
+		await vi.waitFor(() => expect(root().querySelector('.journey-contact')).not.toBeNull());
+		type(contactInput('name'), 'Ada Lovelace');
+		type(contactInput('email'), 'ada@example.com');
+		submitContact();
+
+		// The first Policy leads on: its button says Continue, and it ends on the short saved screen.
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('button[type="submit"]')?.textContent).toBe('Continue'));
+		expect(root().querySelector('.journey-progress-email')).toBeNull();
+		await completePolicy('Ada Lovelace');
+		await vi.waitFor(() => expect(stepRoot().querySelector('.handoff-view')).not.toBeNull());
+		const saved = stepRoot().querySelector('.handoff-view');
+		expect(saved.querySelector('h2').textContent).toBe('Saved');
+		expect(saved.textContent).toContain('Record rec_intake_1');
+		expect(saved.querySelector('.recorded-outcome').textContent).toContain('High');
+		expect(saved.querySelector('.handoff-next h3').textContent).toBe('Next: Identity check');
+		expect(saved.querySelector('.handoff-because').textContent).toBe('Because Risk level is High');
+		expect(stepRoot().querySelector('.receipt-form')).toBeNull();
+		expect(stepRoot().textContent).not.toContain('Submission complete');
+		// With a Record made, the journey offers the email of what is done so far.
+		expect(root().querySelector('.journey-progress-toggle').textContent).toBe('Email me what I’ve done so far');
+
+		saved.querySelector('.handoff-continue').click();
+		await vi.waitFor(() => expect(stepRoot()?.querySelector('h1')?.textContent).toBe('Identity check'));
+		expect(stepRoot().querySelector('button[type="submit"]').textContent).toBe('Submit');
+
+		// The last Policy finishes the run: straight to the finish screen.
+		await completePolicy('Ada Lovelace');
+		await vi.waitFor(() => expect(root().querySelector('h1')?.textContent).toBe('All set'));
+		const records = [...root().querySelectorAll('.journey-record')];
+		expect(records.map((r) => r.querySelector('strong').textContent)).toEqual(['Client intake', 'Identity check']);
+		expect(records[0].textContent).toContain('Record rec_intake_1');
+		// The server sent no result for the first item; the one this browser saw fills in.
+		expect(records[0].querySelector('.journey-record-outcomes').textContent).toBe('Risk levelHigh');
+		expect(records[1].querySelector('.journey-record-outcomes').textContent).toBe('Identity verifiedYes');
+
+		const panel = root().querySelector('.journey-email-finish');
+		expect(panel.querySelector('h2').textContent).toBe('Email me a copy');
+		expect(panel.textContent).toContain('One email with all 2 Records attached as PDFs.');
+		expect(panel.querySelector('input').value).toBe('ada@example.com');
+		expect(panel.querySelector('input').autocomplete).toBe('email');
+		panel.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(panel.querySelector('.receipt-status').textContent).toBe('A copy is on its way to ada@example.com.'));
+		expect(calls.find((c) => c.body?.action === 'email').body).toEqual({ token: TOKEN, action: 'email', email: 'ada@example.com', language: 'en' });
+		expect(onEmail).toHaveBeenCalledWith({ email: 'ada@example.com', sent: 2, finished: true });
+	});
+
+	it('offers the email only where the journey allows it', async () => {
+		const { fetch } = multiServer({ respondentEmail: { finish: false, progress: false } });
+		await mount({ fetch, autoStart: true, resume: false }).ready;
+		await vi.waitFor(() => expect(root().querySelector('.journey-contact')).not.toBeNull());
+		type(contactInput('name'), 'Ada');
+		type(contactInput('email'), 'ada@example.com');
+		submitContact();
+		await completePolicy('Ada');
+		await vi.waitFor(() => expect(stepRoot().querySelector('.handoff-view')).not.toBeNull());
+		expect(root().querySelector('.journey-progress-email')).toBeNull();
+		stepRoot().querySelector('.handoff-continue').click();
+		await completePolicy('Ada');
+		await vi.waitFor(() => expect(root().querySelector('h1')?.textContent).toBe('All set'));
+		expect(root().querySelector('.journey-email')).toBeNull();
+	});
+
+	it('emails what is done so far from a step before the finish, and says when there is nothing yet', async () => {
+		localStorage.setItem('proseid:journey:journey_1', JSON.stringify({ runId: RUN, token: TOKEN }));
+		let reply = () => response({ ok: false, error: 'nothing_to_send' }, 409);
+		const { fetch, calls } = server({
+			read: () => response({ ...state(question, { items: [{ nodeId: 'intake', recordId: 'rec_intake_1', title: 'Client intake' }] }), contact: { email: 'ada@example.com' }, respondentEmail: { finish: true, progress: true } }),
+			email: () => reply()
+		});
+		await mount({ fetch, autoStart: true }).ready;
+		await vi.waitFor(() => expect(root().querySelector('.journey-progress-toggle')).not.toBeNull());
+		const toggle = root().querySelector('.journey-progress-toggle');
+		const panel = root().querySelector('.journey-email-progress');
+		expect(panel.hidden).toBe(true);
+		expect(toggle.getAttribute('aria-expanded')).toBe('false');
+		toggle.click();
+		expect(panel.hidden).toBe(false);
+		expect(toggle.getAttribute('aria-expanded')).toBe('true');
+		expect(panel.textContent).toContain('One email with the Record you have so far, attached as a PDF.');
+		expect(panel.querySelector('input').value).toBe('ada@example.com');
+		panel.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(panel.querySelector('.receipt-status').textContent).toBe('There’s nothing to send yet. Finish a Policy first.'));
+		reply = () => response({ ok: false, error: 'rate_limited' }, 429);
+		panel.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(panel.querySelector('.receipt-status').textContent).toBe('Too many email attempts. Wait a few minutes and try again.'));
+		reply = () => response({ ok: true, sent: 1 });
+		panel.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(panel.querySelector('.receipt-status').dataset.state).toBe('sent'));
+		expect(calls.filter((c) => c.body?.action === 'email')).toHaveLength(3);
+		// The routing question still works with the offer open.
+		expect(root().querySelectorAll('.journey-choice')).toHaveLength(2);
+	});
+
+	it('asks for contact details in Swedish', async () => {
+		const { fetch } = multiServer();
+		await mount({ fetch, autoStart: true, resume: false, locale: 'sv' }).ready;
+		await vi.waitFor(() => expect(root().querySelector('.journey-contact')).not.toBeNull());
+		expect(root().querySelector('h1').textContent).toBe('Dina uppgifter');
+		expect([...root().querySelectorAll('.journey-contact label')].map((l) => l.firstChild.textContent)).toEqual(['Namn', 'E-post', 'Telefon', 'Företag']);
+		expect(root().querySelector('.journey-contact button[type="submit"]').textContent).toBe('Fortsätt');
+		submitContact();
+		expect(root().textContent).toContain('Namn är obligatoriskt.');
 	});
 });
