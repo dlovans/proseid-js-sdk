@@ -28,4 +28,4 @@ await Promise.all([
 	cp('src/index.d.ts', 'dist/index.d.ts')
 ]);
 
-console.log('Built the direct ESM and browser Flow renderers.');
+console.log('Built the ESM and browser journey renderers.');

@@ -9,167 +9,37 @@ var ProseIDError = class extends Error {
   }
 };
 var messages = {
-  publishable_key_required: "This Flow is missing its ProseID publishable key.",
-  invalid_publishable_key: "This Flow is using an invalid or revoked ProseID key.",
-  flow_not_allowed: "This Flow is not available for this ProseID key.",
-  embed_origin_not_allowed: "This website is not allowed to use this Flow.",
-  flow_not_found: "This Flow is no longer available.",
-  flow_unpublished: "This Flow is no longer available.",
-  flow_changed: "The applicable rules changed while this Flow was open. Reload the page before continuing.",
-  flow_type_not_supported: "This Flow experience is not supported by the installed JavaScript SDK version.",
-  insufficient_balance: "This Flow is temporarily unavailable. Contact its publisher.",
+  publishable_key_required: "This journey is missing its ProseID publishable key.",
+  invalid_publishable_key: "This journey is using an invalid or revoked ProseID key.",
+  secret_key_not_allowed: "Use a publishable ProseID key in the browser, never a secret key.",
+  journey_not_allowed: "This journey is not available for this ProseID key.",
+  embed_origin_not_allowed: "This website is not allowed to show this journey.",
+  invalid_journey: "A valid journey ID is required.",
+  journey_not_found: "This journey is no longer available.",
+  journey_unavailable: "A step in this journey is not available right now.",
+  journey_paused: "This journey is paused.",
+  check_limit_reached: "This journey is not taking answers right now.",
+  run_not_found: "This journey could not be continued. Start again.",
+  run_expired: "This journey has expired. Start again.",
+  step_changed: "This step changed while it was open. Reload before continuing.",
+  experience_not_supported: "This step needs a newer version of the ProseID JavaScript SDK.",
+  plan_required: "This journey is temporarily unavailable. Nothing was saved.",
   rate_limited: "Too many requests. Wait a moment and try again.",
   validation_failed: "Check the highlighted fields and try again.",
-  signature_required: "A signature is required before this Flow can be completed.",
+  signature_required: "A signature is required before this step can be completed.",
   invalid_signature: "The signature details are incomplete or invalid.",
   invalid_email: "Enter a valid email address.",
-  receipt_not_available: "This completed record is not available for email delivery.",
+  receipt_not_available: "This completed Record is not available for email delivery.",
   email_not_configured: "Email delivery is temporarily unavailable.",
   send_failed: "The copy could not be sent. Try again.",
-  signing_not_available: "Signing is not available in this embedded Flow yet.",
-  service_unavailable: "Validation is temporarily unavailable. Try again shortly."
+  signing_not_available: "This signature method is not available here.",
+  encryption_unavailable: "Secure storage is unavailable. Nothing was saved. Try again shortly.",
+  proof_unavailable: "The proof service is unavailable. Nothing was saved. Try again shortly.",
+  service_unavailable: "ProseID is temporarily unavailable. Try again shortly."
 };
 function errorMessage(code, fallback = "") {
   return messages[code] || fallback || "The request could not be completed.";
 }
-
-// src/version.js
-var VERSION = "0.12.0";
-
-// src/presentation.js
-var ATTRIBUTION_MODES = /* @__PURE__ */ new Set(["full", "compact", "hidden"]);
-var SHAPES = /* @__PURE__ */ new Set(["soft", "capsule", "rigid"]);
-var FIELD_STYLES = /* @__PURE__ */ new Set(["outlined", "underline"]);
-var SHELL_STYLES = /* @__PURE__ */ new Set(["card", "flat"]);
-var DENSITIES = /* @__PURE__ */ new Set(["comfortable", "compact"]);
-var PRESETS = {
-  soft: { shape: "soft", fields: "outlined", shell: "card", density: "comfortable" },
-  capsule: { shape: "capsule", fields: "outlined", shell: "card", density: "comfortable" },
-  rigid: { shape: "rigid", fields: "outlined", shell: "card", density: "comfortable" },
-  underline: { shape: "rigid", fields: "underline", shell: "flat", density: "comfortable" }
-};
-function normalizeAttribution(value) {
-  return ATTRIBUTION_MODES.has(value) ? value : "full";
-}
-function normalizeAppearance(value = "soft") {
-  if (typeof value === "string") return { ...PRESETS[value] || PRESETS.soft };
-  const base = { ...PRESETS[value?.preset] || PRESETS.soft };
-  return {
-    shape: SHAPES.has(value?.shape) ? value.shape : base.shape,
-    fields: FIELD_STYLES.has(value?.fields) ? value.fields : base.fields,
-    shell: SHELL_STYLES.has(value?.shell) ? value.shell : base.shell,
-    density: DENSITIES.has(value?.density) ? value.density : base.density
-  };
-}
-function safeLogoUrl(value) {
-  if (!value) return null;
-  try {
-    const url = new URL(String(value), globalThis.location?.href || "https://proseid.com");
-    if (url.protocol === "https:") return url.href;
-    if (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return url.href;
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-// src/api.js
-function parseFlowReference(value) {
-  const reference = String(value ?? "").trim();
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(reference)) {
-    throw new ProseIDError("invalid_flow", "A valid Flow ID is required.");
-  }
-  return reference;
-}
-function normalizedApiBase(value) {
-  try {
-    const url = new URL(value || "https://proseid.com");
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.protocol !== "https:" && !(local && url.protocol === "http:") || url.username || url.password) {
-      throw new Error("unsafe");
-    }
-    return url.origin;
-  } catch {
-    throw new ProseIDError("invalid_api_base", "Use a valid HTTPS ProseID address.");
-  }
-}
-var EmbedApi = class {
-  constructor({ apiBase = "https://proseid.com", apiKey, flow, testMode = false, attribution = "full", parentOrigin = "", fetchImpl = globalThis.fetch }) {
-    if (typeof fetchImpl !== "function") throw new ProseIDError("fetch_unavailable", "This browser cannot load the Flow.");
-    if (!/^proseid_pk_[a-f0-9]{32,64}$/.test(String(apiKey || ""))) {
-      throw new ProseIDError("invalid_api_key", "A ProseID publishable key is required.");
-    }
-    this.fetch = fetchImpl.bind(globalThis);
-    this.apiKey = apiKey;
-    this.attribution = normalizeAttribution(attribution);
-    this.parentOrigin = parentOrigin;
-    const base = normalizedApiBase(apiBase);
-    if (testMode) {
-      this.endpoint = `${base}/api/embed/v1/test`;
-    } else {
-      const flowId = parseFlowReference(flow);
-      this.endpoint = `${base}/api/embed/v1/flow-ids/${encodeURIComponent(flowId)}`;
-    }
-  }
-  setAttribution(value) {
-    this.attribution = normalizeAttribution(value);
-  }
-  async request(body, signal, extraHeaders = {}) {
-    const response = await this.fetch(this.endpoint, {
-      method: body ? "POST" : "GET",
-      mode: "cors",
-      credentials: "omit",
-      headers: {
-        accept: "application/json",
-        "x-proseid-key": this.apiKey,
-        "x-proseid-sdk-version": VERSION,
-        "x-proseid-attribution": this.attribution,
-        ...this.parentOrigin ? { "x-proseid-embed-origin": this.parentOrigin } : {},
-        ...body ? { "content-type": "application/json" } : {},
-        ...extraHeaders
-      },
-      ...body ? { body: JSON.stringify(body) } : {},
-      ...signal ? { signal } : {}
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || payload?.ok === false) {
-      const code = payload?.error || `http_${response.status}`;
-      throw new ProseIDError(code, errorMessage(code), response.status, payload);
-    }
-    return payload;
-  }
-  manifest(attemptId, signal) {
-    return this.request(null, signal, {
-      ...attemptId ? { "x-proseid-attempt-id": attemptId } : {}
-    });
-  }
-  validate(flowRef, responses, effectiveAt, language, signal) {
-    return this.request({ action: "validate", flowRef, responses, effectiveAt, language }, signal);
-  }
-  prepareSigning(flowRef, recordId, responses, effectiveAt, signal) {
-    return this.request({ action: "prepare_signing", flowRef, recordId, responses, effectiveAt }, signal);
-  }
-  complete(flowRef, recordId, responses, effectiveAt, signature = null, language = "en", signal) {
-    return this.request({ action: "complete", flowRef, recordId, responses, effectiveAt, signature, language }, signal);
-  }
-  emailReceipt(flowRef, recordId, email, signal) {
-    return this.request({ action: "email_receipt", flowRef, recordId, email }, signal);
-  }
-};
-
-// src/signing.js
-var SigningCoordinator = class {
-  constructor(adapter = null) {
-    this.adapter = adapter;
-  }
-  async handle(nextAction, context) {
-    if (!nextAction) return null;
-    if (nextAction.type !== "sign" || typeof this.adapter?.sign !== "function") {
-      throw new ProseIDError("signing_adapter_required", "This form requires a signing method that is not available here.");
-    }
-    return this.adapter.sign(nextAction, context);
-  }
-};
 
 // src/i18n/en.js
 var en = {
@@ -178,7 +48,7 @@ var en = {
   swedish: "Swedish",
   verifiedBy: "Verified by",
   select: "Select\u2026",
-  schemaDetails: "Schema details",
+  schemaDetails: "Policy details",
   jurisdictions: "Applies in",
   legalReferences: "Legal references",
   legalReference: "Legal reference",
@@ -197,11 +67,11 @@ var en = {
   openAnswerNavigator: "Open answer status",
   closeAnswerNavigator: "Close answer status",
   requiredLabel: "Required",
-  idle: "Enter your details to check this Flow",
+  idle: "Enter your answers to check them",
   checking: "Checking your answers\u2026",
   ready: "Ready to complete",
   incomplete: "Complete the required fields",
-  checkFailed: "Could not check this Flow. Try again.",
+  checkFailed: "Could not check your answers. Try again.",
   creating: "Creating the verified record\u2026",
   submit: "Submit",
   submitting: "Submitting",
@@ -235,7 +105,7 @@ var en = {
   signAndSubmit: "Sign & submit",
   cancel: "Cancel",
   awaitingSignature: "Waiting for your signature\u2026",
-  formUnavailable: "Flow unavailable",
+  formUnavailable: "Not available right now",
   guidedProgress: (current, total) => `Question ${current} of ${total}`,
   guidedPath: "Decision path",
   guidedCurrent: "Current question",
@@ -289,9 +159,9 @@ var en = {
   checklistContextHelp: "These details travel with the completed record.",
   checklistControls: "Required review",
   checklistControlsLabel: "Controls",
-  checklistControlsHelp: "Each item stays tied to this exact schema release.",
+  checklistControlsHelp: "Each item stays tied to this exact Policy release.",
   checklistRecordedOutcome: "Recorded outcome",
-  checklistConclusion: "What the schema concludes",
+  checklistConclusion: "What the Policy concludes",
   checklistChoose: "Choose Yes or No before completing the checklist.",
   yes: "Yes",
   no: "No",
@@ -310,7 +180,38 @@ var en = {
   validValue: "Please enter a valid value.",
   tooShort: "This is too short.",
   tooLong: "This is too long.",
-  checkValue: "Please check this value."
+  checkValue: "Please check this value.",
+  // Journey screens (mountJourney). Keep in step with the app's respondent pack (journey.*).
+  journeyLoading: "Loading\u2026",
+  journeyKind: "Journey",
+  journeyStart: "Start",
+  journeyResume: "Continue where you left off",
+  journeyStartOver: "Start again",
+  journeyPolicies: (count) => count === 1 ? "1 assessment" : `${count} assessments at most`,
+  journeyRouting: "A few questions first point you to the right ones",
+  journeyCarry: "You won\u2019t be asked the same thing twice",
+  journeyStep: (count) => `Step ${count}`,
+  journeyCompletedCount: (count) => `${count} completed`,
+  journeyDoneTitle: "You\u2019re done",
+  journeyDoneBody: "Thank you. Everything is recorded.",
+  journeyRecords: "Your completed assessments",
+  journeyNotFoundTitle: "Journey not found",
+  journeyNotFoundBody: "The journey may have been taken down.",
+  journeyPausedTitle: "This journey is paused",
+  journeyPausedBody: "No one can start it right now. Try again later.",
+  journeyLimitTitle: "Not taking answers right now",
+  journeyLimitBody: "Its publisher has reached this month\u2019s limit. Try again later or contact the publisher.",
+  journeyExpiredTitle: "This journey has expired",
+  journeyExpiredBody: "It was started too long ago. Start again to continue.",
+  journeyMovedTitle: "This journey moved on",
+  journeyMovedBody: "It was continued in another window. Reload to pick up where it is now.",
+  journeyReload: "Reload",
+  journeyUnavailableTitle: "Not available right now",
+  journeyUnavailableBody: "We couldn\u2019t load this journey. Check your connection and try again.",
+  journeyTryAgain: "Try again",
+  journeySaving: "Saving\u2026",
+  journeyErrorBody: "That didn\u2019t go through. Check your connection and try again.",
+  journeyRateLimited: "Too many tries from this network. Wait a minute and try again."
 };
 
 // src/i18n/sv.js
@@ -320,7 +221,7 @@ var sv = {
   swedish: "Svenska",
   verifiedBy: "Verifierat av",
   select: "V\xE4lj\u2026",
-  schemaDetails: "Schemadetaljer",
+  schemaDetails: "Policydetaljer",
   jurisdictions: "G\xE4ller i",
   legalReferences: "R\xE4ttsliga h\xE4nvisningar",
   legalReference: "R\xE4ttslig h\xE4nvisning",
@@ -339,11 +240,11 @@ var sv = {
   openAnswerNavigator: "\xD6ppna svarsstatus",
   closeAnswerNavigator: "St\xE4ng svarsstatus",
   requiredLabel: "Obligatoriskt",
-  idle: "Fyll i uppgifterna f\xF6r att kontrollera fl\xF6det",
+  idle: "Fyll i dina svar f\xF6r att kontrollera dem",
   checking: "Kontrollerar dina svar\u2026",
   ready: "Redo att skicka",
   incomplete: "Fyll i de obligatoriska f\xE4lten",
-  checkFailed: "Fl\xF6det kunde inte kontrolleras. F\xF6rs\xF6k igen.",
+  checkFailed: "Svaren kunde inte kontrolleras. F\xF6rs\xF6k igen.",
   creating: "Skapar den verifierade posten\u2026",
   submit: "Skicka",
   submitting: "Skickar",
@@ -377,7 +278,7 @@ var sv = {
   signAndSubmit: "Signera och skicka",
   cancel: "Avbryt",
   awaitingSignature: "V\xE4ntar p\xE5 din signatur\u2026",
-  formUnavailable: "Fl\xF6det \xE4r inte tillg\xE4ngligt",
+  formUnavailable: "Inte tillg\xE4nglig just nu",
   guidedProgress: (current, total) => `Fr\xE5ga ${current} av ${total}`,
   guidedPath: "Beslutsv\xE4g",
   guidedCurrent: "Aktuell fr\xE5ga",
@@ -431,9 +332,9 @@ var sv = {
   checklistContextHelp: "Uppgifterna f\xF6ljer med den slutf\xF6rda registreringen.",
   checklistControls: "Obligatorisk granskning",
   checklistControlsLabel: "Kontroller",
-  checklistControlsHelp: "Varje punkt f\xF6rblir kopplad till exakt den h\xE4r schemaversionen.",
+  checklistControlsHelp: "Varje punkt f\xF6rblir kopplad till exakt den h\xE4r versionen av policyn.",
   checklistRecordedOutcome: "Registrerat resultat",
-  checklistConclusion: "Schemats slutsats",
+  checklistConclusion: "Policyns slutsats",
   checklistChoose: "V\xE4lj Ja eller Nej innan checklistan slutf\xF6rs.",
   yes: "Ja",
   no: "Nej",
@@ -452,7 +353,38 @@ var sv = {
   validValue: "Ange ett giltigt v\xE4rde.",
   tooShort: "V\xE4rdet \xE4r f\xF6r kort.",
   tooLong: "V\xE4rdet \xE4r f\xF6r l\xE5ngt.",
-  checkValue: "Kontrollera v\xE4rdet."
+  checkValue: "Kontrollera v\xE4rdet.",
+  // Resans skärmar (mountJourney). Håll i takt med appens svarspaket (journey.*).
+  journeyLoading: "Laddar\u2026",
+  journeyKind: "Resa",
+  journeyStart: "B\xF6rja",
+  journeyResume: "Forts\xE4tt d\xE4r du slutade",
+  journeyStartOver: "B\xF6rja om",
+  journeyPolicies: (count) => count === 1 ? "1 bed\xF6mning" : `H\xF6gst ${count} bed\xF6mningar`,
+  journeyRouting: "N\xE5gra fr\xE5gor f\xF6rst visar dig r\xE4tt bed\xF6mningar",
+  journeyCarry: "Du f\xE5r inte samma fr\xE5ga tv\xE5 g\xE5nger",
+  journeyStep: (count) => `Steg ${count}`,
+  journeyCompletedCount: (count) => `${count} klara`,
+  journeyDoneTitle: "Du \xE4r klar",
+  journeyDoneBody: "Tack. Allt \xE4r registrerat.",
+  journeyRecords: "Dina slutf\xF6rda bed\xF6mningar",
+  journeyNotFoundTitle: "Resan hittades inte",
+  journeyNotFoundBody: "Resan kan ha tagits bort.",
+  journeyPausedTitle: "Resan \xE4r pausad",
+  journeyPausedBody: "Ingen kan b\xF6rja den just nu. F\xF6rs\xF6k igen senare.",
+  journeyLimitTitle: "Tar inte emot svar just nu",
+  journeyLimitBody: "Utgivaren har n\xE5tt m\xE5nadens gr\xE4ns. F\xF6rs\xF6k igen senare eller kontakta utgivaren.",
+  journeyExpiredTitle: "Resan har g\xE5tt ut",
+  journeyExpiredBody: "Den p\xE5b\xF6rjades f\xF6r l\xE4nge sedan. B\xF6rja om f\xF6r att forts\xE4tta.",
+  journeyMovedTitle: "Resan har g\xE5tt vidare",
+  journeyMovedBody: "Den fortsattes i ett annat f\xF6nster. Ladda om f\xF6r att se var den \xE4r nu.",
+  journeyReload: "Ladda om",
+  journeyUnavailableTitle: "Inte tillg\xE4nglig just nu",
+  journeyUnavailableBody: "Vi kunde inte ladda resan. Kontrollera anslutningen och f\xF6rs\xF6k igen.",
+  journeyTryAgain: "F\xF6rs\xF6k igen",
+  journeySaving: "Sparar\u2026",
+  journeyErrorBody: "Det gick inte igenom. Kontrollera anslutningen och f\xF6rs\xF6k igen.",
+  journeyRateLimited: "F\xF6r m\xE5nga f\xF6rs\xF6k fr\xE5n det h\xE4r n\xE4tverket. V\xE4nta en minut och f\xF6rs\xF6k igen."
 };
 
 // src/i18n.js
@@ -462,9 +394,46 @@ function messagesFor(locale = "en", overrides = {}) {
   return { ...dictionaries[language] ?? dictionaries.en, ...overrides };
 }
 
+// src/presentation.js
+var ATTRIBUTION_MODES = /* @__PURE__ */ new Set(["full", "compact", "hidden"]);
+var SHAPES = /* @__PURE__ */ new Set(["soft", "capsule", "rigid"]);
+var FIELD_STYLES = /* @__PURE__ */ new Set(["outlined", "underline"]);
+var SHELL_STYLES = /* @__PURE__ */ new Set(["card", "flat"]);
+var DENSITIES = /* @__PURE__ */ new Set(["comfortable", "compact"]);
+var PRESETS = {
+  soft: { shape: "soft", fields: "outlined", shell: "card", density: "comfortable" },
+  capsule: { shape: "capsule", fields: "outlined", shell: "card", density: "comfortable" },
+  rigid: { shape: "rigid", fields: "outlined", shell: "card", density: "comfortable" },
+  underline: { shape: "rigid", fields: "underline", shell: "flat", density: "comfortable" }
+};
+function normalizeAttribution(value) {
+  return ATTRIBUTION_MODES.has(value) ? value : "full";
+}
+function normalizeAppearance(value = "soft") {
+  if (typeof value === "string") return { ...PRESETS[value] || PRESETS.soft };
+  const base = { ...PRESETS[value?.preset] || PRESETS.soft };
+  return {
+    shape: SHAPES.has(value?.shape) ? value.shape : base.shape,
+    fields: FIELD_STYLES.has(value?.fields) ? value.fields : base.fields,
+    shell: SHELL_STYLES.has(value?.shell) ? value.shell : base.shell,
+    density: DENSITIES.has(value?.density) ? value.density : base.density
+  };
+}
+function safeLogoUrl(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(String(value), globalThis.location?.href || "https://proseid.com");
+    if (url.protocol === "https:") return url.href;
+    if (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return url.href;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // src/form/lifecycle/preferences.js
 var LANGUAGES = /* @__PURE__ */ new Set(["en", "sv"]);
-var LANGUAGE_STORAGE_KEY = "proseid_flow_language";
+var LANGUAGE_STORAGE_KEY = "proseid_language";
 var normalizeLocale = (value) => {
   const language = String(value || "").trim().toLowerCase().split("-")[0];
   return LANGUAGES.has(language) ? language : "en";
@@ -487,17 +456,17 @@ var saveLocalePreference = (value) => {
 // src/form/lifecycle/load.js
 async function load() {
   try {
-    this.manifest = await this.api.manifest(this.recordId);
+    this.manifest = await this.api.manifest();
     if (this.destroyed) return this;
-    this.flowType = this.manifest.flow?.flowType || "form";
-    if (!FLOW_TYPES.has(this.flowType)) {
+    this.experience = this.manifest.step?.experience || "form";
+    if (!EXPERIENCES.has(this.experience)) {
       throw new ProseIDError(
-        "flow_type_not_supported",
-        `This version of the JavaScript SDK cannot render the \u201C${this.flowType}\u201D Flow experience.`
+        "experience_not_supported",
+        `This version of the JavaScript SDK cannot show the \u201C${this.experience}\u201D experience.`
       );
     }
     this.attribution = normalizeAttribution(this.manifest.presentation?.attribution ?? this.attribution);
-    this.locale = this.explicitLocale || readLocalePreference() || normalizeLocale(this.manifest.flow?.language);
+    this.locale = this.explicitLocale || readLocalePreference() || normalizeLocale(this.manifest.step?.language);
     this.copy = messagesFor(this.locale, this.options.messages);
     this.api.setAttribution?.(this.attribution);
     this.applyTheme(
@@ -506,7 +475,7 @@ async function load() {
     );
     this.applyAppearance(this.options.appearance ?? this.manifest.presentation?.appearance);
     if (this.manifest.capabilities?.signing?.requested && !this.manifest.capabilities.signing.available) {
-      throw new ProseIDError("signing_not_available", "Signing is not available in this embedded Flow yet.");
+      throw new ProseIDError("signing_not_available", "This signature method is not available here.");
     }
     this.seedValues();
     this.renderForm();
@@ -532,7 +501,7 @@ function seedValues() {
     this.values[name] = value;
   }
 }
-var FLOW_TYPES = /* @__PURE__ */ new Set(["form", "guided_assessment", "determination", "checklist"]);
+var EXPERIENCES = /* @__PURE__ */ new Set(["form", "guided_assessment", "determination", "checklist"]);
 
 // src/form/dom.js
 var text = (tag, className, value = "") => {
@@ -546,7 +515,7 @@ var text = (tag, className, value = "") => {
 function setLocale(locale) {
   const next = normalizeLocale(locale);
   if (next === this.locale) return;
-  const restoreGuidedReview = this.flowType === "guided_assessment" && this.guidedPhase === "review";
+  const restoreGuidedReview = this.experience === "guided_assessment" && this.guidedPhase === "review";
   this.locale = next;
   this.copy = messagesFor(next, this.options.messages);
   saveLocalePreference(next);
@@ -1304,7 +1273,7 @@ function renderForm() {
   this.shadow.replaceChildren();
   this.installStyles();
   const shell = text("section", "shell");
-  shell.setAttribute("aria-label", this.manifest.flow.title);
+  shell.setAttribute("aria-label", this.manifest.step.title);
   const head = text("header", "head");
   const brands = text("div", "brands");
   brands.append(this.brand(this.manifest.publisher));
@@ -1313,8 +1282,8 @@ function renderForm() {
   const proseidBrand2 = this.proseidBrand();
   if (proseidBrand2) respondentTools.append(proseidBrand2);
   brands.append(respondentTools);
-  head.append(brands, text("h1", "", this.manifest.flow.title));
-  if (this.manifest.flow.description) head.append(text("p", "description", this.manifest.flow.description));
+  head.append(brands, text("h1", "", this.manifest.step.title));
+  if (this.manifest.step.description) head.append(text("p", "description", this.manifest.step.description));
   const schemaDetails = this.renderSchemaDetails();
   if (schemaDetails) head.append(schemaDetails);
   this.statusNode = text("div", "status");
@@ -1336,9 +1305,9 @@ function renderForm() {
   this.submitButton.type = "submit";
   this.submitButton.disabled = true;
   this.validationNavigator = this.renderValidationNavigator();
-  if (this.flowType === "guided_assessment") this.formNode.append(this.renderGuided());
-  else if (this.flowType === "determination") this.formNode.append(this.renderDetermination());
-  else if (this.flowType === "checklist") this.formNode.append(this.renderChecklist());
+  if (this.experience === "guided_assessment") this.formNode.append(this.renderGuided());
+  else if (this.experience === "determination") this.formNode.append(this.renderDetermination());
+  else if (this.experience === "checklist") this.formNode.append(this.renderChecklist());
   else this.formNode.append(this.fieldList, this.renderActions({ standardForm: true }));
   body.append(this.formError, this.formNode);
   this.progressNode = this.renderLedger();
@@ -1422,19 +1391,19 @@ function renderSchemaDetails() {
   const description = String(metadata.description || "").trim();
   const jurisdictions = Array.isArray(metadata.jurisdictions) ? metadata.jurisdictions.filter(Boolean) : [];
   const references = Array.isArray(metadata.legal_references) ? metadata.legal_references.filter(Boolean) : [];
-  const temporal = this.manifest.flow?.temporalContext;
+  const temporal = this.manifest.step?.temporalContext;
   if (!title && !description && jurisdictions.length === 0 && references.length === 0 && !temporal?.logic_version) return null;
   const details = text("details", "schema-details");
   details.append(text("summary", "", this.copy.schemaDetails));
   const content = text("div", "schema-details-content");
-  if (title && title !== this.manifest.flow.title) content.append(text("strong", "schema-title", title));
-  if (description && description !== this.manifest.flow.description) {
+  if (title && title !== this.manifest.step.title) content.append(text("strong", "schema-title", title));
+  if (description && description !== this.manifest.step.description) {
     content.append(text("p", "schema-summary", description));
   }
   if (temporal?.logic_version) {
     const period = text("div", "temporal-context");
     period.append(
-      text("span", "", this.copy.appliesOn(this.manifest.flow.effectiveAt)),
+      text("span", "", this.copy.appliesOn(this.manifest.step.effectiveAt)),
       text("span", "", this.copy.interpretation(temporal.logic_version))
     );
     content.append(period);
@@ -1489,9 +1458,9 @@ var jurisdictionName = (value, locale = "en") => {
 
 // src/form/rendering/actions.js
 function defaultSubmitLabel() {
-  if (this.flowType === "guided_assessment") return this.copy.completeAssessment;
-  if (this.flowType === "determination") return this.copy.confirmDetermination;
-  if (this.flowType === "checklist") return this.copy.completeChecklist;
+  if (this.experience === "guided_assessment") return this.copy.completeAssessment;
+  if (this.experience === "determination") return this.copy.confirmDetermination;
+  if (this.experience === "checklist") return this.copy.completeChecklist;
   return this.copy.submit;
 }
 function setButtonBusy(button, busy, label) {
@@ -1760,7 +1729,7 @@ function refreshGuided() {
   }
   const entries = this.visibleFields();
   if (!entries.length) {
-    this.guidedQuestion.replaceChildren(text("p", "empty-state", "This Flow has no visible questions."));
+    this.guidedQuestion.replaceChildren(text("p", "empty-state", "This step has no visible questions."));
     this.guidedPath.hidden = true;
     return;
   }
@@ -2081,7 +2050,7 @@ function validationProblems() {
     const missing = issue.kind === "missing_required" || issue.kind === "attestation_incomplete";
     add(issue, missing ? "missing" : "attention");
   }
-  if (this.flowType === "checklist") {
+  if (this.experience === "checklist") {
     for (const name of this.checklistControlNames()) {
       if (!this.reviewed.has(name)) add({ field_id: name, severity: "error", kind: "missing_required", local: true }, "missing");
     }
@@ -2198,7 +2167,7 @@ async function navigateToFirstProblem(problems = this.validationProblems()) {
   this.blurred.add(target.name);
   const localIssues = this.localValidationIssues([target.name], { includeRequired: true });
   this.renderLocalIssues([target.name], localIssues);
-  if (this.flowType === "guided_assessment") this.goToGuidedQuestion(target.name);
+  if (this.experience === "guided_assessment") this.goToGuidedQuestion(target.name);
   const field = this.fields.get(target.name);
   field?.wrap?.scrollIntoView?.({ behavior: "smooth", block: "center" });
   const controls = field?.controls || [field?.control];
@@ -2213,7 +2182,7 @@ async function focusFirstInvalid(result = this.lastValidation) {
     )?.[0];
   }
   if (!name) return;
-  if (this.flowType === "guided_assessment") {
+  if (this.experience === "guided_assessment") {
     this.guidedPhase = "questions";
     this.guidedReview.hidden = true;
     this.guidedQuestion.hidden = false;
@@ -2454,7 +2423,7 @@ function renderField(name, definition) {
     popover.setAttribute("role", "tooltip");
     info.append(trigger, popover);
   }
-  if (this.flowType === "checklist" && definition.type === "boolean") {
+  if (this.experience === "checklist" && definition.type === "boolean") {
     control = document.createElement("input");
     control.type = "hidden";
     control.value = this.values[name] === void 0 ? "" : String(this.values[name]);
@@ -2618,7 +2587,7 @@ function renderField(name, definition) {
 function change(name, definition, control, immediate = false) {
   const wasProvided = answerProvided(definition, this.values[name]);
   const value = definition.type === "boolean" ? control.type === "radio" ? control.value === "true" : control.checked : definition.type === "attestation" ? control.checked : ["number", "currency"].includes(definition.type) && control.value !== "" ? Number(control.value) : control.value;
-  if (this.flowType === "checklist" && ["boolean", "attestation"].includes(definition.type)) {
+  if (this.experience === "checklist" && ["boolean", "attestation"].includes(definition.type)) {
     this.reviewed.add(name);
     this.updateChecklistProgress();
   }
@@ -2635,12 +2604,12 @@ function change(name, definition, control, immediate = false) {
     field?.choiceLabels?.no.classList.toggle("selected", value === false);
   }
   this.valid = false;
-  if (this.flowType === "checklist" && ["boolean", "attestation"].includes(definition.type)) this.clearStaleFieldEvaluation(name);
-  if (this.flowType === "determination" && this.determinationActivity) {
+  if (this.experience === "checklist" && ["boolean", "attestation"].includes(definition.type)) this.clearStaleFieldEvaluation(name);
+  if (this.experience === "determination" && this.determinationActivity) {
     this.determinationActivity.classList.add("evaluating");
     this.determinationActivity.querySelector("span").textContent = this.copy.determinationUpdating;
   }
-  if (this.flowType === "guided_assessment" && this.guidedPhase === "questions" && wasProvided !== isProvided) this.refreshGuided();
+  if (this.experience === "guided_assessment" && this.guidedPhase === "questions" && wasProvided !== isProvided) this.refreshGuided();
   this.updateSubmitState();
   this.setStatus("checking", this.copy.checking);
   this.emit("change", { name, value: this.values[name], values: { ...this.values } });
@@ -2664,8 +2633,8 @@ var normalizedResponses = (definitions, values) => Object.fromEntries(
 function validationRequest() {
   const responses = normalizedResponses(this.manifest.schema?.definitions || {}, this.values);
   const fingerprint = JSON.stringify([
-    this.manifest.flow.ref,
-    this.manifest.flow.effectiveAt,
+    this.manifest.step.nodeId,
+    this.manifest.step.effectiveAt,
     responses
   ]);
   return { responses, fingerprint };
@@ -2741,9 +2710,9 @@ async function validate() {
   const request = (async () => {
     try {
       const result = await this.api.validate(
-        this.manifest.flow.ref,
+        this.manifest.step.nodeId,
         responses,
-        this.manifest.flow.effectiveAt,
+        this.manifest.step.effectiveAt,
         this.locale,
         signal
       );
@@ -2754,7 +2723,7 @@ async function validate() {
       this.validationLocked = false;
       this.applyDefinitions(result.definitions || {});
       this.renderIssues(result.issues || []);
-      if (this.flowType === "determination") {
+      if (this.experience === "determination") {
         this.determinationActivity?.classList.remove("evaluating");
         if (this.determinationActivity) this.determinationActivity.querySelector("span").textContent = this.copy.determinationAuto;
         this.refreshDetermination();
@@ -2770,7 +2739,7 @@ async function validate() {
       this.updateSubmitState();
       const message = errorMessage(error.code, this.copy.checkFailed);
       this.setStatus("error", message);
-      if (error?.code === "flow_changed" && this.formError) {
+      if (error?.code === "step_changed" && this.formError) {
         this.validationLocked = true;
         this.formError.hidden = false;
         this.formError.textContent = message;
@@ -2829,8 +2798,8 @@ function applyDefinitions(definitions) {
     field.message.textContent = resolved?.ui_message || "";
     field.message.hidden = !resolved?.ui_message;
   }
-  if (this.flowType === "guided_assessment" && this.guidedPhase === "questions") this.refreshGuided();
-  if (this.flowType === "checklist") this.updateChecklistProgress();
+  if (this.experience === "guided_assessment" && this.guidedPhase === "questions") this.refreshGuided();
+  if (this.experience === "checklist") this.updateChecklistProgress();
   this.updateAnswerProgress();
   this.updateValidationNavigator();
 }
@@ -2862,7 +2831,7 @@ function renderIssues(issues) {
       for (const control of field.controls || [field.control]) control.setAttribute("aria-invalid", "true");
     } else formIssues.push(friendlyIssue(issue, "This field", this.copy));
   }
-  if (this.submittedAttempted && this.flowType === "checklist") {
+  if (this.submittedAttempted && this.experience === "checklist") {
     for (const name of this.checklistControlNames()) {
       if (this.reviewed.has(name)) continue;
       const field = this.fields.get(name);
@@ -2964,7 +2933,7 @@ async function submit(event) {
     await this.navigateToFirstProblem(this.validationProblems());
     return;
   }
-  if (this.flowType === "checklist") {
+  if (this.experience === "checklist") {
     const firstUnreviewed = this.checklistControlNames().find((name) => !this.reviewed.has(name));
     if (firstUnreviewed) {
       this.renderIssues(this.lastValidation?.issues || []);
@@ -3002,21 +2971,14 @@ async function submit(event) {
         }
         this.emit("signing", { mode, signature });
       } else {
-        const nextAction = await this.api.prepareSigning(
-          this.manifest.flow.ref,
-          this.recordId,
-          this.values,
-          this.manifest.flow.effectiveAt
-        );
-        signature = await this.signing.handle(nextAction, { manifest: this.manifest, values: { ...this.values } });
-        this.emit("signing", { mode, nextAction, signature });
+        throw new ProseIDError("signing_not_available", "This signature method is not available here.");
       }
     }
     const result = await this.api.complete(
-      this.manifest.flow.ref,
+      this.manifest.step.nodeId,
       this.recordId,
       normalizedResponses(this.manifest.schema?.definitions || {}, this.values),
-      this.manifest.flow.effectiveAt,
+      this.manifest.step.effectiveAt,
       signature,
       this.locale
     );
@@ -3081,7 +3043,7 @@ function renderRecordedResult(result) {
   const notices = Array.isArray(result?.notices) ? result.notices : [];
   if (!outcomes.length && !notices.length) return null;
   const section = text("section", "recorded-result");
-  const title = this.flowType === "determination" ? this.copy.resultDetermination : this.flowType === "guided_assessment" ? this.copy.resultAssessment : this.flowType === "checklist" ? this.copy.resultChecklist : this.copy.resultForm;
+  const title = this.experience === "determination" ? this.copy.resultDetermination : this.experience === "guided_assessment" ? this.copy.resultAssessment : this.experience === "checklist" ? this.copy.resultChecklist : this.copy.resultForm;
   const head = text("header", "recorded-result-head");
   head.append(text("span", "eyebrow", this.copy.resultEyebrow), text("h3", "", title), text("p", "", this.copy.resultHelp));
   section.append(head);
@@ -3169,7 +3131,7 @@ async function sendReceipt(event, { result, input, button, status }) {
   status.dataset.state = "idle";
   status.textContent = "";
   try {
-    await this.api.emailReceipt(this.manifest.flow.ref, result.recordId, email);
+    await this.api.emailReceipt(this.manifest.step.nodeId, result.recordId, email);
     status.dataset.state = "sent";
     status.textContent = this.copy.receiptSent(email);
     this.setButtonBusy(button, false, this.copy.receiptAction);
@@ -3184,35 +3146,24 @@ async function sendReceipt(event, { result, input, button, status }) {
   }
 }
 
-// src/ProseIDForm.js
-var randomRecordId = () => `embed_${globalThis.crypto?.randomUUID?.().replaceAll("-", "") || Math.random().toString(36).slice(2).padEnd(16, "0")}`;
+// src/ProseIDStep.js
+var randomRecordId = () => `step_${globalThis.crypto?.randomUUID?.().replaceAll("-", "") || Math.random().toString(36).slice(2).padEnd(16, "0")}`;
 var RECORD_ID_RE = /^[A-Za-z0-9_-]{4,128}$/;
-var ProseIDForm = class {
+var ProseIDStep = class {
   constructor(target, options) {
     this.target = typeof target === "string" ? document.querySelector(target) : target;
-    if (!(this.target instanceof Element)) throw new ProseIDError("invalid_target", "Choose an element to contain the ProseID form.");
-    if (!options?.flow && !options?.testMode) throw new ProseIDError("invalid_flow", "The Flow ID is required.");
-    if (!options?.transport && !options?.apiKey) throw new ProseIDError("invalid_api_key", "A ProseID publishable key is required.");
-    this.options = options;
-    this.explicitLocale = options.locale ? normalizeLocale(options.locale) : "";
+    if (!(this.target instanceof Element)) throw new ProseIDError("invalid_target", "Choose an element to contain the ProseID step.");
+    this.options = options ?? {};
+    this.explicitLocale = this.options.locale ? normalizeLocale(this.options.locale) : "";
     this.locale = this.explicitLocale || readLocalePreference() || "en";
-    this.copy = messagesFor(this.locale, options.messages);
-    this.attribution = normalizeAttribution(options.branding?.proseid);
-    this.api = options.transport || new EmbedApi({
-      apiBase: options.apiBase,
-      apiKey: options.apiKey,
-      flow: options.flow,
-      testMode: options.testMode === true,
-      attribution: this.attribution,
-      parentOrigin: options.parentOrigin || globalThis.location?.origin || "",
-      fetchImpl: options.fetch
-    });
+    this.copy = messagesFor(this.locale, this.options.messages);
+    this.attribution = normalizeAttribution(this.options.branding?.proseid);
+    this.api = this.options.transport;
     for (const method of ["manifest", "validate", "complete"]) {
       if (typeof this.api?.[method] !== "function") {
-        throw new ProseIDError("invalid_transport", `The Flow transport must provide a ${method}() method.`);
+        throw new ProseIDError("invalid_transport", `The step transport must provide a ${method}() method.`);
       }
     }
-    this.signing = new SigningCoordinator(options.signingAdapter);
     this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: "open" });
     this.values = {};
     this.fields = /* @__PURE__ */ new Map();
@@ -3236,13 +3187,13 @@ var ProseIDForm = class {
     this.submitting = false;
     this.validationLocked = false;
     this.cleanupFns = [];
-    const requestedRecordId = String(options.recordId || "").trim();
+    const requestedRecordId = String(this.options.recordId || "").trim();
     if (requestedRecordId && !RECORD_ID_RE.test(requestedRecordId)) {
-      throw new ProseIDError("invalid_record_id", "Use a valid Flow attempt ID.");
+      throw new ProseIDError("invalid_record_id", "Use a valid Record ID.");
     }
     this.recordId = requestedRecordId || randomRecordId();
-    this.applyAppearance(options.appearance);
-    this.applyTheme(options.theme);
+    this.applyAppearance(this.options.appearance);
+    this.applyTheme(this.options.theme);
     this.renderLoading();
     this.ready = this.load();
   }
@@ -3451,17 +3402,807 @@ var ProseIDForm = class {
   }
 };
 
-// src/index.js
-function mount(target, options) {
-  return new ProseIDForm(target, options);
+// src/version.js
+var VERSION = "0.13.0";
+
+// src/api.js
+var PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;
+function normalizedApiBase(value) {
+  try {
+    const url = new URL(value || "https://proseid.com");
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(local && url.protocol === "http:") || url.username || url.password) {
+      throw new Error("unsafe");
+    }
+    return url.origin;
+  } catch {
+    throw new ProseIDError("invalid_api_base", "Use a valid HTTPS ProseID address.");
+  }
 }
-function mountTest(target, options) {
-  return new ProseIDForm(target, { ...options, testMode: true });
+var KeyedClient = class {
+  constructor({ apiBase = "https://proseid.com", apiKey, attribution = "full", parentOrigin = "", fetchImpl = globalThis.fetch }) {
+    if (typeof fetchImpl !== "function") throw new ProseIDError("fetch_unavailable", "This browser cannot reach ProseID.");
+    if (!PUBLISHABLE_KEY_RE.test(String(apiKey || ""))) {
+      throw new ProseIDError("invalid_api_key", "A ProseID publishable key is required.");
+    }
+    this.fetch = fetchImpl.bind(globalThis);
+    this.apiKey = apiKey;
+    this.base = normalizedApiBase(apiBase);
+    this.attribution = normalizeAttribution(attribution);
+    this.parentOrigin = parentOrigin;
+  }
+  setAttribution(value) {
+    this.attribution = normalizeAttribution(value);
+  }
+  /** @param {string} path @param {{ body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [init] */
+  async request(path, { body, headers = {}, signal } = {}) {
+    const response = await this.fetch(`${this.base}${path}`, {
+      method: body ? "POST" : "GET",
+      mode: "cors",
+      credentials: "omit",
+      headers: {
+        accept: "application/json",
+        "x-proseid-key": this.apiKey,
+        "x-proseid-sdk-version": VERSION,
+        "x-proseid-attribution": this.attribution,
+        ...this.parentOrigin ? { "x-proseid-embed-origin": this.parentOrigin } : {},
+        ...body ? { "content-type": "application/json" } : {},
+        ...headers
+      },
+      ...body ? { body: JSON.stringify(body) } : {},
+      ...signal ? { signal } : {}
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload?.ok === false) {
+      const code = payload?.error || `http_${response.status}`;
+      throw new ProseIDError(code, errorMessage(code, payload?.message), response.status, payload);
+    }
+    return payload;
+  }
+};
+var TestApi = class {
+  constructor(options) {
+    this.client = new KeyedClient(options);
+    this.path = "/api/embed/v1/test";
+  }
+  setAttribution(value) {
+    this.client.setAttribution(value);
+  }
+  manifest(signal) {
+    return this.client.request(this.path, { signal });
+  }
+  validate(nodeId, responses, effectiveAt, language, signal) {
+    return this.client.request(this.path, { body: { action: "validate", nodeId, responses, effectiveAt, language }, signal });
+  }
+  complete(nodeId, recordId, responses, effectiveAt, signature = null, language = "en", signal) {
+    return this.client.request(this.path, { body: { action: "complete", nodeId, responses, effectiveAt, signature, language }, signal });
+  }
+};
+
+// src/journey/api.js
+var JOURNEY_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+var RUN_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
+function parseJourneyId(value) {
+  const id = String(value ?? "").trim();
+  if (!JOURNEY_ID_RE.test(id)) throw new ProseIDError("invalid_journey", "A valid journey ID is required.");
+  return id;
+}
+var JourneyApi = class {
+  constructor({ journey, ...options }) {
+    this.journeyId = parseJourneyId(journey);
+    this.client = new KeyedClient(options);
+  }
+  setAttribution(value) {
+    this.client.setAttribution(value);
+  }
+  /** Title, description, publisher, look and resolved ProseID attribution of the live journey. */
+  async summary(signal) {
+    const payload = await this.client.request(`/api/embed/v1/journeys/${encodeURIComponent(this.journeyId)}`, { signal });
+    return payload.journey;
+  }
+  /** Start a run: `{ token, runId, status, step, answers, items }`. */
+  start() {
+    return this.client.request(`/api/embed/v1/journeys/${encodeURIComponent(this.journeyId)}`, { body: {} });
+  }
+  read(runId, token, signal) {
+    return this.client.request(this.runPath(runId), { headers: { "x-journey-token": token }, signal });
+  }
+  /** A move on the run: answer, continue, validate, complete or email_receipt. */
+  act(runId, token, body, signal) {
+    return this.client.request(this.runPath(runId), { body: { token, ...body }, signal });
+  }
+  runPath(runId) {
+    if (!RUN_ID_RE.test(String(runId))) throw new ProseIDError("run_not_found", "This journey could not be continued.");
+    return `/api/embed/v1/journey-runs/${encodeURIComponent(runId)}`;
+  }
+};
+
+// src/journey/carry.js
+var CARRY_TYPES = /* @__PURE__ */ new Set(["string", "number", "currency", "boolean", "select", "date"]);
+function sameValue(a, b) {
+  if (typeof a === "boolean" || typeof b === "boolean") return a === b;
+  if (a === null || a === void 0 || b === null || b === void 0) return false;
+  return String(a) === String(b);
+}
+function carryForward(definitions, answers) {
+  const out = {};
+  if (!definitions || typeof definitions !== "object" || !answers || typeof answers !== "object") return out;
+  for (const [field, value] of Object.entries(answers)) {
+    const def = definitions[field];
+    if (!def || typeof def !== "object" || def.readonly === true || !CARRY_TYPES.has(def.type)) continue;
+    if (value === null || value === void 0 || value === "") continue;
+    if (def.type === "boolean" && typeof value !== "boolean") continue;
+    if ((def.type === "number" || def.type === "currency") && (typeof value !== "number" || !Number.isFinite(value))) continue;
+    if ((def.type === "string" || def.type === "date") && typeof value !== "string") continue;
+    if (def.type === "select") {
+      const options = Array.isArray(def.options) ? def.options.map((o) => o && typeof o === "object" ? o.value : o) : [];
+      if (!options.some((o) => sameValue(o, value))) continue;
+    }
+    out[field] = value;
+  }
+  return out;
+}
+function hideCarriedQuestions(hidden, transport) {
+  const released = /* @__PURE__ */ new Set();
+  const hide = (definitions) => {
+    if (!definitions || typeof definitions !== "object") return definitions;
+    const out = { ...definitions };
+    for (const field of hidden) if (!released.has(field) && out[field]) out[field] = { ...out[field], visible: false };
+    return out;
+  };
+  return {
+    ...transport,
+    async manifest(...args) {
+      const manifest = await transport.manifest(...args);
+      return { ...manifest, schema: { ...manifest.schema, definitions: hide(manifest.schema?.definitions) } };
+    },
+    async validate(...args) {
+      const result = await transport.validate(...args);
+      for (const issue of Array.isArray(result?.issues) ? result.issues : []) {
+        if (issue?.severity === "error" && hidden.has(issue.field_id)) released.add(issue.field_id);
+      }
+      return { ...result, definitions: hide(result?.definitions) };
+    }
+  };
+}
+
+// src/journey/runTransport.js
+var API_VERSION = "2026-12-12";
+var PROSEID_BRAND = { name: "ProseID", logo: "https://proseid.com/icon-192.png", url: "https://proseid.com" };
+var RECEIPT_CAPABILITY_RE = /^[A-Za-z0-9_-]{40,128}$/;
+function receiptCapability() {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+function stepManifest(step, summary, run = {}) {
+  const policy = step.policy ?? {};
+  const mode = policy.signing_mode === "basic" ? "basic" : "none";
+  const presentation = summary.presentation ?? {};
+  return {
+    ok: true,
+    apiVersion: API_VERSION,
+    journey: { id: summary.id, version: run.journeyVersion ?? null, title: summary.title ?? "" },
+    step: {
+      nodeId: step.nodeId,
+      experience: policy.experience,
+      title: step.title || policy.title || "",
+      description: "",
+      schemaId: policy.schema_id,
+      schemaVersion: policy.version,
+      effectiveAt: policy.effective_at,
+      temporalContext: policy.temporal_context ?? null,
+      completionBinding: policy.completion_binding,
+      language: policy.schema?.metadata?.language
+    },
+    publisher: summary.publisher,
+    author: policy.author ?? null,
+    branding: { proseid: summary.branding?.proseid ?? PROSEID_BRAND },
+    presentation: {
+      theme: presentation.theme,
+      appearance: presentation.appearance,
+      colors: presentation.colors,
+      attribution: presentation.attribution ?? "full"
+    },
+    schema: policy.schema,
+    capabilities: {
+      validation: "remote",
+      auditRecord: true,
+      receiptEmail: true,
+      signing: { requested: mode !== "none", available: mode === "basic", mode }
+    }
+  };
+}
+function createRunStepTransport({ api, run, step, summary, onState = () => {
+} }) {
+  const binding = step.policy?.completion_binding;
+  let capability = "";
+  const act = (body, signal) => api.act(run.runId, run.token, { nodeId: step.nodeId, ...body }, signal);
+  return {
+    manifest: async () => stepManifest(step, summary, run),
+    setAttribution: (value) => api.setAttribution?.(value),
+    async validate(_nodeId, responses, effectiveAt, _language, signal) {
+      const payload = await act({ action: "validate", responses, effectiveAt, completionBinding: binding }, signal);
+      return {
+        ok: true,
+        valid: payload.valid === true,
+        status: payload.status ?? "INVALID",
+        definitions: payload.definitions ?? {},
+        issues: payload.issues ?? payload.errors ?? []
+      };
+    },
+    async complete(_nodeId, _recordId, responses, effectiveAt, signature = null, language = "en", signal) {
+      if (!capability) capability = receiptCapability();
+      const payload = await act({
+        action: "complete",
+        responses,
+        signature,
+        completionBinding: binding,
+        effectiveAt,
+        receiptCapability: capability,
+        language
+      }, signal);
+      if (RECEIPT_CAPABILITY_RE.test(payload.receiptCapability)) capability = payload.receiptCapability;
+      if (payload.state) onState(payload.state);
+      return {
+        ok: true,
+        status: "completed",
+        recordId: payload.recordId,
+        effectiveAt,
+        logicVersion: step.policy?.temporal_context?.logic_version ?? null,
+        temporalRange: step.policy?.temporal_context?.valid_range ?? null,
+        duplicate: payload.duplicate === true,
+        delivered: payload.delivered ?? { email: false },
+        result: payload.result ?? { status: "READY", outcomes: [], notices: [] }
+      };
+    },
+    async emailReceipt(_nodeId, recordId, email, signal) {
+      if (!capability) throw new ProseIDError("receipt_not_available", "This receipt is no longer available.");
+      const payload = await act({ action: "email_receipt", recordId, email, capability }, signal);
+      capability = "";
+      return payload;
+    }
+  };
+}
+
+// src/journey/storage.js
+var runKey = (journeyId) => `proseid:journey:${journeyId}`;
+var answersKey = (journeyId) => `proseid:journey-answers:${journeyId}`;
+function readStoredRun(journeyId) {
+  try {
+    const raw = JSON.parse(globalThis.localStorage?.getItem(runKey(journeyId)) || "null");
+    return raw && typeof raw.runId === "string" && typeof raw.token === "string" ? { runId: raw.runId, token: raw.token } : null;
+  } catch {
+    return null;
+  }
+}
+function storeRun(journeyId, run) {
+  try {
+    if (run) globalThis.localStorage?.setItem(runKey(journeyId), JSON.stringify({ runId: run.runId, token: run.token }));
+    else {
+      globalThis.localStorage?.removeItem(runKey(journeyId));
+      globalThis.sessionStorage?.removeItem(answersKey(journeyId));
+    }
+  } catch {
+  }
+}
+function tabAnswers(journeyId) {
+  try {
+    const value = JSON.parse(globalThis.sessionStorage?.getItem(answersKey(journeyId)) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+function rememberAnswers(journeyId, values) {
+  try {
+    globalThis.sessionStorage?.setItem(answersKey(journeyId), JSON.stringify({ ...tabAnswers(journeyId), ...values }));
+  } catch {
+  }
+}
+function forgetAnswers(journeyId) {
+  try {
+    globalThis.sessionStorage?.removeItem(answersKey(journeyId));
+  } catch {
+  }
+}
+
+// src/journey/policyStep.js
+var STEP_EVENTS = ["ready", "change", "validation", "submit", "signing", "complete", "receipt", "language", "error"];
+var STOPS_STEP = /* @__PURE__ */ new Set(["run_not_found", "run_expired", "step_changed", "check_limit_reached", "journey_paused", "journey_not_found", "journey_unavailable"]);
+function showPolicyStep(step) {
+  const carried = carryForward(step.policy?.schema?.definitions ?? {}, { ...this.state.answers ?? {}, ...tabAnswers(this.journeyId) });
+  let latest = { ...carried };
+  const host = text("div", "journey-step");
+  const next = text("div", "journey-next");
+  next.hidden = true;
+  for (const name of STEP_EVENTS) host.addEventListener(`proseid:${name}`, (event) => event.stopPropagation());
+  this.draw(() => [host, next]);
+  const transport = createRunStepTransport({
+    api: this.api,
+    run: { ...this.run, journeyVersion: this.state.journeyVersion },
+    step,
+    summary: this.summary,
+    onState: (state) => {
+      this.nextState = state;
+    }
+  });
+  const o = this.options;
+  const forward = (name) => (detail) => this.emit(name, { ...detail, nodeId: step.nodeId });
+  this.step = new ProseIDStep(host, {
+    transport: hideCarriedQuestions(new Set(Object.keys(carried)), transport),
+    recordId: `j-${this.run.runId}-${step.nodeId}`,
+    locale: this.chosenLocale || this.explicitLocale || void 0,
+    initialValues: carried,
+    theme: o.theme,
+    colors: o.colors,
+    appearance: o.appearance,
+    branding: o.branding,
+    nonce: o.nonce,
+    messages: o.messages,
+    validateDelay: o.validateDelay,
+    showProgress: o.showProgress,
+    autoFocusCompletion: o.autoFocusCompletion,
+    submitLabel: o.submitLabel,
+    onChange: (detail) => {
+      latest = { ...detail.values };
+      forward("change")(detail);
+    },
+    onValidation: forward("validation"),
+    onReceipt: forward("receipt"),
+    onComplete: (result) => {
+      rememberAnswers(this.journeyId, latest);
+      this.emit("record", { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
+      if (!this.nextState) return;
+      const button = text("button", "submit", this.copy.continue);
+      button.type = "button";
+      button.addEventListener("click", () => this.show(this.nextState));
+      next.replaceChildren(button);
+      next.hidden = false;
+    },
+    onLanguage: ({ language }) => this.languageChosen(language),
+    onError: (error) => {
+      this.emit("error", { error });
+      if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
+    }
+  });
+  this.step.ready.catch(() => {
+  });
+}
+
+// src/styles/journey.js
+var journeyStyles = `
+.journey { display: grid; gap: 12px; min-width: 0; }
+.journey-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 2px; color: var(--proseid-muted); font-size: 11px; }
+.journey-bar b { margin-right: auto; overflow: hidden; color: var(--proseid-ink); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.journey-count { color: var(--proseid-success); font-weight: 650; }
+.journey-card .body { display: grid; gap: 14px; padding: 4px var(--proseid-body-pad) var(--proseid-body-pad); }
+.journey-card h1 { margin: 0; font: 500 26px/1.12 Georgia, serif; letter-spacing: -.02em; }
+.journey-card .description, .journey-body { max-width: 62ch; margin: 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.6; white-space: pre-line; }
+.journey-facts { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--proseid-copy); font-size: 12px; list-style: none; }
+.journey-facts li::before { content: "\u2713"; margin-right: 8px; color: var(--proseid-success); font-weight: 700; }
+.journey-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
+.journey-actions a.submit { text-decoration: none; }
+.journey-choices { display: grid; gap: 8px; }
+.journey-choice { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 12px 14px; color: var(--proseid-ink); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.journey-choice::after { content: "\u2192"; color: var(--proseid-muted); }
+.journey-choice:hover:not(:disabled) { border-color: var(--proseid-accent); transform: translateY(-1px); }
+.journey-choice:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
+.journey-choice:disabled { cursor: progress; opacity: .6; }
+.journey-note { margin: 0; color: var(--proseid-muted); font-size: 11px; }
+.journey-error { margin: 0; color: var(--proseid-accent-ink); font-size: 12px; }
+.journey-records { display: grid; gap: 8px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }
+.journey-records h2 { margin: 0; color: var(--proseid-muted); font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.journey-records ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.journey-records li::before { content: "\u2713"; margin-right: 8px; color: var(--proseid-success); font-weight: 700; }
+.journey-state { display: grid; justify-items: start; gap: 10px; }
+.journey-next { display: flex; justify-content: flex-end; }
+`;
+
+// src/journey/screens.js
+function action(label, onClick, { primary = true } = {}) {
+  const button = text("button", primary ? "submit" : "secondary-action", label);
+  button.type = "button";
+  button.addEventListener("click", () => {
+    if (button.disabled) return;
+    for (const other of button.closest(".journey")?.querySelectorAll("button") ?? []) other.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    onClick();
+  });
+  return button;
+}
+function card(...content) {
+  const shell = text("section", "shell journey-card");
+  const head = text("header", "head");
+  const brands = text("div", "brands");
+  brands.append(this.brand(this.manifest.publisher));
+  const tools = text("div", "respondent-tools");
+  tools.append(this.renderLanguageSelector());
+  const attribution = this.proseidBrand();
+  if (attribution) tools.append(attribution);
+  brands.append(tools);
+  head.append(brands);
+  const body = text("div", "body");
+  body.append(...content.filter(Boolean));
+  if (this.actionError) {
+    const error = text("p", "journey-error", this.actionError);
+    error.setAttribute("role", "alert");
+    body.append(error);
+  }
+  shell.append(head, body);
+  return shell;
+}
+function loadingScreen() {
+  const shell = text("div", "shell");
+  shell.setAttribute("aria-busy", "true");
+  shell.setAttribute("aria-label", this.copy.journeyLoading);
+  const skeleton = text("div", "skeleton");
+  for (let i = 0; i < 4; i++) skeleton.append(text("div", "skeleton-line"));
+  shell.append(skeleton);
+  return shell;
+}
+function renderBar() {
+  const bar = text("div", "journey-bar");
+  const state = this.state;
+  const items = state?.items?.length ?? 0;
+  bar.append(text("b", "", this.summary?.title ?? ""));
+  if (state?.status !== "completed" && state?.step?.type === "policy") bar.append(text("span", "", this.copy.journeyStep(items + 1)));
+  if (items) bar.append(text("span", "journey-count", this.copy.journeyCompletedCount(items)));
+  return bar;
+}
+function introScreen() {
+  const s = this.summary;
+  const facts = text("ul", "journey-facts");
+  facts.append(text("li", "", this.copy.journeyPolicies(s.policies || 1)));
+  if (s.questions) facts.append(text("li", "", this.copy.journeyRouting));
+  facts.append(text("li", "", this.copy.journeyCarry));
+  const actions = text("div", "journey-actions");
+  if (this.savedRun) {
+    actions.append(action(this.copy.journeyResume, () => this.resume()));
+    if (s.status === "live") actions.append(action(this.copy.journeyStartOver, () => this.start(), { primary: false }));
+  } else {
+    actions.append(action(this.copy.journeyStart, () => this.start()));
+  }
+  return this.card(
+    text("span", "eyebrow", this.copy.journeyKind),
+    text("h1", "", s.title),
+    s.description ? text("p", "description", s.description) : null,
+    facts,
+    actions
+  );
+}
+function questionScreen(step) {
+  const heading = text("h1", "", step.label);
+  heading.id = `proseid-question-${step.nodeId}`;
+  const choices = text("div", "journey-choices");
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-labelledby", heading.id);
+  for (const option of step.options ?? []) {
+    const button = text("button", "journey-choice", option.label);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      for (const other of choices.querySelectorAll("button")) other.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      this.act({ action: "answer", nodeId: step.nodeId, value: option.value });
+    });
+    choices.append(button);
+  }
+  return this.card(heading, choices);
+}
+function messageScreen(step) {
+  const actions = text("div", "journey-actions");
+  if (step.type === "link") {
+    const link = text("a", "submit", step.label);
+    link.href = step.url;
+    link.rel = "noopener noreferrer";
+    actions.append(link);
+  } else if (step.next) {
+    actions.append(action(this.copy.continue, () => this.act({ action: "continue", nodeId: step.nodeId })));
+  }
+  return this.card(
+    step.title ? text("h1", "", step.title) : null,
+    step.body ? text("p", "journey-body", step.body) : null,
+    actions.childElementCount ? actions : null
+  );
+}
+function finishScreen(step) {
+  const items = this.state?.items ?? [];
+  let records = null;
+  if (items.length) {
+    records = text("section", "journey-records");
+    const list = document.createElement("ul");
+    for (const item of items) list.append(text("li", "", item.title || this.copy.journeyRecords));
+    records.append(text("h2", "", this.copy.journeyRecords), list);
+  }
+  return this.card(
+    text("div", "seal", "\u2713"),
+    text("h1", "", step?.title || this.copy.journeyDoneTitle),
+    text("p", "journey-body", step?.body || this.copy.journeyDoneBody),
+    records
+  );
+}
+var STATES = {
+  notFound: ["journeyNotFoundTitle", "journeyNotFoundBody", null],
+  paused: ["journeyPausedTitle", "journeyPausedBody", ["journeyTryAgain", "reload"]],
+  limit: ["journeyLimitTitle", "journeyLimitBody", ["journeyTryAgain", "reload"]],
+  expired: ["journeyExpiredTitle", "journeyExpiredBody", ["journeyStartOver", "start"]],
+  moved: ["journeyMovedTitle", "journeyMovedBody", ["journeyReload", "resume"]],
+  unavailable: ["journeyUnavailableTitle", "journeyUnavailableBody", ["journeyTryAgain", "reload"]]
+};
+function stateScreen(kind, error = null) {
+  const [title, body, next] = STATES[kind] ?? ["formUnavailable", null, null];
+  const content = text("div", "journey-state");
+  content.append(
+    text("div", "seal", "!"),
+    text("h1", "", this.copy[title]),
+    text("p", "journey-body", body ? this.copy[body] : errorMessage(error?.code, error?.message))
+  );
+  if (next) {
+    const actions = text("div", "journey-actions");
+    actions.append(action(this.copy[next[0]], () => this[next[1]]()));
+    content.append(actions);
+  }
+  if (this.summary) return this.card(content);
+  const shell = text("section", "shell journey-card");
+  const wrap = text("div", "body");
+  wrap.append(content);
+  shell.append(wrap);
+  return shell;
+}
+
+// src/journey/display.js
+var RUN_FAILURES = {
+  run_expired: "expired",
+  step_changed: "moved",
+  check_limit_reached: "limit",
+  journey_paused: "paused",
+  journey_not_found: "notFound",
+  journey_unavailable: "notFound"
+};
+function fail(error, { emitted = false } = {}) {
+  if (this.destroyed) return;
+  if (!emitted) this.emit("error", { error });
+  const code = error?.code;
+  if (code === "run_not_found" || code === "run_expired") {
+    storeRun(this.journeyId, null);
+    Object.assign(this, { run: code === "run_expired" ? this.run : null, savedRun: null, state: null });
+  }
+  if (RUN_FAILURES[code] || code === "run_not_found" && this.summary) this.closeStep();
+  if (RUN_FAILURES[code]) return this.draw(() => [stateScreen.call(this, RUN_FAILURES[code])]);
+  if (code === "run_not_found" && this.summary) return this.draw(() => [introScreen.call(this)]);
+  if (!this.summary) {
+    const kind = !error?.status || error.status >= 500 || code === "rate_limited" ? "unavailable" : "error";
+    return this.draw(() => [stateScreen.call(this, kind, error)]);
+  }
+  this.actionError = code === "rate_limited" ? this.copy.journeyRateLimited : this.copy.journeyErrorBody;
+  this.redraw();
+}
+function draw(build) {
+  if (this.destroyed) return;
+  this.redraw = () => {
+    this.barNode = this.state ? renderBar.call(this) : null;
+    this.root.replaceChildren(...this.barNode ? [this.barNode] : [], ...build());
+  };
+  this.redraw();
+  if (!this.root.isConnected) {
+    this.shadow.replaceChildren();
+    this.installStyles();
+    this.shadow.append(this.root);
+  }
+}
+function installStyles2() {
+  const css = styles + journeyStyles;
+  if ("adoptedStyleSheets" in this.shadow && typeof CSSStyleSheet !== "undefined" && CSSStyleSheet.prototype.replaceSync) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    this.shadow.adoptedStyleSheets = [sheet];
+  } else {
+    const style = document.createElement("style");
+    if (this.options.nonce) style.setAttribute("nonce", this.options.nonce);
+    style.textContent = css;
+    this.shadow.append(style);
+  }
+}
+
+// src/journey/ProseIDJourney.js
+var PROSEID_BRAND2 = { name: "ProseID", logo: "https://proseid.com/icon-192.png", url: "https://proseid.com" };
+var ProseIDJourney = class {
+  constructor(target, options) {
+    this.target = typeof target === "string" ? document.querySelector(target) : target;
+    if (!(this.target instanceof Element)) throw new ProseIDError("invalid_target", "Choose an element to contain the ProseID journey.");
+    this.options = options ?? {};
+    this.attribution = normalizeAttribution(this.options.branding?.proseid);
+    this.api = new JourneyApi({
+      journey: this.options.journey,
+      apiBase: this.options.apiBase,
+      apiKey: this.options.apiKey,
+      attribution: this.attribution,
+      parentOrigin: this.options.parentOrigin || globalThis.location?.origin || "",
+      fetchImpl: this.options.fetch
+    });
+    this.journeyId = this.api.journeyId;
+    this.explicitLocale = this.options.locale ? normalizeLocale(this.options.locale) : "";
+    this.setCopy(this.explicitLocale || readLocalePreference() || "en");
+    this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: "open" });
+    this.root = text("div", "journey");
+    Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, state: null, nextState: null, step: null, chosenLocale: "", actionError: "", destroyed: false, finished: false });
+    applyAppearance.call(this, this.options.appearance);
+    applyTheme.call(this, this.options.theme);
+    this.ready = this.load();
+  }
+  brand(publisher) {
+    return brand.call(this, publisher);
+  }
+  registryUrl(path) {
+    return registryUrl.call(this, path);
+  }
+  proseidBrand() {
+    return proseidBrand.call(this);
+  }
+  renderLanguageSelector() {
+    return renderLanguageSelector.call(this);
+  }
+  card(...content) {
+    return card.apply(this, content);
+  }
+  setCopy(locale) {
+    this.locale = locale;
+    this.copy = messagesFor(locale, this.options.messages);
+  }
+  async load() {
+    this.draw(() => [loadingScreen.call(this)]);
+    try {
+      const summary = await this.api.summary();
+      if (this.destroyed) return this;
+      this.summary = summary;
+      this.manifest = { publisher: summary.publisher, author: null, branding: { proseid: summary.branding?.proseid ?? PROSEID_BRAND2 } };
+      this.attribution = normalizeAttribution(summary.presentation?.attribution ?? this.attribution);
+      this.api.setAttribution(this.attribution);
+      if (!this.explicitLocale && !readLocalePreference()) this.setCopy(normalizeLocale(summary.language));
+      applyTheme.call(this, summary.presentation?.theme ?? this.options.theme, summary.presentation?.colors);
+      applyAppearance.call(this, this.options.appearance ?? summary.presentation?.appearance);
+      this.emit("ready", { journey: summary });
+      if (this.options.resume !== false) this.savedRun = await this.activeStoredRun();
+      if (this.options.autoStart === true) await (this.savedRun ? this.resume() : this.start());
+      else if (summary.status === "paused" && !this.savedRun) this.draw(() => [stateScreen.call(this, "paused")]);
+      else this.draw(() => [introScreen.call(this)]);
+    } catch (error) {
+      this.fail(error);
+    }
+    return this;
+  }
+  /** The run this browser kept for the journey, if it can still go on. */
+  async activeStoredRun() {
+    const stored = readStoredRun(this.journeyId);
+    if (!stored) return null;
+    try {
+      const state = await this.api.read(stored.runId, stored.token);
+      if (state.status === "active") return stored;
+    } catch {
+    }
+    storeRun(this.journeyId, null);
+    return null;
+  }
+  async start() {
+    try {
+      const body = await this.api.start();
+      this.run = { runId: body.runId, token: body.token };
+      if (this.options.resume !== false) storeRun(this.journeyId, this.run);
+      forgetAnswers(this.journeyId);
+      this.emit("start", { runId: body.runId, resumed: false });
+      this.show(body);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  async resume() {
+    const saved = this.savedRun || this.run;
+    if (!saved) return this.start();
+    try {
+      const body = await this.api.read(saved.runId, saved.token);
+      this.run = saved;
+      this.emit("start", { runId: saved.runId, resumed: true });
+      this.show(body);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  reload() {
+    this.closeStep();
+    Object.assign(this, { state: null, actionError: "" });
+    this.ready = this.load();
+    return this.ready;
+  }
+  /** A move on the current step; the server answers with where the run is now. */
+  async act(payload) {
+    if (!this.run) return;
+    try {
+      this.show(await this.api.act(this.run.runId, this.run.token, payload));
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  /** Show the step the server chose. */
+  show(state) {
+    this.closeStep();
+    Object.assign(this, { state, nextState: null, actionError: "" });
+    const step = state.step ?? { type: "finish" };
+    this.emit("step", { type: step.type, nodeId: step.nodeId ?? null, title: step.title || step.label || "" });
+    if (state.status === "completed") storeRun(this.journeyId, null);
+    if (step.type === "policy") this.showPolicy(step);
+    else if (step.type === "question") this.draw(() => [questionScreen.call(this, step)]);
+    else if (step.type === "message" || step.type === "link") this.draw(() => [messageScreen.call(this, step)]);
+    else this.draw(() => [finishScreen.call(this, step)]);
+    if (state.status === "completed" && !this.finished) {
+      this.finished = true;
+      this.emit("complete", { runId: state.runId, records: (state.items ?? []).map((i) => ({ ...i })) });
+    }
+  }
+  showPolicy(step) {
+    return showPolicyStep.call(this, step);
+  }
+  /** The respondent picked a language on a journey screen. */
+  setLocale(locale) {
+    const next = normalizeLocale(locale);
+    if (next === this.locale) return;
+    saveLocalePreference(next);
+    this.languageChosen(next);
+    this.redraw?.();
+  }
+  languageChosen(language) {
+    this.chosenLocale = language;
+    this.setCopy(language);
+    this.barNode?.replaceWith(this.barNode = renderBar.call(this));
+    this.emit("language", { language });
+  }
+  fail(error, options = void 0) {
+    return fail.call(this, error, options);
+  }
+  draw(build) {
+    return draw.call(this, build);
+  }
+  installStyles() {
+    return installStyles2.call(this);
+  }
+  closeStep() {
+    this.step?.destroy();
+    this.step = null;
+  }
+  emit(name, detail) {
+    this.target.dispatchEvent(new CustomEvent(`proseid:${name}`, { detail, bubbles: true, composed: true }));
+    const callback = this.options[`on${name[0].toUpperCase()}${name.slice(1)}`];
+    if (typeof callback === "function") callback(name === "error" ? detail.error : detail);
+  }
+  destroy() {
+    this.destroyed = true;
+    this.closeStep();
+    this.shadow.replaceChildren();
+  }
+};
+
+// src/index.js
+function mountJourney(target, options) {
+  return new ProseIDJourney(target, options);
+}
+function mountStep(target, options) {
+  return new ProseIDStep(target, options);
+}
+function mountTest(target, options = {}) {
+  const transport = new TestApi({
+    apiBase: options.apiBase,
+    apiKey: options.apiKey,
+    attribution: normalizeAttribution(options.branding?.proseid),
+    parentOrigin: options.parentOrigin || globalThis.location?.origin || "",
+    fetchImpl: options.fetch
+  });
+  return new ProseIDStep(target, { ...options, transport });
 }
 function mountAll(defaults = {}) {
-  return [...document.querySelectorAll("[data-proseid-flow]")].map((element) => mount(element, {
+  return [...document.querySelectorAll("[data-proseid-journey]")].map((element) => mountJourney(element, {
     ...defaults,
-    flow: element.getAttribute("data-proseid-flow"),
+    journey: element.getAttribute("data-proseid-journey"),
     apiKey: element.getAttribute("data-proseid-key") || defaults.apiKey,
     apiBase: element.getAttribute("data-proseid-api") || defaults.apiBase
   }));
@@ -3469,11 +4210,13 @@ function mountAll(defaults = {}) {
 export {
   COLOR_TOKEN_NAMES,
   ProseIDError,
-  ProseIDForm,
+  ProseIDJourney,
+  ProseIDStep,
   THEME_NAMES,
   VERSION,
-  mount,
   mountAll,
+  mountJourney,
+  mountStep,
   mountTest
 };
 //# sourceMappingURL=proseid.js.map

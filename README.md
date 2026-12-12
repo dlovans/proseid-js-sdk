@@ -1,199 +1,158 @@
 # ProseID JavaScript SDK
 
-Embed a published ProseID Flow inside a customer website without shipping the ProseID validation engine. The SDK renders a responsive Flow directly inside an isolated Shadow DOM, sends respondent changes to ProseID for remote validation, and enables final completion only when the pinned schema is ready.
+Embed a live ProseID journey on your website. A journey runs one Policy or several: a few routing
+questions can point people to the right Policies, earlier answers are carried forward, and every
+completed Policy step becomes one Record. The SDK draws the journey directly in your page, inside an
+isolated Shadow DOM. ProseID's server checks every answer and decides every next step; the
+validation engine never ships to the browser.
 
-The renderer follows the Flow selected by its publisher: a Standard Form, one-question-at-a-time Guided Assessment, Determination, or auditable Compliance Checklist. Required controls carry a visible text label as well as native accessibility semantics in every experience, and dates use the ProseID calendar instead of the browser's inconsistent native picker.
+Each Policy step is shown the way its publisher chose: a **form**, a one-question-at-a-time
+**guided assessment**, a **determination**, or an auditable **checklist**, with an optional basic
+typed signature. Calculated outcomes come from the completed Record, never from a browser preview.
 
-Final submission is not a client-side “success” flag. ProseID authoritatively re-runs the schema, debits the Flow owner once, encrypts the responses, creates the normal encrypted record and signed proof, then performs the Flow's email/webhook delivery. Calculated outcomes are revealed from that completion response, never from a provisional browser-side preview.
+## Embed a journey
 
-For time-aware schemas, the manifest also supplies the server's current UTC `effectiveAt` date and
-the legal period selected for it. The SDK sends that date on every validation and completion call;
-the completed record and proof retain the date, rule-set name, and inclusive range. If a Flow stays
-open across UTC midnight, the server returns `flow_changed` and the respondent must reload before
-continuing, so an old page cannot complete against stale legal logic.
-
-## Why use the ProseID SDK?
-
-- It renders directly in the host page, so sticky panels, completion focus, responsive sizing, and accessibility follow the surrounding page naturally.
-- Shadow DOM isolates the Flow from ordinary host-page CSS collisions while the server remains authoritative for validation, pricing, attribution mode, and record creation.
-- The host receives lifecycle events without receiving the validation engine or any secret credential.
-- The completed record is identical to one created by a hosted Flow.
-- After completion, the respondent can request the same co-branded email and PDF receipt as the hosted flow.
-- A provider-neutral signing adapter is already part of the composition boundary for future UIP signing.
-
-## Install on a website
-
-First, open the Flow in the ProseID workspace, choose its theme and embedded-attribution mode, then add the website under **Embedded Flow websites**. Origins are exact: use `https://www.example.com`, not a path. HTTPS is required except for localhost development.
-
-Create a **Publishable / SDK** key in **Workspace → API keys**. Publishable keys begin with
-`proseid_pk_` and are safe to include in browser code. They identify the organization whose Flow,
-schema, balance, audit records, and co-branding apply. Never put a secret `proseid_sk_` key in a
-website—the embed API rejects secret keys.
+1. In the ProseID workspace, open the journey and add your website under **Embed**. Websites are exact
+   origins such as `https://www.example.com`; HTTPS is required except for localhost. Go live to
+   publish the change.
+2. Create a **Publishable** key in **Workspace → API keys**. Publishable keys begin with `proseid_pk_`
+   and are safe in browser code: they only identify your organization. Never put a secret
+   `proseid_sk_` key in a website; the embed API rejects it.
 
 ```html
-<div id="compliance-form"></div>
-<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.12.0/dist/proseid.min.js"></script>
+<div id="onboarding"></div>
+<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.13.0/dist/proseid.min.js"></script>
 <script>
-  const form = ProseID.mount('#compliance-form', {
-	apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
-    flow: 'flow_01ABCDEF23456789',
-    onComplete(result) {
-      console.log('ProseID audit record', result.recordId);
+  ProseID.mountJourney('#onboarding', {
+    apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
+    journey: 'YOUR_JOURNEY_ID',
+    onRecord({ nodeId, recordId }) {
+      console.log('Policy step completed', nodeId, recordId);
+    },
+    onComplete({ records }) {
+      console.log('Journey finished with', records.length, 'Records');
     }
   });
 </script>
 ```
 
-For an ES module build:
+As an ES module:
 
 ```bash
 npm install @alentra/proseid-js-sdk
 ```
 
 ```js
-import { mount } from '@alentra/proseid-js-sdk';
+import { mountJourney } from '@alentra/proseid-js-sdk';
 
-const form = mount('#compliance-form', {
-	apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
-  flow: 'flow_01ABCDEF23456789',
-	locale: 'en', // Optional. Otherwise the saved browser choice or schema recommendation is used.
-  appearance: { shape: 'capsule', fields: 'outlined', shell: 'card' },
-  branding: { logoUrl: 'https://example.com/logo.svg', logoAlt: 'Example' }
+const journey = mountJourney('#onboarding', {
+  apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
+  journey: 'YOUR_JOURNEY_ID',
+  appearance: { shape: 'capsule', fields: 'outlined', shell: 'card' }
 });
 
-await form.ready;
+await journey.ready;
 ```
 
-Use the canonical Flow ID shown in the ProseID workspace. Human-readable publisher and Flow slugs
-are presentation addresses and are not accepted by the SDK, so renaming either cannot break an
-embedded integration.
+The journey shows a start card first. Every start creates a run, so pass `autoStart: true` only
+when the page exists to run the journey. The run is kept in the website's `localStorage`, and a
+returning respondent is offered **Continue where you left off**; pass `resume: false` to turn that
+off. Answers given earlier in the run are filled into later Policy steps and their questions hidden,
+unless ProseID flags them.
 
-After a successful completion, the SDK brings the receipt and optional email controls into view.
-Set `autoFocusCompletion: false` only when the host application provides its own equivalent focus
-or scroll behavior.
+`mountAll()` mounts every element with `data-proseid-journey="…"` and `data-proseid-key="…"`.
 
-The answer-progress rail sits across the absolute top edge of the embedded Flow. It moves with the
-Flow instead of sticking to the viewport, so it cannot float over questions or completion content.
-Set `showProgress: false` to remove the visual top rail and the Guided Assessment or Compliance
-Checklist progress rails. Textual question and checklist counts remain available to respondents.
+### What the server enforces
 
-English and Swedish are bundled. The schema's language is the initial recommendation, while the
-respondent can switch language inside an active Flow. Their choice is saved in browser storage and
-sent with the completed record. Schema-authored labels, help text and choices are not translated by
-the SDK; publish those in the language intended for respondents.
+The renderer runs locally, but ProseID's server enforces the journey's allowed websites, the key's
+organization, every routing decision, validation, the Record, its proof and delivery, and the
+plan's limits. Changing the page or the request headers cannot create a Record without passing the
+Policy, or move a run to a step the journey does not lead to. Each completed Policy step is billed as
+one Record; starting, routing questions and messages are free.
+
+## Events
+
+The target element dispatches bubbling `proseid:*` custom events; the same events can be passed as
+callbacks.
+
+| Event | Callback | Detail |
+| --- | --- | --- |
+| `proseid:ready` | `onReady` | `{ journey }`: title, description, publisher, number of Policies |
+| `proseid:start` | `onStart` | `{ runId, resumed }` |
+| `proseid:step` | `onStep` | `{ type, nodeId, title }` for `question`, `policy`, `message`, `link` and `finish` |
+| `proseid:change` | `onChange` | `{ nodeId, name, value, values }` |
+| `proseid:validation` | `onValidation` | `{ nodeId, valid, status, issues }` |
+| `proseid:record` | `onRecord` | `{ nodeId, recordId, result }`: one Policy step completed |
+| `proseid:receipt` | `onReceipt` | `{ nodeId, status, recordId, email }` |
+| `proseid:complete` | `onComplete` | `{ runId, records }`: the journey reached its end |
+| `proseid:language` | `onLanguage` | `{ language }` |
+| `proseid:error` | `onError` | the `ProseIDError` (callback) or `{ error }` (event) |
 
 ## Appearance and branding
 
-Customization is intentionally bounded so validation states, keyboard focus, mobile layout, field
-semantics, and ProseID attribution retain a dependable visual floor. Use one geometry preset
-(`soft`, `capsule`, `rigid`, or `underline`) or compose the same controls:
+A live journey's theme, appearance and colors come from the journey in ProseID, so the hosted page
+and your embed start from the same look. You can still adjust your mount within bounds:
 
 ```js
-mount('#compliance-form', {
+mountJourney('#onboarding', {
   apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
-  flow: 'flow_01ABCDEF23456789',
+  journey: 'YOUR_JOURNEY_ID',
   appearance: {
     shape: 'rigid',       // soft | capsule | rigid
     fields: 'underline',  // outlined | underline
     shell: 'flat',        // card | flat
     density: 'compact'    // comfortable | compact
   },
-  colors: {
-    accent: '#e23d19',
-    canvas: '#f7f5f1',
-    surface: '#ffffff',
-    ink: '#171918'
-  },
-  branding: {
-    logoUrl: 'https://example.com/brand.svg',
-    logoAlt: 'Example'
-  }
+  colors: { accent: '#e23d19', canvas: '#f7f5f1' },
+  branding: { logoUrl: 'https://example.com/brand.svg', logoAlt: 'Example' }
 });
 ```
 
-`logoUrl` accepts HTTPS images (plus HTTP on localhost) and falls back to the organization logo in
-ProseID. Raw HTML, raw SVG markup, and arbitrary CSS are not accepted.
+Themes are `light`, `charcoal`, `midnight` and `forest`. Color tokens are `accent`, `accentInk`,
+`canvas`, `surface`, `ink`, `copy`, `muted`, `rule`, `success`, `successTint`, `submitInk` and
+`skeletonGlow`; every value must be exactly `#RRGGBB`, and anything else is ignored. `logoUrl`
+accepts HTTPS images (HTTP on localhost) and falls back to the organization's logo. Raw HTML, SVG
+markup and arbitrary CSS are not accepted. `THEME_NAMES` and `COLOR_TOKEN_NAMES` list the accepted
+names.
 
-Themes are selected on the Flow in ProseID so the hosted and embedded renderers begin from the same
-palette. `light` is the default. `charcoal` is neutral and architectural; `midnight` uses a restrained
-ink-blue field; `forest` uses a deep institutional green. The `theme` mount option remains a loading
-and `mountTest` preview fallback; a production manifest supplies the Flow's saved theme.
+ProseID attribution is set on the journey: `full`, `compact` or `hidden`. Hiding it needs the Team
+plan or above; on other plans ProseID shows `compact` instead. The `branding.proseid` mount option is
+only a loading-time preference.
 
-Use `colors` to override the complete renderer palette. Supported tokens are `accent`, `accentInk`,
-`canvas`, `surface`, `ink`, `copy`, `muted`, `rule`, `success`, `successTint`, `submitInk`, and
-`skeletonGlow`. Every value must exactly match `#RRGGBB`. Three-digit hex, alpha hex, CSS functions,
-variables, declarations, and unknown tokens are ignored. Accepted values are assigned only through
-`style.setProperty`; they are never inserted as CSS source text. `COLOR_TOKEN_NAMES` and `THEME_NAMES`
-expose the accepted names for configuration UIs. ProseID attribution uses a fixed readable badge so
-a poor customer palette does not make the trust mark disappear.
+## Language
 
-`full` and `compact` attribution have the standard completion price. `hidden` is the supported
-white-label mode. The publisher selects it on the Flow; the authenticated server returns that
-authoritative mode and frozen price in `manifest.presentation`, and a completed production record is
-billed 25% extra on its base price. Prices use integer microns internally (1,000 microns = US$1) to
-avoid floating-point money; use `completionMicrons / 1000` when displaying USD. The record captures
-the embed source, publishable key,
-origin, SDK version, attribution mode, and pricing components. Test completions are always free.
-The legacy `branding.proseid` mount preference cannot override a production Flow or its billing.
+English and Swedish are bundled. A Policy step is shown in the respondent's chosen language, or in
+its Policy's own language until they pick one. The choice is saved in the browser as
+`proseid_language` and recorded with each Record. Pass `locale` to force one. Policy-authored
+labels and choices are not translated by the SDK.
 
-The renderer runs locally, but the Flow's allowed website origins, validation, attribution mode,
-price, completion debit, encryption, proof, and delivery are enforced by ProseID's server. Changing
-the browser markup or request headers cannot change the server-owned price or create a valid record
-without passing the published schema. ProseID does not expose an arbitrary secret-key endpoint for
-submitting completed answers: use the hosted Flow or this SDK.
+## Test your integration
 
-## Respondent receipt
-
-After a production completion, the SDK asks whether the respondent wants a copy. They enter and
-confirm their own email address; the SDK does not infer a recipient from schema fields. ProseID then
-rebuilds the receipt from the encrypted server record and emails the same co-branded PDF available
-in the hosted flow. Receipt delivery is not billed and a delivery failure never changes the already
-completed record.
-
-The receipt request is checked against the publishable key, exact allowed origin, organisation,
-Flow and completed embed record. It is rate-limited separately. Built-in test completions show that
-email is unavailable because no record is stored and no real message is sent.
-
-## Built-in integration test
-
-Use `mountTest` before publishing a schema. It loads ProseID's server-hosted field gallery with text,
-number, yes/no, select, date, currency, confirmation, field information, placeholders, metadata, and
-conditional UI messages. Validation reaches the real ProseID engine, but completion is simulated:
-nothing is stored, delivered, or billed.
+`mountTest` shows ProseID's built-in test Policy with every field type, real remote validation and
+one conditional field. It needs only a publishable key; nothing is saved, delivered or billed.
 
 ```js
 import { mountTest } from '@alentra/proseid-js-sdk';
 
-const test = mountTest('#compliance-form', {
+const test = mountTest('#sdk-test', {
   apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
-  appearance: 'underline',
-  branding: { proseid: 'compact' }
+  appearance: 'underline'
 });
 
 await test.ready;
 ```
 
-## Events
+## Advanced: a host transport
 
-The target element dispatches bubbling custom events:
-
-- `proseid:ready`
-- `proseid:change`
-- `proseid:validation`
-- `proseid:submit`
-- `proseid:complete`
-- `proseid:receipt`
-- `proseid:language`
-- `proseid:error`
-- `proseid:signing` (reserved for a future signing action)
-
-Matching callbacks can be passed as `onReady`, `onChange`, `onValidation`, `onSubmit`, `onComplete`, `onReceipt`, `onLanguage`, and `onError`.
+`mountStep(target, { transport })` shows one Policy step through your own transport. ProseID's own
+hosted journey page uses it. A transport provides `manifest()`, `validate()`, `complete()` and,
+optionally, `emailReceipt()`; see `StepTransport` and `StepManifest` in `index.d.ts`.
 
 ## Content Security Policy
 
-Allow the ProseID API in `connect-src`. If the browser bundle is loaded from jsDelivr, allow that
-exact CDN in `script-src` too. Styles are installed inside the component's Shadow DOM; hosts with a
-strict `style-src` policy can pass their CSP nonce as the `nonce` mount option.
+Allow the ProseID API in `connect-src`. If you load the bundle from jsDelivr, allow it in
+`script-src`. Styles live inside the Shadow DOM; hosts with a strict `style-src` can pass their CSP
+nonce as the `nonce` option.
 
 ```text
 connect-src 'self' https://proseid.com;
@@ -208,25 +167,9 @@ npm test
 npm run build
 ```
 
-Serve `examples/basic` over HTTP and add its exact localhost origin to the selected ProseID Flow.
-Change `YOUR_PROSEID_PUBLISHABLE_KEY` and `YOUR_FLOW_ID` in the example before loading it.
-`examples/test` needs only a publishable key because the built-in field gallery does not require a published
-schema or a Flow origin allow-list.
-
-## Flow and signing support
-
-The JavaScript SDK embeds all four current Flow experiences:
-
-- **Standard Form** shows the visible questions in one responsive document.
-- **Guided Assessment** validates each current question before moving to a final answer review.
-- **Determination** checks answers as they change, then reveals the authoritative calculated outcome after successful submission.
-- **Compliance Checklist** separates context from explicit controls and requires every yes/no or confirmation control to be reviewed.
-
-Unsigned and basic-signature Flows are supported. For a basic signature, the SDK collects
-the respondent's typed legal name and explicit acknowledgement immediately before completion, then
-sends that evidence through the normal encrypted record pipeline. The provider-neutral
-`signingAdapter` boundary remains available for a future UIP signing action without coupling the
-renderer to UIP.
+Serve `examples/basic` over HTTP, add its exact localhost origin to the journey's websites and go
+live, then set your publishable key and journey ID in the example. `examples/test` needs only a
+publishable key. `examples/preview` renders every experience from local manifests without a server.
 
 ## Licence
 

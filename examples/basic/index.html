@@ -12,16 +12,17 @@
 	</head>
 	<body>
 		<main>
-			<h1>A compliance Flow, without leaving your product.</h1>
-			<div id="proseid-form"></div>
+			<h1>A compliance journey, without leaving your product.</h1>
+			<div id="proseid-journey"></div>
 		</main>
 		<script src="../../dist/proseid.min.js"></script>
 		<script>
-			ProseID.mount('#proseid-form', {
+			ProseID.mountJourney('#proseid-journey', {
 				apiKey: 'YOUR_PROSEID_PUBLISHABLE_KEY',
-				flow: 'YOUR_FLOW_ID',
+				journey: 'YOUR_JOURNEY_ID',
 				apiBase: 'http://localhost:5173',
-				onComplete(result) { console.log('Audit record:', result.recordId); }
+				onRecord(detail) { console.log('Record:', detail.recordId); },
+				onComplete(detail) { console.log('Journey finished:', detail.records); }
 			});
 		</script>
 	</body>

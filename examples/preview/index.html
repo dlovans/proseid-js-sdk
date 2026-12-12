@@ -44,8 +44,9 @@
 		<script>
 			const baseManifest = {
 				ok: true,
-				apiVersion: '2026-07-16',
-				flow: { ref: 'preview', flowType: 'form', title: 'Supplier assurance record', description: 'Document the supplier, review scope, and accountable declaration before the engagement proceeds.', schemaId: 'acme/supplier-assurance', schemaVersion: '1.0.0' },
+				apiVersion: '2026-12-12',
+				journey: { id: 'preview', version: 1, title: 'Supplier onboarding' },
+				step: { nodeId: 'preview', experience: 'form', title: 'Supplier assurance record', description: 'Document the supplier, review scope, and accountable declaration before the engagement proceeds.', schemaId: 'acme/supplier-assurance', schemaVersion: '1.0.0' },
 				publisher: { slug: 'acme', name: 'Northstar Compliance', logo: null },
 				author: { username: 'alex-morgan', verified: true },
 				branding: { proseid: { name: 'ProseID', logo: 'http://127.0.0.1:8091/icon-placeholder.svg', url: 'https://proseid.com' } },
@@ -59,13 +60,13 @@
 			};
 			const manifests = {
 				form: baseManifest,
-				prefilledForm: { ...baseManifest, flow: { ...baseManifest.flow, ref: 'prefilled-form' }, schema: { ...baseManifest.schema, definitions: {
+				prefilledForm: { ...baseManifest, step: { ...baseManifest.step, nodeId: 'prefilled-form' }, schema: { ...baseManifest.schema, definitions: {
 					supplier_name: { ...baseManifest.schema.definitions.supplier_name, value: 'Northstar Components AB' },
 					jurisdiction: { ...baseManifest.schema.definitions.jurisdiction, value: 'Sweden' },
 					review_date: { ...baseManifest.schema.definitions.review_date, value: '2026-09-01' },
 					approved: { ...baseManifest.schema.definitions.approved, value: true }
 				} } },
-				gallery: { ...baseManifest, flow: { ...baseManifest.flow, ref: 'field-gallery', title: 'Complete input gallery', description: 'Exercise every supported ProseID input and its main constraints in one Flow.' }, schema: { ...baseManifest.schema, definitions: {
+				gallery: { ...baseManifest, step: { ...baseManifest.step, nodeId: 'field-gallery', title: 'Complete input gallery', description: 'Exercise every supported ProseID input and its main constraints in one step.' }, schema: { ...baseManifest.schema, definitions: {
 					short_text: { type: 'string', label: 'Short text', required: true, value: 'CRA-2026-041', placeholder: 'Enter a concise value', min_length: 2, max_length: 80, info: 'A standard single-line text input.' },
 					long_text: { type: 'string', label: 'Long explanation', required: true, value: 'The affected connected product was reviewed after a material firmware change. Engineering confirmed the current release, affected versions and responsible owner.', multiline: true, placeholder: 'Describe the relevant facts', max_length: 1200, help: 'Use this for explanations that need more than one line.' },
 					contact_email: { type: 'string', format: 'email', label: 'Contact email', required: true, value: 'reviewer@example.com', placeholder: 'name@example.com' },
@@ -76,76 +77,70 @@
 					material_change: { type: 'boolean', label: 'A material change has occurred', required: true, value: true, info: 'Boolean inputs require an explicit Yes or No answer.' },
 					confirmed: { type: 'attestation', statement: 'I confirm that the information above is accurate.', required: true, value: true }
 				} } },
-				guided: { ...baseManifest, flow: { ...baseManifest.flow, ref: 'guided', flowType: 'guided_assessment', title: 'Supplier risk assessment' }, schema: { ...baseManifest.schema, definitions: {
+				guided: { ...baseManifest, step: { ...baseManifest.step, nodeId: 'guided', experience: 'guided_assessment', title: 'Supplier risk assessment' }, schema: { ...baseManifest.schema, definitions: {
 					supplier_name: baseManifest.schema.definitions.supplier_name,
 					jurisdiction: baseManifest.schema.definitions.jurisdiction,
 					approved: baseManifest.schema.definitions.approved
 				} } },
-				determination: { ...baseManifest, flow: { ...baseManifest.flow, ref: 'determination', flowType: 'determination', title: 'Notification deadline' }, schema: { ...baseManifest.schema, definitions: {
+				determination: { ...baseManifest, step: { ...baseManifest.step, nodeId: 'determination', experience: 'determination', title: 'Notification deadline' }, schema: { ...baseManifest.schema, definitions: {
 					hours_elapsed: { type: 'number', label: 'Hours since awareness', required: true, min: 0, placeholder: '24' },
 					risk_likely: { type: 'boolean', label: 'The incident is likely to risk individuals', required: true },
 					deadline_status: { type: 'string', label: 'Deadline status', readonly: true, visible: true }
 				} } },
-				prefilledDetermination: { ...baseManifest, flow: { ...baseManifest.flow, ref: 'prefilled-determination', flowType: 'determination', title: 'Notification deadline' }, schema: { ...baseManifest.schema, definitions: {
+				prefilledDetermination: { ...baseManifest, step: { ...baseManifest.step, nodeId: 'prefilled-determination', experience: 'determination', title: 'Notification deadline' }, schema: { ...baseManifest.schema, definitions: {
 					hours_elapsed: { type: 'number', label: 'Hours since awareness', required: true, value: 24, min: 0, placeholder: '24' },
 					risk_likely: { type: 'boolean', label: 'The incident is likely to risk individuals', required: true, value: true },
 					deadline_status: { type: 'string', label: 'Deadline status', readonly: true, visible: true }
 				} } },
-				checklist: { ...baseManifest, flow: { ...baseManifest.flow, ref: 'checklist', flowType: 'checklist', title: 'Supplier control review' }, schema: { ...baseManifest.schema, definitions: {
+				checklist: { ...baseManifest, step: { ...baseManifest.step, nodeId: 'checklist', experience: 'checklist', title: 'Supplier control review' }, schema: { ...baseManifest.schema, definitions: {
 					supplier_name: baseManifest.schema.definitions.supplier_name,
 					security_reviewed: { type: 'boolean', label: 'Security evidence has been reviewed', required: true },
 					approved: baseManifest.schema.definitions.approved
 				} } }
 			};
-			const mockFetch = async (url, options = {}) => {
-				const kind = url.includes('field_gallery') ? 'gallery' : url.includes('form_prefilled') ? 'prefilledForm' : url.includes('determination_prefilled') ? 'prefilledDetermination' : url.includes('guided') ? 'guided' : url.includes('determination') ? 'determination' : url.includes('checklist') ? 'checklist' : 'form';
+			const outcome = (manifest, responses) => manifest.step.experience === 'determination'
+				? { status: 'READY', outcomes: [{ fieldId: 'deadline_status', label: 'Deadline status', type: 'string', value: Number(responses.hours_elapsed) <= 72 ? 'Within 72 hours' : 'Late', message: 'Preserve the awareness time and supporting incident evidence.' }], notices: [{ kind: 'advisory', severity: 'notice', message: 'Confirm the applicable authority and official reporting channel.' }] }
+				: manifest.step.experience === 'guided_assessment'
+					? { status: 'READY', outcomes: [{ fieldId: 'assessment_result', label: 'Assessment result', type: 'string', value: 'Review complete', message: 'The recorded answers are ready for the accountable reviewer.' }], notices: [] }
+					: manifest.step.experience === 'checklist'
+						? { status: 'READY', outcomes: [{ fieldId: 'control_status', label: 'Control status', type: 'string', value: 'Checklist complete', message: 'All required controls were reviewed.' }], notices: [] }
+						: null;
+			/** A local step transport: the same contract ProseID's hosted page and embeds use. */
+			const transport = (kind, attribution = 'full') => {
 				const manifest = manifests[kind];
-				if (!options.body) {
-					const attribution = options.headers['x-proseid-attribution'] || 'full';
-					return new Response(JSON.stringify({ ...manifest, presentation: { attribution, whiteLabel: attribution === 'hidden', completionMicrons: attribution === 'hidden' ? 250 : 200, surchargeMicrons: attribution === 'hidden' ? 50 : 0 } }), { status: 200 });
-				}
-				const body = JSON.parse(options.body);
-				if (body.action === 'complete') {
-					const result = manifest.flow.flowType === 'determination'
-						? { status: 'READY', outcomes: [{ fieldId: 'deadline_status', label: 'Deadline status', type: 'string', value: Number(body.responses.hours_elapsed) <= 72 ? 'Within 72 hours' : 'Late', message: 'Preserve the awareness time and supporting incident evidence.' }], notices: [{ kind: 'advisory', severity: 'notice', message: 'Confirm the applicable authority and official reporting channel.' }] }
-						: manifest.flow.flowType === 'guided_assessment'
-							? { status: 'READY', outcomes: [{ fieldId: 'assessment_result', label: 'Assessment result', type: 'string', value: 'Review complete', message: 'The recorded answers are ready for the accountable reviewer.' }], notices: [] }
-							: manifest.flow.flowType === 'checklist'
-								? { status: 'READY', outcomes: [{ fieldId: 'control_status', label: 'Control status', type: 'string', value: 'Checklist complete', message: 'All required controls were reviewed.' }], notices: [] }
-								: null;
-					return new Response(JSON.stringify({ ok: true, status: 'completed', recordId: 'preview_audit_record', duplicate: false, delivered: { email: true, webhook: false }, nextAction: null, result }), { status: 200 });
-				}
-				if (body.action === 'email_receipt') return new Response(JSON.stringify({ ok: true, status: 'sent' }), { status: 200 });
-				const editable = Object.entries(manifest.schema.definitions).filter(([, definition]) => definition.readonly !== true);
-				const missing = editable.filter(([name, definition]) => definition.required && (body.responses[name] === '' || body.responses[name] == null || (definition.type === 'attestation' && body.responses[name] !== true)));
-				const definitions = manifest.flow.flowType === 'determination' ? { ...manifest.schema.definitions, deadline_status: { ...manifest.schema.definitions.deadline_status, value: Number(body.responses.hours_elapsed) <= 72 ? 'Within 72 hours' : 'Late' } } : manifest.schema.definitions;
-				return new Response(JSON.stringify({ ok: true, valid: missing.length === 0, status: missing.length ? 'INCOMPLETE' : 'READY', definitions, issues: missing.map(([name]) => ({ field_id: name, severity: 'error', kind: 'missing_required', trigger: 'correction' })) }), { status: 200 });
+				return {
+					manifest: async () => ({ ...manifest, presentation: { attribution } }),
+					async validate(_nodeId, responses) {
+						const editable = Object.entries(manifest.schema.definitions).filter(([, definition]) => definition.readonly !== true);
+						const missing = editable.filter(([name, definition]) => definition.required && (responses[name] === '' || responses[name] == null || (definition.type === 'attestation' && responses[name] !== true)));
+						const definitions = manifest.step.experience === 'determination' ? { ...manifest.schema.definitions, deadline_status: { ...manifest.schema.definitions.deadline_status, value: Number(responses.hours_elapsed) <= 72 ? 'Within 72 hours' : 'Late' } } : manifest.schema.definitions;
+						return { ok: true, valid: missing.length === 0, status: missing.length ? 'INCOMPLETE' : 'READY', definitions, issues: missing.map(([name]) => ({ field_id: name, severity: 'error', kind: 'missing_required', trigger: 'correction' })) };
+					},
+					complete: async (_nodeId, _recordId, responses, effectiveAt) => ({ ok: true, status: 'completed', recordId: 'preview_audit_record', effectiveAt, logicVersion: null, temporalRange: null, duplicate: false, delivered: { email: true, webhook: false }, result: outcome(manifest, responses) }),
+					emailReceipt: async () => ({ ok: true, status: 'sent' })
+				};
 			};
-			const base = { apiKey: `proseid_pk_${'a'.repeat(40)}`, fetch: mockFetch };
-			ProseID.mount('#form-comfortable', {
-				...base,
-				flow: 'flow_form_density_comfortable_preview',
+			ProseID.mountStep('#form-comfortable', {
+				transport: transport('form'),
 				appearance: { shape: 'soft', fields: 'outlined', shell: 'card', density: 'comfortable' },
 				theme: 'light'
 			});
-			ProseID.mount('#form-compact', {
-				...base,
-				flow: 'flow_form_density_compact_preview',
+			ProseID.mountStep('#form-compact', {
+				transport: transport('form'),
 				appearance: { shape: 'soft', fields: 'outlined', shell: 'card', density: 'compact' },
 				theme: 'light'
 			});
-			ProseID.mount('#form-custom', {
-				...base,
-				flow: 'flow_form_custom_preview',
+			ProseID.mountStep('#form-custom', {
+				transport: transport('form'),
 				appearance: 'soft',
 				theme: 'light',
 				colors: { accent: '#7357ff', accentInk: '#5138cf', canvas: '#f4f2ff', surface: '#ffffff', ink: '#17152a', copy: '#54506b', muted: '#76728a', rule: '#ded9f2', success: '#167653', successTint: '#e8f5ef', submitInk: '#ffffff', skeletonGlow: '#ffffff' }
 			});
-			ProseID.mount('#field-gallery', { ...base, flow: 'flow_field_gallery_preview', appearance: 'soft', theme: 'light' });
-			ProseID.mount('#guided-capsule', { ...base, flow: 'flow_guided_capsule_preview', appearance: 'capsule', theme: 'charcoal', branding: { proseid: 'compact' } });
-			ProseID.mount('#guided-rigid', { ...base, flow: 'flow_guided_rigid_preview', appearance: { shape: 'rigid', density: 'compact' }, theme: 'light' });
-			ProseID.mount('#determination-rigid', { ...base, flow: 'flow_determination_rigid_preview', appearance: { shape: 'rigid', density: 'compact' }, theme: 'midnight', showProgress: false, branding: { logoUrl: 'http://127.0.0.1:8091/examples/preview/icon-placeholder.svg', logoAlt: 'Northstar symbol' } });
-			ProseID.mount('#determination-soft', { ...base, flow: 'flow_determination_prefilled_preview', appearance: 'soft', theme: 'light' });
+			ProseID.mountStep('#field-gallery', { transport: transport('gallery'), appearance: 'soft', theme: 'light' });
+			ProseID.mountStep('#guided-capsule', { transport: transport('guided', 'compact'), appearance: 'capsule', theme: 'charcoal', branding: { proseid: 'compact' } });
+			ProseID.mountStep('#guided-rigid', { transport: transport('guided'), appearance: { shape: 'rigid', density: 'compact' }, theme: 'light' });
+			ProseID.mountStep('#determination-rigid', { transport: transport('determination'), appearance: { shape: 'rigid', density: 'compact' }, theme: 'midnight', showProgress: false, branding: { logoUrl: 'http://127.0.0.1:8091/examples/preview/icon-placeholder.svg', logoAlt: 'Northstar symbol' } });
+			ProseID.mountStep('#determination-soft', { transport: transport('prefilledDetermination'), appearance: 'soft', theme: 'light' });
 			const completion = {
 				ok: true,
 				status: 'completed',
@@ -155,12 +150,10 @@
 				temporalRange: null,
 				duplicate: false,
 				delivered: { email: false, webhook: false },
-				nextAction: null,
 				result: { status: 'READY', outcomes: [{ fieldId: 'deadline_status', label: 'Deadline status', type: 'string', value: 'Within 72 hours', message: 'Preserve the awareness time and supporting incident evidence.' }], notices: [{ kind: 'advisory', severity: 'notice', message: 'Confirm the applicable authority and official reporting channel.' }] }
 			};
-			const mountCompletion = (selector, options) => ProseID.mount(selector, {
-				...base,
-				flow: `flow_determination_${options.theme}_complete_preview`,
+			const mountCompletion = (selector, options) => ProseID.mountStep(selector, {
+				transport: transport('determination'),
 				locale: 'en',
 				autoFocusCompletion: false,
 				initialCompletion: completion,
@@ -175,8 +168,8 @@
 				theme: 'light',
 				colors: { accent: '#7357ff', accentInk: '#5138cf', canvas: '#f4f2ff', surface: '#ffffff', ink: '#17152a', copy: '#54506b', muted: '#76728a', rule: '#ded9f2', success: '#167653', successTint: '#e8f5ef', submitInk: '#ffffff', skeletonGlow: '#ffffff' }
 			});
-			ProseID.mount('#checklist-underline', { ...base, flow: 'flow_checklist_underline_preview', appearance: 'underline', theme: 'forest', branding: { proseid: 'hidden' } });
-			ProseID.mount('#checklist-capsule', { ...base, flow: 'flow_checklist_capsule_preview', appearance: { preset: 'capsule', density: 'compact' }, theme: 'charcoal', branding: { proseid: 'compact' } });
+			ProseID.mountStep('#checklist-underline', { transport: transport('checklist', 'hidden'), appearance: 'underline', theme: 'forest', branding: { proseid: 'hidden' } });
+			ProseID.mountStep('#checklist-capsule', { transport: transport('checklist', 'compact'), appearance: { preset: 'capsule', density: 'compact' }, theme: 'charcoal', branding: { proseid: 'compact' } });
 		</script>
 	</body>
 </html>

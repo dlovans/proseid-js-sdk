@@ -1,5 +1,5 @@
 export type ThemeName = 'light' | 'charcoal' | 'midnight' | 'forest';
-export interface FlowColors {
+export interface Colors {
 	accent?: string;
 	accentInk?: string;
 	canvas?: string;
@@ -13,8 +13,10 @@ export interface FlowColors {
 	submitInk?: string;
 	skeletonGlow?: string;
 }
-export type FlowType = 'form' | 'guided_assessment' | 'determination' | 'checklist';
+/** How a Policy step is shown. */
+export type Experience = 'form' | 'guided_assessment' | 'determination' | 'checklist';
 export type AppearancePreset = 'soft' | 'capsule' | 'rigid' | 'underline';
+export type Attribution = 'full' | 'compact' | 'hidden';
 export interface Appearance {
 	preset?: AppearancePreset;
 	shape?: 'soft' | 'capsule' | 'rigid';
@@ -26,25 +28,20 @@ export interface Branding {
 	/** Safe HTTPS image URL. Falls back to the publisher's ProseID organization logo. */
 	logoUrl?: string;
 	logoAlt?: string;
-	/** Preview/loading preference. A production Flow's saved attribution is authoritative. */
-	proseid?: 'full' | 'compact' | 'hidden';
-}
-
-export interface SigningAdapter {
-	sign(nextAction: Record<string, unknown>, context: { manifest: EmbedManifest; values: Record<string, unknown> }): Promise<unknown>;
+	/** Loading/test preference. A live journey's saved attribution, as its plan allows, is authoritative. */
+	proseid?: Attribution;
 }
 
 /**
- * Advanced renderer transport. ProseID's hosted runtime uses this interface so the public hosted
- * Flow and third-party embeds share one renderer while retaining separate server trust boundaries.
+ * Where one Policy step comes from and where its answers go. ProseID's hosted journey page, the
+ * embedded journey and the test Policy each supply one; the renderer is the same.
  */
-export interface FlowTransport {
-	manifest(attemptId: string, signal?: AbortSignal): Promise<EmbedManifest>;
-	validate(flowRef: string, responses: Record<string, unknown>, effectiveAt: string, language: string, signal?: AbortSignal): Promise<ValidationResult>;
-	complete(flowRef: string, recordId: string, responses: Record<string, unknown>, effectiveAt: string, signature?: unknown, language?: string, signal?: AbortSignal): Promise<CompletionResult>;
-	prepareSigning?(flowRef: string, recordId: string, responses: Record<string, unknown>, effectiveAt: string, signal?: AbortSignal): Promise<Record<string, unknown>>;
-	emailReceipt?(flowRef: string, recordId: string, email: string, signal?: AbortSignal): Promise<unknown>;
-	setAttribution?(value: 'full' | 'compact' | 'hidden'): void;
+export interface StepTransport {
+	manifest(signal?: AbortSignal): Promise<StepManifest>;
+	validate(nodeId: string, responses: Record<string, unknown>, effectiveAt: string, language: string, signal?: AbortSignal): Promise<ValidationResult>;
+	complete(nodeId: string, recordId: string, responses: Record<string, unknown>, effectiveAt: string, signature?: unknown, language?: string, signal?: AbortSignal): Promise<CompletionResult>;
+	emailReceipt?(nodeId: string, recordId: string, email: string, signal?: AbortSignal): Promise<unknown>;
+	setAttribution?(value: Attribution): void;
 }
 
 export interface ValidationResult {
@@ -55,60 +52,111 @@ export interface ValidationResult {
 	issues: Array<Record<string, unknown>>;
 }
 
-export interface MountOptions {
-	/** Canonical Flow ID shown in the ProseID workspace. */
-	flow: string;
-	/** Browser-safe `proseid_pk_…` key identifying the organization that owns the Flow. */
-	apiKey?: string;
-	/** Advanced: use a trusted host adapter instead of the public embed API. */
-	transport?: FlowTransport;
-	/** Stable attempt/Record identifier supplied by a trusted host. */
-	recordId?: string;
-	/** Respondent-safe values restored by the host, for example from a browser-bound draft. */
-	initialValues?: Record<string, unknown> | null;
-	/** A completed attempt restored by the host. It is rendered without re-submitting. */
-	initialCompletion?: CompletionResult | null;
+/** Options shared by every mount. */
+export interface DisplayOptions {
 	apiBase?: string;
-	/** Curated loading/test fallback. A production Flow's saved theme is authoritative. */
+	/** Curated loading/test fallback. A live journey's saved theme is authoritative. */
 	theme?: ThemeName;
 	/** Optional palette overrides. Only exact six-digit hex values such as #1a2b3c are accepted. */
-	colors?: FlowColors;
+	colors?: Colors;
 	appearance?: AppearancePreset | Appearance;
 	branding?: Branding;
 	/** CSP nonce applied to the SDK's Shadow DOM style fallback. */
 	nonce?: string;
 	validateDelay?: number;
+	/** Force a language. Otherwise the respondent's choice, then the Policy's own language. */
 	locale?: 'en' | 'sv' | string;
 	messages?: Record<string, unknown>;
 	submitLabel?: string;
-	signingAdapter?: SigningAdapter;
-	/** Deprecated compatibility option. Direct rendering does not use an iframe loading policy. */
-	loading?: 'eager' | 'lazy';
-	/** Deprecated compatibility option. The Flow title comes from its published manifest. */
-	title?: string;
 	/** Bring the completion and optional receipt-email panel into view. Defaults to true. */
 	autoFocusCompletion?: boolean;
-	/** Show the top answer-progress rail and flow-specific progress rails. Defaults to true. */
+	/** Show the answer-progress rails. Defaults to true. */
 	showProgress?: boolean;
-	onReady?: (detail: { manifest: EmbedManifest }) => void;
+}
+
+export interface StepEvents {
+	onReady?: (detail: { manifest: StepManifest }) => void;
 	onChange?: (detail: { name: string; value: unknown; values: Record<string, unknown> }) => void;
 	onValidation?: (detail: { valid: boolean; status: string; issues: unknown[] }) => void;
 	onSubmit?: (detail: { values: Record<string, unknown> }) => void;
-	onSigning?: (detail: { mode: string; signature?: unknown; nextAction?: Record<string, unknown> }) => void;
+	onSigning?: (detail: { mode: string; signature?: unknown }) => void;
+	/** The step was completed: one Record. */
 	onComplete?: (result: CompletionResult) => void;
 	onReceipt?: (result: ReceiptResult) => void;
 	onLanguage?: (detail: { language: 'en' | 'sv' }) => void;
-	onError?: (error: Error) => void;
+	onError?: (error: ProseIDError) => void;
 }
 
-export interface EmbedManifest {
-	apiVersion: string;
-	flow: { ref: string; flowType: FlowType; title: string; description: string; schemaId: string; schemaVersion: string; effectiveAt: string; language?: 'en' | 'sv'; temporalContext?: { effective_at: string; logic_version: string | null; valid_range: [string | null, string | null] | null } | null; completionBinding?: string };
+export interface StepOptions extends DisplayOptions, StepEvents {
+	transport: StepTransport;
+	/** Stable Record identifier supplied by a trusted host. */
+	recordId?: string;
+	/** Respondent-safe values restored by the host, for example answers carried from earlier steps. */
+	initialValues?: Record<string, unknown> | null;
+	/** A completed step restored by the host. It is shown without completing again. */
+	initialCompletion?: CompletionResult | null;
+}
+
+export interface TestOptions extends DisplayOptions, StepEvents {
+	/** Browser-safe `proseid_pk_…` key of your organization. */
+	apiKey: string;
+}
+
+export interface JourneyRecord { nodeId: string; recordId: string; title: string }
+
+export interface JourneyOptions extends DisplayOptions {
+	/** The journey's ID, as shown in the ProseID workspace. */
+	journey: string;
+	/** Browser-safe `proseid_pk_…` key of the organization that owns the journey. */
+	apiKey: string;
+	/** Start a run on mount instead of showing the start card. Every start creates a run. Defaults to false. */
+	autoStart?: boolean;
+	/** Keep the run in this website's localStorage and offer to continue it. Defaults to true. */
+	resume?: boolean;
+	onReady?: (detail: { journey: JourneySummary }) => void;
+	onStart?: (detail: { runId: string; resumed: boolean }) => void;
+	onStep?: (detail: { type: 'question' | 'policy' | 'message' | 'link' | 'finish'; nodeId: string | null; title: string }) => void;
+	onChange?: (detail: { nodeId: string; name: string; value: unknown; values: Record<string, unknown> }) => void;
+	onValidation?: (detail: { nodeId: string; valid: boolean; status: string; issues: unknown[] }) => void;
+	/** A Policy step was completed: one Record. */
+	onRecord?: (detail: { nodeId: string; recordId: string; result: RecordedResult }) => void;
+	onReceipt?: (detail: ReceiptResult & { nodeId: string }) => void;
+	/** The journey reached its end. */
+	onComplete?: (detail: { runId: string; records: JourneyRecord[] }) => void;
+	onLanguage?: (detail: { language: 'en' | 'sv' }) => void;
+	onError?: (error: ProseIDError) => void;
+}
+
+export interface JourneySummary {
+	id: string;
+	status: 'live' | 'paused';
+	title: string;
+	description: string;
+	policies: number;
+	questions: number;
+	language: 'en' | 'sv';
 	publisher: { slug: string; name: string; logo: string | null };
-	author?: {
-		username: string;
-		verified: boolean;
-	} | null;
+	presentation: { theme?: ThemeName; appearance?: Appearance; colors?: Colors; attribution: Attribution };
+}
+
+export interface StepManifest {
+	apiVersion: string;
+	/** The journey this step belongs to; null for the test Policy and the editor preview. */
+	journey: { id: string; version: number | null; title: string } | null;
+	step: {
+		nodeId: string;
+		experience: Experience;
+		title: string;
+		description: string;
+		schemaId: string;
+		schemaVersion: string;
+		effectiveAt: string;
+		temporalContext?: { effective_at: string; logic_version: string | null; valid_range: [string | null, string | null] | null } | null;
+		completionBinding?: string;
+		language?: 'en' | 'sv';
+	};
+	publisher: { slug: string; name: string; logo: string | null };
+	author?: { username: string; verified: boolean } | null;
 	schema: {
 		title?: string;
 		description?: string;
@@ -122,19 +170,13 @@ export interface EmbedManifest {
 		definitions: Record<string, Record<string, unknown>>;
 	};
 	branding: { proseid: { name: string; logo: string; url: string } };
-	/** Frozen Flow price. Monetary fields are integer microns: 1,000 microns = US$1. */
-	presentation: { theme?: ThemeName; colors?: FlowColors; appearance?: Appearance; attribution: 'full' | 'compact' | 'hidden'; whiteLabel: boolean; completionMicrons: number; surchargeMicrons: number; testMode?: boolean };
+	presentation: { theme?: ThemeName; colors?: Colors; appearance?: Appearance; attribution: Attribution; testMode?: boolean };
 	capabilities: {
 		validation: 'remote';
 		auditRecord: boolean;
 		receiptEmail: boolean;
 		testMode?: boolean;
-		signing: {
-			requested: boolean;
-			available: boolean;
-			provider: string | null;
-			mode: 'none' | 'basic' | 'coming_soon' | string;
-		};
+		signing: { requested: boolean; available: boolean; mode: 'none' | 'basic' };
 	};
 }
 
@@ -167,24 +209,32 @@ export interface CompletionResult {
 	logicVersion: string | null;
 	temporalRange: [string | null, string | null] | null;
 	duplicate: boolean;
-	delivered: { email: boolean; webhook: boolean };
-	nextAction: Record<string, unknown> | null;
+	delivered: { email: boolean; webhook?: boolean };
 	/** Authoritative calculated output returned by the server after the Record is created. */
 	result: RecordedResult;
 	test?: boolean;
 }
 
 export declare class ProseIDError extends Error { code: string; status: number; details: Record<string, unknown>; }
-export declare class ProseIDForm {
-	readonly ready: Promise<ProseIDForm>;
+export declare class ProseIDStep {
+	readonly ready: Promise<ProseIDStep>;
 	readonly valid: boolean;
-	readonly manifest: EmbedManifest;
+	readonly manifest: StepManifest;
 	validate(): Promise<unknown>;
+	destroy(): void;
+}
+export declare class ProseIDJourney {
+	/** Resolves once the start card, the resumed run or a failure screen is showing. */
+	readonly ready: Promise<ProseIDJourney>;
+	readonly summary: JourneySummary | null;
+	start(): Promise<void>;
+	resume(): Promise<void>;
 	destroy(): void;
 }
 export declare const VERSION: string;
 export declare const THEME_NAMES: readonly ThemeName[];
-export declare const COLOR_TOKEN_NAMES: readonly (keyof FlowColors)[];
-export declare function mount(target: string | Element, options: MountOptions): ProseIDForm;
-export declare function mountTest(target: string | Element, options: Omit<MountOptions, 'flow'> & { flow?: never }): ProseIDForm;
-export declare function mountAll(defaults?: Partial<MountOptions>): ProseIDForm[];
+export declare const COLOR_TOKEN_NAMES: readonly (keyof Colors)[];
+export declare function mountJourney(target: string | Element, options: JourneyOptions): ProseIDJourney;
+export declare function mountStep(target: string | Element, options: StepOptions): ProseIDStep;
+export declare function mountTest(target: string | Element, options: TestOptions): ProseIDStep;
+export declare function mountAll(defaults?: Partial<JourneyOptions>): ProseIDJourney[];
