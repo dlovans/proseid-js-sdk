@@ -44,6 +44,8 @@ function server(overrides = {}) {
 			return response({ ok: true, valid, status: valid ? 'READY' : 'INCOMPLETE', definitions: policy.policy.schema.definitions, issues: [] });
 		}
 		if (body.action === 'complete') {
+			// Like the server: a completion without its one-time receipt capability is refused.
+			if (!/^[A-Za-z0-9_-]{40,128}$/.test(body.receiptCapability ?? '')) return response({ ok: false, error: 'bad_request' }, 400);
 			const items = [{ nodeId: 'intake', recordId: `j-${RUN}-intake`, title: 'Client intake' }];
 			return response({
 				ok: true, recordId: items[0].recordId, duplicate: false, delivered: { email: false },
@@ -123,8 +125,8 @@ describe('Embedded journeys', () => {
 
 		const completion = calls.find((c) => c.body?.action === 'complete').body;
 		expect(completion).toMatchObject({ token: TOKEN, nodeId: 'intake', completionBinding: 'b'.repeat(43), responses: { full_name: 'Ada Lovelace', country: 'Sweden' } });
-		// A journey sends one email for the whole run, so no per-Record receipt is set up.
-		expect(completion.receiptCapability).toBeUndefined();
+		// The run requires a one-time receipt capability; the journey never uses it (one email covers the run).
+		expect(completion.receiptCapability).toMatch(/^[A-Za-z0-9_-]{40,128}$/);
 		expect(calls.filter((c) => c.body?.action === 'validate').every((c) => c.body.token === TOKEN && c.body.nodeId === 'intake')).toBe(true);
 		// The run finished on this step: straight to the finish screen, no "Submission complete" in between.
 		await vi.waitFor(() => expect(root().querySelector('h1')?.textContent).toBe('All set'));
@@ -304,6 +306,7 @@ describe('A journey across several Policies', () => {
 				return response(run(intake));
 			}
 			if (body?.action === 'validate') return response({ ok: true, valid: Boolean(body.responses.full_name), status: 'READY', definitions: policy.policy.schema.definitions, issues: [] });
+			if (body?.action === 'complete' && !/^[A-Za-z0-9_-]{40,128}$/.test(body.receiptCapability ?? '')) return response({ ok: false, error: 'bad_request' }, 400);
 			if (body?.action === 'complete' && body.nodeId === 'intake') {
 				const items = [{ nodeId: 'intake', recordId: 'rec_intake_1', title: 'Client intake' }];
 				return response({ ok: true, recordId: 'rec_intake_1', result: risk, because: { label: 'Risk level', value: 'High' }, state: run(kyc, { items }) });
