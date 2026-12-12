@@ -2,7 +2,7 @@ import { ProseIDError } from './errors.js';
 import { messagesFor } from './i18n.js';
 import { normalizeAttribution } from './presentation.js';
 import { normalizeLocale, readLocalePreference } from './form/lifecycle/preferences.js';
-import { load, seedValues } from './form/lifecycle/load.js';
+import { load, seedValues, needsMountCheck } from './form/lifecycle/load.js';
 import { setLocale, renderLanguageSelector } from './form/lifecycle/language.js';
 import { applyTheme, applyAppearance } from './form/rendering/appearance.js';
 import { installStyles, renderLoading, renderForm } from './form/rendering/shell.js';
@@ -95,6 +95,7 @@ export class ProseIDStep {
 	renderLoading() { return renderLoading.call(this); }
 	load() { return load.call(this); }
 	seedValues() { return seedValues.call(this); }
+	needsMountCheck() { return needsMountCheck.call(this); }
 	setLocale(locale) { return setLocale.call(this, locale); }
 	renderLanguageSelector() { return renderLanguageSelector.call(this); }
 	brand(publisher) { return brand.call(this, publisher); }

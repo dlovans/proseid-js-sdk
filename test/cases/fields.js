@@ -68,6 +68,7 @@ export function fieldsTests() {
 			}));
 		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
+		await instance.validate();
 		const root = document.querySelector('#form').shadowRoot;
 		const choices = [...root.querySelectorAll('input[type="radio"][name="in_scope"]')];
 		expect(choices).toHaveLength(2);

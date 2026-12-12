@@ -61,7 +61,6 @@ describe('SDK mount lifecycle', () => {
 	it('aborts an outdated request and ignores its late result after newer answers validate', async () => {
 		const pending = [];
 		const api = transport({ validate: vi.fn()
-			.mockResolvedValueOnce(validation())
 			.mockImplementation((ref, responses, date, locale, signal) => new Promise((resolve) => {
 				pending.push({ resolve, signal });
 			})) });
@@ -87,7 +86,6 @@ describe('SDK mount lifecycle', () => {
 		let finish;
 		let signal;
 		const api = transport({ validate: vi.fn()
-			.mockResolvedValueOnce(validation())
 			.mockImplementation((ref, responses, date, locale, requestSignal) => {
 				signal = requestSignal;
 				return new Promise((resolve) => { finish = resolve; });

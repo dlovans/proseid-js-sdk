@@ -88,17 +88,17 @@ export function guidedValidationTests() {
 		input.value = 'x';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		await vi.waitFor(() => expect(root.querySelector('.field .error').textContent).toContain('too short'));
-		expect(transport.validate).toHaveBeenCalledTimes(1);
+		expect(transport.validate).toHaveBeenCalledTimes(0);
 		root.querySelector('.guided-navigation .primary-action').click();
-		expect(transport.validate).toHaveBeenCalledTimes(1);
+		expect(transport.validate).toHaveBeenCalledTimes(0);
 		expect(instance.guidedPhase).toBe('questions');
 
 		input.value = 'Ada';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
-		await vi.waitFor(() => expect(transport.validate).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(transport.validate).toHaveBeenCalledTimes(1));
 		root.querySelector('.guided-navigation .primary-action').click();
 		await vi.waitFor(() => expect(instance.guidedPhase).toBe('review'));
-		expect(transport.validate).toHaveBeenCalledTimes(2);
+		expect(transport.validate).toHaveBeenCalledTimes(1);
 	});
 
 	it('checks a locally valid typed answer sooner without overriding an explicit validation delay', async () => {
@@ -149,7 +149,6 @@ export function guidedValidationTests() {
 		const transport = {
 			manifest: vi.fn().mockResolvedValue(guided),
 			validate: vi.fn()
-				.mockResolvedValueOnce({ ok: true, valid: false, status: 'INCOMPLETE', definitions: guided.schema.definitions, issues: [] })
 				.mockImplementationOnce(() => liveResult),
 			complete: vi.fn(),
 			emailReceipt: vi.fn()
@@ -160,11 +159,11 @@ export function guidedValidationTests() {
 		const input = root.querySelector('input[name="name"]');
 		input.value = 'Ada';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
-		await vi.waitFor(() => expect(transport.validate).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(transport.validate).toHaveBeenCalledTimes(1));
 		root.querySelector('.guided-navigation .primary-action').click();
-		expect(transport.validate).toHaveBeenCalledTimes(2);
+		expect(transport.validate).toHaveBeenCalledTimes(1);
 		resolveLive({ ok: true, valid: true, status: 'READY', definitions: guided.schema.definitions, issues: [] });
 		await vi.waitFor(() => expect(instance.guidedPhase).toBe('review'));
-		expect(transport.validate).toHaveBeenCalledTimes(2);
+		expect(transport.validate).toHaveBeenCalledTimes(1);
 	});
 }

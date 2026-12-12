@@ -115,7 +115,6 @@ export function recordedExperiencesTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(signedManifest))
 			.mockImplementationOnce(() => response({ ok: true, valid: true, status: 'READY', definitions: signedManifest.schema.definitions, issues: [] }))
-			.mockImplementationOnce(() => response({ ok: true, valid: true, status: 'READY', definitions: signedManifest.schema.definitions, issues: [] }))
 			.mockImplementationOnce(() => response({ ok: true, status: 'completed', recordId: 'signed_record', duplicate: false, delivered: { email: false, webhook: false } }));
 		const complete = vi.fn();
 		const signing = vi.fn();
@@ -138,8 +137,8 @@ export function recordedExperiencesTests() {
 		expect(signing).toHaveBeenCalledWith(expect.objectContaining({
 			mode: 'basic', signature: { kind: 'basic', typed_name: 'Ada Lovelace', acknowledged: true }
 		}));
-		expect(fetch).toHaveBeenCalledTimes(4);
-		const completionRequest = JSON.parse(fetch.mock.calls[3][1].body);
+		expect(fetch).toHaveBeenCalledTimes(3);
+		const completionRequest = JSON.parse(fetch.mock.calls[2][1].body);
 		expect(completionRequest.action).toBe('complete');
 		expect(completionRequest.signature).toEqual({ kind: 'basic', typed_name: 'Ada Lovelace', acknowledged: true });
 	});

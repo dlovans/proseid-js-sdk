@@ -35,7 +35,11 @@ export async function load() {
 			this.renderComplete(this.options.initialCompletion);
 			return this;
 		}
-		await this.validate();
+		if (this.needsMountCheck()) await this.validate();
+		else {
+			this.updateSubmitState();
+			this.settleValidation();
+		}
 		return this;
 	} catch (error) {
 		this.renderFatal(error);
@@ -56,6 +60,18 @@ export function seedValues() {
 		if (definition?.type === 'attestation' && value !== true) value = false;
 		this.values[name] = value;
 	}
+}
+
+/**
+ * The step arrives evaluated for empty answers, so a check on mount only adds a round trip, unless
+ * answers were carried in (they must be checked) or nothing is visibly missing (only the server can
+ * then say whether the step is ready).
+ */
+export function needsMountCheck() {
+	const definitions = this.manifest.schema?.definitions || {};
+	const seeded = Object.keys(this.options.initialValues || {})
+		.some((name) => definitions[name] && definitions[name].readonly !== true && this.options.initialValues[name] !== undefined);
+	return seeded || this.validationProblems().length === 0;
 }
 
 export const EXPERIENCES = new Set(['form', 'guided_assessment', 'determination', 'checklist']);

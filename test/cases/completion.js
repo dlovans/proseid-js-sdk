@@ -23,7 +23,6 @@ export function completionTests() {
 		const pendingReceipt = new Promise((resolve) => { resolveReceipt = resolve; });
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
-			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }))
 			.mockImplementationOnce(() => response({ ok: true, valid: true, status: 'READY', definitions: manifest.schema.definitions, issues: [] }))
 			.mockImplementationOnce(() => pendingCompletion)
 			.mockImplementationOnce(() => pendingReceipt);
@@ -73,7 +72,7 @@ export function completionTests() {
 			status: 'sent', recordId: 'audit_123', email: 'respondent@example.com'
 		})));
 		expect(root.querySelector('.receipt-status').textContent).toContain('respondent@example.com');
-		const receiptRequest = JSON.parse(fetch.mock.calls[4][1].body);
+		const receiptRequest = JSON.parse(fetch.mock.calls[3][1].body);
 		expect(receiptRequest).toEqual({
 			action: 'email_receipt', nodeId: 'step_1', recordId: 'audit_123', email: 'respondent@example.com'
 		});

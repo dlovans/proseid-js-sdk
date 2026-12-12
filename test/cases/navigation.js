@@ -6,13 +6,13 @@ import { manifest, response, API_KEY } from '../support/fixtures.js';
 export function navigationTests() {
 	it('renders the co-branded manifest and leaves submit available to reveal missing answers', async () => {
 		const fetch = vi.fn()
-			.mockImplementationOnce(() => response(manifest))
-			.mockImplementationOnce(() => response({ ok: true, valid: false, status: 'INCOMPLETE', definitions: manifest.schema.definitions, issues: [] }));
+			.mockImplementationOnce(() => response(manifest));
 		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
 		await instance.ready;
 		expect(fetch.mock.calls[0][1].headers['x-proseid-key']).toBe(API_KEY);
 		expect(fetch.mock.calls[0][1].headers['x-proseid-embed-origin']).toBe(location.origin);
-		expect(JSON.parse(fetch.mock.calls[1][1].body).effectiveAt).toBe('2026-07-16');
+		// The step arrives evaluated for empty answers: nothing is checked until there is an answer.
+		expect(fetch).toHaveBeenCalledTimes(1);
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('h1').textContent).toBe('Client intake');
 		expect(root.textContent).toContain('Acme Legal');
@@ -82,10 +82,13 @@ export function navigationTests() {
 		const fetch = vi.fn()
 			.mockImplementationOnce(() => response(manifest))
 			.mockImplementationOnce(() => response({ ok: false, error: 'step_changed' }, 409));
-		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch, validateDelay: 0 });
 		await instance.ready;
 		const root = document.querySelector('#form').shadowRoot;
-		expect(root.querySelector('.form-error').hidden).toBe(false);
+		const name = root.querySelector('input[name="full_name"]');
+		name.value = 'Ada Lovelace';
+		name.dispatchEvent(new Event('input', { bubbles: true }));
+		await vi.waitFor(() => expect(root.querySelector('.form-error').hidden).toBe(false));
 		expect(root.textContent).toContain('Reload before continuing');
 		expect(root.querySelector('button[type="submit"]').disabled).toBe(true);
 	});

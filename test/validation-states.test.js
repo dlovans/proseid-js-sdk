@@ -104,3 +104,30 @@ describe('a check always ends', () => {
 		expect(step.validationScheduled).toBe(false);
 	});
 });
+
+describe('the check on mount', () => {
+	const facts = { hours: { type: 'number', label: 'Hours', required: true }, risk: { type: 'boolean', label: 'Risk', required: true } };
+
+	it('is skipped when nothing is carried in: the step arrives evaluated for empty answers', async () => {
+		const { step, root, transport } = setup('determination', facts);
+		await step.ready;
+		expect(transport.validate).not.toHaveBeenCalled();
+		expect(activity(root).classList.contains('evaluating')).toBe(false);
+		expect(activity(root).textContent).not.toMatch(/Preparing/);
+		expect(root.querySelector('.validation-navigator').dataset.state).toBe('needed');
+		expect(root.querySelector('button[type="submit"]').disabled).toBe(false);
+	});
+
+	it('still runs when answers are carried in', async () => {
+		const { step, transport } = setup('determination', facts, { initialValues: { hours: 24 } });
+		await step.ready;
+		expect(transport.validate).toHaveBeenCalledTimes(1);
+		expect(transport.validate.mock.calls[0][1]).toMatchObject({ hours: 24 });
+	});
+
+	it('still runs when nothing is visibly missing, so the step can say it is ready', async () => {
+		const { step, transport } = setup('form', { note: { type: 'string', label: 'Note' } });
+		await step.ready;
+		expect(transport.validate).toHaveBeenCalledTimes(1);
+	});
+});
