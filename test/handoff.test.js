@@ -98,7 +98,7 @@ describe('A Policy step inside a journey', () => {
 		const root = await completeStep({ locale: 'sv', transport: journeyTransport({ handoff: { next: { title: 'Identitetskontroll' }, because: { label: 'Risknivå', value: 'Hög' } } }) });
 		await vi.waitFor(() => expect(root.querySelector('.handoff-view')).not.toBeNull());
 		expect(root.querySelector('.handoff-view h2').textContent).toBe('Sparat');
-		expect(root.textContent).toContain('Post rec_12345678');
+		expect(root.textContent).toContain('Registrering rec_12345678');
 		expect(root.querySelector('.handoff-next h3').textContent).toBe('Nästa: Identitetskontroll');
 		expect(root.querySelector('.handoff-because').textContent).toBe('Eftersom Risknivå är Hög');
 		expect(root.querySelector('.handoff-continue').textContent).toBe('Fortsätt');
