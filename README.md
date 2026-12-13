@@ -21,7 +21,7 @@ typed signature. Calculated outcomes come from the completed Record, never from 
 
 ```html
 <div id="onboarding"></div>
-<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.15.1/dist/proseid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.15.2/dist/proseid.min.js"></script>
 <script>
   ProseID.mountJourney('#onboarding', {
     apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',

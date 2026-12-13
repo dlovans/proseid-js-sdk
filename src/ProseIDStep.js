@@ -12,7 +12,7 @@ import { defaultSubmitLabel, setButtonBusy, renderPrivacy, renderActions, update
 import { progressEnabled, renderLedger, visibleFields, updateAnswerProgress, displayValue } from './form/rendering/progress.js';
 import { renderFatal } from './form/rendering/fatal.js';
 import { renderGuided, refreshGuided } from './form/experiences/guided-layout.js';
-import { goToGuidedQuestion, guidedContinue, guidedPrevious, showGuidedReview } from './form/experiences/guided-navigation.js';
+import { goToGuidedQuestion, guidedContinue, guidedPrevious, resumeGuided, showGuidedReview } from './form/experiences/guided-navigation.js';
 import { renderDetermination, refreshDetermination } from './form/experiences/determination.js';
 import { renderChecklist, checklistControlNames, updateChecklistProgress, setChecklistBoolean } from './form/experiences/checklist.js';
 import { validationProblems, validationNavigatorState } from './form/validation/navigation-state.js';
@@ -117,6 +117,7 @@ export class ProseIDStep {
 	goToGuidedQuestion(name) { return goToGuidedQuestion.call(this, name); }
 	guidedContinue() { return guidedContinue.call(this); }
 	guidedPrevious() { return guidedPrevious.call(this); }
+	resumeGuided() { return resumeGuided.call(this); }
 	showGuidedReview() { return showGuidedReview.call(this); }
 	renderDetermination() { return renderDetermination.call(this); }
 	refreshDetermination() { return refreshDetermination.call(this); }

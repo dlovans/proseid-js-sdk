@@ -41,6 +41,7 @@ export async function load() {
 			this.updateSubmitState();
 			this.settleValidation();
 		}
+		if (!this.destroyed) this.resumeGuided();
 		return this;
 	} catch (error) {
 		this.renderFatal(error);

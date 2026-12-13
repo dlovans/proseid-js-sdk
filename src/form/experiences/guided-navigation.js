@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { answerProvided } from '../validation/local-constraints.js';
 
 export function goToGuidedQuestion(name) {
 	// A check still waiting on its delay belongs to the answer just given: send it now rather than
@@ -111,4 +112,24 @@ export function showGuidedReview() {
 	this.guidedReview.append(list);
 	this.guidedReview.append(this.renderPrivacy(), readiness, actions);
 	this.updateSubmitState();
+}
+
+/**
+ * Answers put back from before a reload or remount (`initialValues`) resume a guided assessment
+ * at the question after the last one answered, instead of at question 1. Runs once, after the
+ * check on mount has settled which questions show, and only if the respondent hasn't moved yet.
+ */
+export function resumeGuided() {
+	if (this.experience !== 'guided_assessment' || this.guidedPhase !== 'questions' || this.guidedIndex !== 0) return;
+	const restored = this.options.initialValues || {};
+	const entries = this.visibleFields();
+	let last = -1;
+	entries.forEach(([name, field], index) => {
+		if (!Object.prototype.hasOwnProperty.call(restored, name)) return;
+		const value = this.values[name];
+		if (field.definition?.type === 'attestation' ? value === true : answerProvided(field.definition, value)) last = index;
+	});
+	if (last < 0) return;
+	this.guidedIndex = Math.min(last + 1, entries.length - 1);
+	this.refreshGuided();
 }

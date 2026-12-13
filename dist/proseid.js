@@ -586,6 +586,7 @@ async function load() {
       this.updateSubmitState();
       this.settleValidation();
     }
+    if (!this.destroyed) this.resumeGuided();
     return this;
   } catch (error) {
     this.renderFatal(error);
@@ -2187,6 +2188,20 @@ function showGuidedReview() {
   this.guidedReview.append(this.renderPrivacy(), readiness, actions);
   this.updateSubmitState();
 }
+function resumeGuided() {
+  if (this.experience !== "guided_assessment" || this.guidedPhase !== "questions" || this.guidedIndex !== 0) return;
+  const restored = this.options.initialValues || {};
+  const entries = this.visibleFields();
+  let last = -1;
+  entries.forEach(([name, field], index) => {
+    if (!Object.prototype.hasOwnProperty.call(restored, name)) return;
+    const value = this.values[name];
+    if (field.definition?.type === "attestation" ? value === true : answerProvided(field.definition, value)) last = index;
+  });
+  if (last < 0) return;
+  this.guidedIndex = Math.min(last + 1, entries.length - 1);
+  this.refreshGuided();
+}
 
 // src/form/experiences/determination.js
 function renderDetermination() {
@@ -3636,6 +3651,9 @@ var ProseIDStep = class {
   guidedPrevious() {
     return guidedPrevious.call(this);
   }
+  resumeGuided() {
+    return resumeGuided.call(this);
+  }
   showGuidedReview() {
     return showGuidedReview.call(this);
   }
@@ -3776,7 +3794,7 @@ var ProseIDStep = class {
 };
 
 // src/version.js
-var VERSION = "0.15.1";
+var VERSION = "0.15.2";
 
 // src/api.js
 var PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;

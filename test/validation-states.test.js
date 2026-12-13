@@ -105,6 +105,33 @@ describe('a check always ends', () => {
 	});
 });
 
+describe('a guided assessment with answers put back', () => {
+	const definitions = {
+		a: { type: 'string', label: 'A' },
+		b: { type: 'string', label: 'B' },
+		c: { type: 'string', label: 'C' },
+		d: { type: 'string', label: 'D' }
+	};
+
+	it('resumes after the last answer instead of at question 1', async () => {
+		const { step } = setup('guided_assessment', definitions, { initialValues: { a: 'one', b: 'two' } });
+		await step.ready;
+		expect(step.guidedIndex).toBe(2);
+	});
+
+	it('stays on the last question when every answer is back', async () => {
+		const { step } = setup('guided_assessment', definitions, { initialValues: { a: '1', b: '2', c: '3', d: '4' } });
+		await step.ready;
+		expect(step.guidedIndex).toBe(3);
+	});
+
+	it('starts at question 1 with nothing put back', async () => {
+		const { step } = setup('guided_assessment', definitions, { initialValues: { a: '' } });
+		await step.ready;
+		expect(step.guidedIndex).toBe(0);
+	});
+});
+
 describe('the check on mount', () => {
 	const facts = { hours: { type: 'number', label: 'Hours', required: true }, risk: { type: 'boolean', label: 'Risk', required: true } };
 
