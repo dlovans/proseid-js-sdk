@@ -870,12 +870,12 @@ button, input, select, textarea { font: inherit; }
 .respondent-tools { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; }
 .language-controls { display: flex; flex: 0 0 auto; align-items: center; }
 .language-selector { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; }
-.language-selector select { min-height: 34px; appearance: none; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: transparent; padding: 6px 30px 6px 11px; color: var(--proseid-copy); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color .16s ease, color .16s ease; }
+.language-selector select { min-height: 34px; appearance: none; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: transparent; padding: 6px 34px 6px 11px; color: var(--proseid-copy); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color .16s ease, color .16s ease; }
 .language-selector select:hover { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); color: var(--proseid-ink); }
 .language-selector select:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
-.language-chevron { position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--proseid-muted); border-bottom: 1.5px solid var(--proseid-muted); pointer-events: none; transform: translateY(-68%) rotate(45deg); }
+.language-chevron { position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--proseid-muted); border-bottom: 1.5px solid var(--proseid-muted); pointer-events: none; transform: translateY(-68%) rotate(45deg); }
 .language-selector-mobile { position: relative; display: none; }
-.language-summary { display: flex; min-width: 46px; min-height: 34px; align-items: center; justify-content: space-between; gap: 7px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: transparent; padding: 6px 9px 6px 10px; color: var(--proseid-copy); font: 600 11px/1 var(--proseid-mono-font); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; list-style: none; }
+.language-summary { display: flex; min-width: 46px; min-height: 34px; align-items: center; justify-content: space-between; gap: 7px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: transparent; padding: 6px 13px 6px 11px; color: var(--proseid-copy); font: 600 11px/1 var(--proseid-mono-font); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; list-style: none; }
 .language-summary::-webkit-details-marker { display: none; }
 .language-summary:hover { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); color: var(--proseid-ink); }
 .language-summary:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
@@ -972,7 +972,7 @@ var fieldsStyles = `.fields { display: grid; gap: var(--proseid-field-gap); }
 .control:hover { border-color: color-mix(in srgb, var(--proseid-ink) 28%, var(--proseid-rule)); }
 .control:focus { border-color: var(--proseid-accent); box-shadow: inset 0 0 0 1px var(--proseid-accent); }
 .control[aria-invalid="true"] { border-color: var(--proseid-accent); }
-select.control { appearance: none; background-image: linear-gradient(45deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)), linear-gradient(135deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)); background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 38px; }
+select.control { appearance: none; background-image: linear-gradient(45deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)), linear-gradient(135deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)); background-position: calc(100% - 21px) 50%, calc(100% - 16px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 40px; }
 textarea.control { min-height: 150px; resize: vertical; line-height: 1.6; }
 .date-control { position: relative; width: 100%; }
 .date-input { padding-right: 47px; font-variant-numeric: tabular-nums; }
@@ -986,7 +986,7 @@ textarea.control { min-height: 150px; resize: vertical; line-height: 1.6; }
 .date-panel-title span { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
 .date-panel-title strong { overflow: hidden; font: 500 20px/1.15 var(--proseid-display-font); letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
 .date-panel-period { display: flex; min-width: 0; align-items: center; gap: 8px; }
-.date-year-select { height: 30px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; appearance: none; background-color: var(--proseid-surface); background-image: linear-gradient(45deg, transparent 50%, var(--proseid-muted) 50%), linear-gradient(135deg, var(--proseid-muted) 50%, transparent 50%); background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%; background-size: 4px 4px; background-repeat: no-repeat; padding: 0 25px 0 9px; color: var(--proseid-ink); font: 650 10px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
+.date-year-select { height: 30px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; appearance: none; background-color: var(--proseid-surface); background-image: linear-gradient(45deg, transparent 50%, var(--proseid-muted) 50%), linear-gradient(135deg, var(--proseid-muted) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 12px) 50%; background-size: 4px 4px; background-repeat: no-repeat; padding: 0 29px 0 9px; color: var(--proseid-ink); font: 650 10px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
 .date-year-select:focus-visible { border-color: var(--proseid-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 13%, transparent); }
 .date-navigation { display: flex; gap: 5px; }
 .date-navigation button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 0; color: var(--proseid-copy); cursor: pointer; }
@@ -3794,7 +3794,7 @@ var ProseIDStep = class {
 };
 
 // src/version.js
-var VERSION = "0.15.2";
+var VERSION = "0.15.3";
 
 // src/api.js
 var PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;

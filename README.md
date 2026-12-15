@@ -21,7 +21,7 @@ typed signature. Calculated outcomes come from the completed Record, never from 
 
 ```html
 <div id="onboarding"></div>
-<script src="https://cdn.jsdelivr.net/npm/@alentra/proseid-js-sdk@0.15.2/dist/proseid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@proseid/js-sdk@0.15.3/dist/proseid.min.js"></script>
 <script>
   ProseID.mountJourney('#onboarding', {
     apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
@@ -39,11 +39,11 @@ typed signature. Calculated outcomes come from the completed Record, never from 
 As an ES module:
 
 ```bash
-npm install @alentra/proseid-js-sdk
+npm install @proseid/js-sdk
 ```
 
 ```js
-import { mountJourney } from '@alentra/proseid-js-sdk';
+import { mountJourney } from '@proseid/js-sdk';
 
 const journey = mountJourney('#onboarding', {
   apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
@@ -149,7 +149,7 @@ and the respondent is asked to try again.
 one conditional field. It needs only a publishable key; nothing is saved, delivered or billed.
 
 ```js
-import { mountTest } from '@alentra/proseid-js-sdk';
+import { mountTest } from '@proseid/js-sdk';
 
 const test = mountTest('#sdk-test', {
   apiKey: 'proseid_pk_YOUR_PUBLISHABLE_KEY',
