@@ -3798,7 +3798,7 @@ var ProseIDStep = class {
 };
 
 // src/version.js
-var VERSION = "0.15.3";
+var VERSION = "0.16.0";
 
 // src/api.js
 var PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;
