@@ -184,6 +184,8 @@ export const sv = {
 	contactEmail: 'E-post',
 	contactPhone: 'Telefon',
 	contactCompany: 'Företag',
+	contactWebsite: 'Webbplats',
+	contactWebsiteInvalid: 'Ange en webbadress, till exempel exempel.se.',
 	contactPhoneInvalid: 'Ange ett giltigt telefonnummer.',
 	submissionNotSaved: 'Inlämningen sparades inte',
 	errors: {

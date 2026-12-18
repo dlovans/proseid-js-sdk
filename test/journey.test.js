@@ -279,7 +279,7 @@ describe('Embedded journeys', () => {
 describe('A journey across several Policies', () => {
 	const contact = {
 		type: 'contact', nodeId: 'who', title: '', body: 'So we know who to send copies to.',
-		fields: [{ key: 'name', required: true }, { key: 'email', required: true }, { key: 'phone', required: false }, { key: 'company', required: false }],
+		fields: [{ key: 'name', required: true }, { key: 'email', required: true }, { key: 'phone', required: false }, { key: 'company', required: false }, { key: 'website', required: false }],
 		values: {}
 	};
 	const intake = { ...policy, policy: { ...policy.policy, continues: true } };
@@ -340,8 +340,8 @@ describe('A journey across several Policies', () => {
 		await vi.waitFor(() => expect(root().querySelector('.journey-contact')).not.toBeNull());
 		expect(root().querySelector('h1').textContent).toBe('Your details');
 		expect(root().textContent).toContain('So we know who to send copies to.');
-		expect([...root().querySelectorAll('.journey-contact label')].map((l) => l.firstChild.textContent)).toEqual(['Name', 'Email', 'Phone', 'Company']);
-		expect([...root().querySelectorAll('.journey-contact input')].map((i) => [i.type, i.autocomplete])).toEqual([['text', 'name'], ['email', 'email'], ['tel', 'tel'], ['text', 'organization']]);
+		expect([...root().querySelectorAll('.journey-contact label')].map((l) => l.firstChild.textContent)).toEqual(['Name', 'Email', 'Phone', 'Company', 'Website']);
+		expect([...root().querySelectorAll('.journey-contact input')].map((i) => [i.type, i.autocomplete])).toEqual([['text', 'name'], ['email', 'email'], ['tel', 'tel'], ['text', 'organization'], ['text', 'url']]);
 		expect(root().querySelectorAll('.journey-contact .required')).toHaveLength(2);
 		expect(contactInput('name').getAttribute('aria-required')).toBe('true');
 		expect(contactInput('phone').required).toBe(false);
@@ -355,15 +355,18 @@ describe('A journey across several Policies', () => {
 		type(contactInput('name'), 'Ada Lovelace');
 		type(contactInput('email'), 'ada@');
 		type(contactInput('phone'), '12');
+		type(contactInput('website'), 'not a site');
 		submitContact();
 		expect(root().textContent).toContain('Enter a valid email address.');
 		expect(root().textContent).toContain('Enter a valid phone number.');
+		expect(root().textContent).toContain('Enter a website address, like example.com.');
 		expect(contactInput('name').value).toBe('Ada Lovelace');
 		expect(calls.some((c) => c.body?.action === 'contact')).toBe(false);
 
 		// A detail the server refuses (bad_contact) is marked in the respondent's language.
 		type(contactInput('email'), 'ada@example.com');
 		type(contactInput('phone'), '');
+		type(contactInput('website'), 'https://www.example.com/about');
 		type(contactInput('company'), 'Analytical Engines');
 		submitContact();
 		await vi.waitFor(() => expect(contactInput('company').getAttribute('aria-invalid')).toBe('true'));
@@ -375,7 +378,7 @@ describe('A journey across several Policies', () => {
 		submitContact();
 		await vi.waitFor(() => expect(stepRoot()).toBeTruthy());
 		const sent = calls.filter((c) => c.body?.action === 'contact').at(-1).body;
-		expect(sent).toEqual({ token: TOKEN, action: 'contact', nodeId: 'who', values: { name: 'Ada Lovelace', email: 'ada@example.com' } });
+		expect(sent).toEqual({ token: TOKEN, action: 'contact', nodeId: 'who', values: { name: 'Ada Lovelace', email: 'ada@example.com', website: 'https://www.example.com/about' } });
 	});
 
 	it('reads as one submission: saved between Policies, then every Record and one email at the end', async () => {
@@ -483,7 +486,7 @@ describe('A journey across several Policies', () => {
 		await mount({ fetch, autoStart: true, resume: false, locale: 'sv' }).ready;
 		await vi.waitFor(() => expect(root().querySelector('.journey-contact')).not.toBeNull());
 		expect(root().querySelector('h1').textContent).toBe('Dina uppgifter');
-		expect([...root().querySelectorAll('.journey-contact label')].map((l) => l.firstChild.textContent)).toEqual(['Namn', 'E-post', 'Telefon', 'Företag']);
+		expect([...root().querySelectorAll('.journey-contact label')].map((l) => l.firstChild.textContent)).toEqual(['Namn', 'E-post', 'Telefon', 'Företag', 'Webbplats']);
 		expect(root().querySelector('.journey-contact button[type="submit"]').textContent).toBe('Fortsätt');
 		submitContact();
 		expect(root().textContent).toContain('Namn är obligatoriskt.');

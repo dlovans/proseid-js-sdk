@@ -107,7 +107,7 @@ export interface TestOptions extends DisplayOptions, StepEvents {
 export interface JourneyRecord { nodeId: string; recordId: string; title: string }
 
 /** Who is filling in the journey, as given on its contact details step. */
-export interface JourneyContact { name?: string; email?: string; phone?: string; company?: string }
+export interface JourneyContact { name?: string; email?: string; phone?: string; company?: string; website?: string }
 
 export interface JourneyOptions extends DisplayOptions {
 	/** The journey's ID, as shown in the ProseID workspace. */

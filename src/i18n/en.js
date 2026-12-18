@@ -186,6 +186,8 @@ export const en = {
 	contactEmail: 'Email',
 	contactPhone: 'Phone',
 	contactCompany: 'Company',
+	contactWebsite: 'Website',
+	contactWebsiteInvalid: 'Enter a website address, like example.com.',
 	contactPhoneInvalid: 'Enter a valid phone number.',
 	submissionNotSaved: 'Submission not saved',
 	/** What a failure means for the respondent, by error code. */

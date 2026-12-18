@@ -187,6 +187,8 @@ var en = {
   contactEmail: "Email",
   contactPhone: "Phone",
   contactCompany: "Company",
+  contactWebsite: "Website",
+  contactWebsiteInvalid: "Enter a website address, like example.com.",
   contactPhoneInvalid: "Enter a valid phone number.",
   submissionNotSaved: "Submission not saved",
   /** What a failure means for the respondent, by error code. */
@@ -428,6 +430,8 @@ var sv = {
   contactEmail: "E-post",
   contactPhone: "Telefon",
   contactCompany: "F\xF6retag",
+  contactWebsite: "Webbplats",
+  contactWebsiteInvalid: "Ange en webbadress, till exempel exempel.se.",
   contactPhoneInvalid: "Ange ett giltigt telefonnummer.",
   submissionNotSaved: "Inl\xE4mningen sparades inte",
   errors: {
@@ -4449,9 +4453,13 @@ var CONTACT_FIELDS = {
   name: { copy: "contactName", type: "text", autocomplete: "name", maxLength: 120 },
   email: { copy: "contactEmail", type: "email", autocomplete: "email", inputMode: "email", maxLength: 320 },
   phone: { copy: "contactPhone", type: "tel", autocomplete: "tel", inputMode: "tel", maxLength: 40 },
-  company: { copy: "contactCompany", type: "text", autocomplete: "organization", maxLength: 160 }
+  company: { copy: "contactCompany", type: "text", autocomplete: "organization", maxLength: 160 },
+  // `text`, not `url`: people type `example.com` without `https://`, which a url input refuses.
+  website: { copy: "contactWebsite", type: "text", autocomplete: "url", inputMode: "url", maxLength: 200 }
 };
 var PHONE_RE = /^\+?[\d\s().-]+$/;
+var WEBSITE_RE = /^(?:https?:\/\/)?(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,62}[\p{L}\p{N}])?\.)+\p{L}{2,63}(?::\d{2,5})?(?:[/?#]\S*)?$/iu;
+var INVALID = { email: "receiptInvalid", phone: "contactPhoneInvalid", website: "contactWebsiteInvalid" };
 function askedFields(step) {
   const seen = /* @__PURE__ */ new Set();
   return (Array.isArray(step.fields) ? step.fields : []).filter((field) => {
@@ -4477,9 +4485,10 @@ function contactProblems(step, values, refused = {}, codes = {}) {
     if (!value && required) problem = this.copy.required(label);
     else if (value && key === "email" && !EMAIL_RE.test(value)) problem = this.copy.receiptInvalid;
     else if (value && key === "phone" && (!PHONE_RE.test(value) || value.replace(/\D/g, "").length < 6)) problem = this.copy.contactPhoneInvalid;
+    else if (value && key === "website" && !WEBSITE_RE.test(value)) problem = this.copy.contactWebsiteInvalid;
     else if (codes[key] === "required") problem = this.copy.required(label);
     else if (codes[key] === "too_long") problem = this.copy.tooLong;
-    else if (refused[key] || codes[key]) problem = key === "email" ? this.copy.receiptInvalid : key === "phone" ? this.copy.contactPhoneInvalid : this.copy.checkValue;
+    else if (refused[key] || codes[key]) problem = INVALID[key] ? this.copy[INVALID[key]] : this.copy.checkValue;
     if (problem) problems[key] = problem;
   }
   return problems;
@@ -4504,7 +4513,10 @@ function contactScreen(step) {
     const input = document.createElement("input");
     Object.assign(input, { id, name: key, type: spec.type, autocomplete: spec.autocomplete, maxLength: spec.maxLength, className: "control", value: values[key] ?? "" });
     if (spec.inputMode) input.inputMode = spec.inputMode;
-    if (key === "email" || key === "phone") input.spellcheck = false;
+    if (key === "email" || key === "phone" || key === "website") {
+      input.spellcheck = false;
+      input.autocapitalize = "off";
+    }
     input.required = required === true;
     if (required) input.setAttribute("aria-required", "true");
     const error = text("span", "error", errors[key] ?? "");

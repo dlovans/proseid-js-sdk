@@ -65,7 +65,7 @@ A journey with several Policies reads as one submission. A Policy step that lead
 what comes next and why. The finish screen lists every completed Policy with its result and Record
 id. When the journey offers it, the respondent can have one email with every Record attached, from
 the finish screen and, if allowed, from any step before it. A **Contact details** step asks for
-name, email, phone and company, as the journey chooses; they are kept with the run, never in a
+name, email, phone, company and website, as the journey chooses; they are kept with the run, never in a
 Record, and the email address fills in the email form.
 
 `mountAll()` mounts every element with `data-proseid-journey="…"` and `data-proseid-key="…"`.
