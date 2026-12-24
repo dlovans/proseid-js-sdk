@@ -4,7 +4,7 @@ import { normalizeAttribution } from '../presentation.js';
 import { normalizeLocale, readLocalePreference, saveLocalePreference } from '../form/lifecycle/preferences.js';
 import { focusLanguageSelector, renderLanguageSelector } from '../form/lifecycle/language.js';
 import { applyAppearance, applyTheme } from '../form/rendering/appearance.js';
-import { brand, proseidBrand, registryUrl } from '../form/rendering/branding.js';
+import { brand, proseidBrand } from '../form/rendering/branding.js';
 import { text } from '../form/dom.js';
 import { JourneyApi } from './api.js';
 import { showPolicyStep } from './policyStep.js';
@@ -53,7 +53,6 @@ export class ProseIDJourney {
 	}
 
 	brand(publisher) { return brand.call(this, publisher); }
-	registryUrl(path) { return registryUrl.call(this, path); }
 	proseidBrand() { return proseidBrand.call(this); }
 	renderLanguageSelector() { return renderLanguageSelector.call(this); }
 	card(...content) { return card.apply(this, content); }

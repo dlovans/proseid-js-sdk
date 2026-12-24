@@ -141,7 +141,8 @@ export interface JourneySummary {
 	policies: number;
 	questions: number;
 	language: 'en' | 'sv';
-	publisher: { slug: string; name: string; logo: string | null };
+	/** `profileUrl` is the publisher's public ProseID page; without one the name is plain text. */
+	publisher: { slug: string; name: string; logo: string | null; profileUrl?: string | null };
 	presentation: { theme?: ThemeName; appearance?: Appearance; colors?: Colors; attribution: Attribution };
 }
 
@@ -163,8 +164,9 @@ export interface StepManifest {
 		/** Inside a journey: a path from this step leads to another step, so its button says Continue. */
 		continues?: boolean;
 	};
-	publisher: { slug: string; name: string; logo: string | null };
-	author?: { username: string; verified: boolean } | null;
+	/** `profileUrl` is the publisher's public ProseID page; without one the name is plain text. */
+	publisher: { slug: string; name: string; logo: string | null; profileUrl?: string | null };
+	author?: { username: string; verified: boolean; profileUrl?: string | null } | null;
 	schema: {
 		title?: string;
 		description?: string;

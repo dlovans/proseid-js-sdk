@@ -14,15 +14,51 @@ export function renderingTests() {
 		const root = document.querySelector('#form').shadowRoot;
 		expect(root.querySelector('h1').textContent).toBe('Client intake');
 		expect(root.querySelector('.standard-form-actions > .submit')).not.toBeNull();
-		expect(root.querySelector('.brand-organization').href).toBe('https://proseid.com/registry/acme');
-		expect(root.querySelector('.brand-organization').target).toBe('_blank');
-		expect(root.querySelector('.brand-author').href).toBe('https://proseid.com/registry/publishers/ada');
-		expect(root.querySelector('.brand-author').textContent).toContain('@ada');
-		expect(root.querySelector('.brand-author').target).toBe('_blank');
 		expect(root.querySelector('.brand-author img')).toBeNull();
 		expect(root.querySelector('.author-verified').getAttribute('aria-label')).toBe('Verified professional');
 		expect(root.querySelector('.language-summary').textContent).toContain('EN');
 		expect([...root.querySelectorAll('.language-option')].map((option) => option.textContent)).toEqual(['English', 'Swedish']);
+	});
+
+	it('shows the publisher and author as plain text while they have no public page', async () => {
+		for (const profileUrl of [undefined, null, 'javascript:alert(1)']) {
+			const fetch = vi.fn().mockImplementation(() => response({
+				...manifest,
+				publisher: { ...manifest.publisher, profileUrl },
+				author: { ...manifest.author, profileUrl }
+			}));
+			const instance = mountTest('#form', { apiKey: API_KEY, fetch });
+			await instance.ready;
+			const line = document.querySelector('#form').shadowRoot.querySelector('.brand');
+			expect(line.querySelector('a, [role="link"], [tabindex], [aria-label*="Registry"]')).toBeNull();
+			expect(line.querySelector('.brand-name').textContent).toBe('Acme Legal');
+			expect(line.querySelector('.brand-note').textContent).toBe('@acme');
+			expect(line.querySelector('.brand-fallback').getAttribute('aria-hidden')).toBe('true');
+			expect(line.querySelector('.brand-author').textContent).toContain('@ada');
+			expect(line.querySelector('.author-verified')).not.toBeNull();
+			instance.destroy();
+		}
+	});
+
+	it('links the publisher and author to the public pages the server names', async () => {
+		const fetch = vi.fn().mockImplementation(() => response({
+			...manifest,
+			publisher: { ...manifest.publisher, profileUrl: 'https://proseid.com/templates/acme' },
+			author: { ...manifest.author, profileUrl: 'https://proseid.com/templates/publishers/ada' }
+		}));
+		const instance = mountTest('#form', { apiKey: API_KEY, fetch });
+		await instance.ready;
+		const root = document.querySelector('#form').shadowRoot;
+		const organization = root.querySelector('a.brand-organization');
+		expect(organization.href).toBe('https://proseid.com/templates/acme');
+		expect(organization.getAttribute('aria-label')).toBe('Acme Legal @acme, in the ProseID Registry');
+		const author = root.querySelector('a.brand-author');
+		expect(author.href).toBe('https://proseid.com/templates/publishers/ada');
+		expect(author.textContent).toContain('@ada');
+		for (const link of [organization, author]) {
+			expect(link.target).toBe('_blank');
+			expect(link.rel).toBe('noopener noreferrer');
+		}
 	});
 
 	it('turns the top rail into real answer progress', async () => {

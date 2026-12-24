@@ -2,13 +2,24 @@ import { safeLogoUrl } from '../../presentation.js';
 import { text } from '../dom.js';
 import { icon } from '../../icons.js';
 
+/**
+ * A name in the brand line: a link when the server gives it a public page (`profileUrl`), otherwise
+ * the same text without a link.
+ */
+function profile(tag, className, value, profileUrl) {
+	const href = safeLogoUrl(profileUrl);
+	if (!href) return text(tag, className, value);
+	const link = text('a', className, value);
+	link.href = href;
+	link.target = '_blank';
+	link.rel = 'noopener noreferrer';
+	return link;
+}
+
 export function brand(publisher) {
 	const wrap = text('div', 'brand');
-	const organization = text('a', 'brand-organization');
-	organization.href = this.registryUrl(`/registry/${encodeURIComponent(publisher.slug)}`);
-	organization.target = '_blank';
-	organization.rel = 'noopener noreferrer';
-	organization.setAttribute('aria-label', this.copy.registryPage(`${publisher.name} @${publisher.slug}`));
+	const organization = profile('div', 'brand-organization', undefined, publisher.profileUrl);
+	if (organization.href) organization.setAttribute('aria-label', this.copy.registryPage(`${publisher.name} @${publisher.slug}`));
 	const customLogo = safeLogoUrl(this.options.branding?.logoUrl);
 	const logo = customLogo || safeLogoUrl(publisher.logo);
 	if (logo) {
@@ -17,7 +28,9 @@ export function brand(publisher) {
 		img.alt = this.options.branding?.logoAlt || `${publisher.name} logo`;
 		organization.append(img);
 	} else {
-		organization.append(text('span', 'brand-fallback', publisher.name.slice(0, 2).toUpperCase()));
+		const initials = text('span', 'brand-fallback', publisher.name.slice(0, 2).toUpperCase());
+		initials.setAttribute('aria-hidden', 'true');
+		organization.append(initials);
 	}
 	const copy = text('div', 'brand-copy');
 	copy.append(text('div', 'brand-name', publisher.name));
@@ -26,26 +39,18 @@ export function brand(publisher) {
 	wrap.append(organization);
 	const author = this.manifest.author;
 	if (author?.username) {
-		const authorLink = text('a', 'brand-author', `@${author.username}`);
-		authorLink.href = this.registryUrl(`/registry/publishers/${encodeURIComponent(author.username)}`);
-		authorLink.target = '_blank';
-		authorLink.rel = 'noopener noreferrer';
+		const handle = profile('div', 'brand-author', `@${author.username}`, author.profileUrl);
 		if (author.verified) {
 			const verified = icon('verified', 'icon author-verified');
 			verified.removeAttribute('aria-hidden');
 			verified.setAttribute('role', 'img');
 			verified.setAttribute('aria-label', this.copy.verifiedProfessional);
 			verified.title = this.copy.verifiedProfessional;
-			authorLink.append(verified);
+			handle.append(verified);
 		}
-		wrap.append(authorLink);
+		wrap.append(handle);
 	}
 	return wrap;
-}
-
-export function registryUrl(path) {
-	const base = safeLogoUrl(this.manifest?.branding?.proseid?.url) || 'https://proseid.com/';
-	return new URL(path, base).href;
 }
 
 export function proseidBrand() {

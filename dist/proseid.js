@@ -928,7 +928,7 @@ button, input, select, textarea { font: inherit; }
 .language-option[aria-current="true"] { color: var(--proseid-accent-ink); }
 .brand { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .brand-organization { display: flex; min-width: 0; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
-.brand-organization:hover .brand-name, .brand-author:hover { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+a.brand-organization:hover .brand-name, a.brand-author:hover { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .brand-organization:focus-visible, .brand-author:focus-visible { border-radius: 2px; outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
 .brand img, .brand-fallback { width: 36px; height: 36px; flex: 0 0 36px; border-radius: min(var(--proseid-control-radius), 8px); object-fit: contain; }
 .brand-fallback { display: grid; place-items: center; border: 1px solid var(--proseid-rule); background: var(--proseid-canvas); color: var(--proseid-ink); font: 600 13px/1 var(--proseid-display-font); letter-spacing: -.02em; }
@@ -1681,13 +1681,19 @@ function iconSource(name) {
 }
 
 // src/form/rendering/branding.js
+function profile(tag, className, value, profileUrl) {
+  const href = safeLogoUrl(profileUrl);
+  if (!href) return text(tag, className, value);
+  const link = text("a", className, value);
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
 function brand(publisher) {
   const wrap = text("div", "brand");
-  const organization = text("a", "brand-organization");
-  organization.href = this.registryUrl(`/registry/${encodeURIComponent(publisher.slug)}`);
-  organization.target = "_blank";
-  organization.rel = "noopener noreferrer";
-  organization.setAttribute("aria-label", this.copy.registryPage(`${publisher.name} @${publisher.slug}`));
+  const organization = profile("div", "brand-organization", void 0, publisher.profileUrl);
+  if (organization.href) organization.setAttribute("aria-label", this.copy.registryPage(`${publisher.name} @${publisher.slug}`));
   const customLogo = safeLogoUrl(this.options.branding?.logoUrl);
   const logo = customLogo || safeLogoUrl(publisher.logo);
   if (logo) {
@@ -1696,7 +1702,9 @@ function brand(publisher) {
     img.alt = this.options.branding?.logoAlt || `${publisher.name} logo`;
     organization.append(img);
   } else {
-    organization.append(text("span", "brand-fallback", publisher.name.slice(0, 2).toUpperCase()));
+    const initials = text("span", "brand-fallback", publisher.name.slice(0, 2).toUpperCase());
+    initials.setAttribute("aria-hidden", "true");
+    organization.append(initials);
   }
   const copy = text("div", "brand-copy");
   copy.append(text("div", "brand-name", publisher.name));
@@ -1705,25 +1713,18 @@ function brand(publisher) {
   wrap.append(organization);
   const author = this.manifest.author;
   if (author?.username) {
-    const authorLink = text("a", "brand-author", `@${author.username}`);
-    authorLink.href = this.registryUrl(`/registry/publishers/${encodeURIComponent(author.username)}`);
-    authorLink.target = "_blank";
-    authorLink.rel = "noopener noreferrer";
+    const handle = profile("div", "brand-author", `@${author.username}`, author.profileUrl);
     if (author.verified) {
       const verified = icon("verified", "icon author-verified");
       verified.removeAttribute("aria-hidden");
       verified.setAttribute("role", "img");
       verified.setAttribute("aria-label", this.copy.verifiedProfessional);
       verified.title = this.copy.verifiedProfessional;
-      authorLink.append(verified);
+      handle.append(verified);
     }
-    wrap.append(authorLink);
+    wrap.append(handle);
   }
   return wrap;
-}
-function registryUrl(path) {
-  const base = safeLogoUrl(this.manifest?.branding?.proseid?.url) || "https://proseid.com/";
-  return new URL(path, base).href;
 }
 function proseidBrand() {
   if (this.attribution === "hidden") return null;
@@ -3876,9 +3877,6 @@ var ProseIDStep = class {
   brand(publisher) {
     return brand.call(this, publisher);
   }
-  registryUrl(path) {
-    return registryUrl.call(this, path);
-  }
   proseidBrand() {
     return proseidBrand.call(this);
   }
@@ -5012,9 +5010,6 @@ var ProseIDJourney = class {
   }
   brand(publisher) {
     return brand.call(this, publisher);
-  }
-  registryUrl(path) {
-    return registryUrl.call(this, path);
   }
   proseidBrand() {
     return proseidBrand.call(this);

@@ -6,7 +6,7 @@ import { load, seedValues, needsMountCheck } from './form/lifecycle/load.js';
 import { setLocale, renderLanguageSelector } from './form/lifecycle/language.js';
 import { applyTheme, applyAppearance } from './form/rendering/appearance.js';
 import { focus, installStyles, markPolicyLanguage, renderLoading, renderForm } from './form/rendering/shell.js';
-import { brand, registryUrl, proseidBrand } from './form/rendering/branding.js';
+import { brand, proseidBrand } from './form/rendering/branding.js';
 import { renderSchemaDetails } from './form/rendering/metadata.js';
 import { defaultSubmitLabel, setButtonBusy, announce, renderPrivacy, renderActions, updateSubmitState, setStatus } from './form/rendering/actions.js';
 import { progressEnabled, renderLedger, visibleFields, updateAnswerProgress, displayValue } from './form/rendering/progress.js';
@@ -101,7 +101,6 @@ export class ProseIDStep {
 	setLocale(locale) { return setLocale.call(this, locale); }
 	renderLanguageSelector() { return renderLanguageSelector.call(this); }
 	brand(publisher) { return brand.call(this, publisher); }
-	registryUrl(path) { return registryUrl.call(this, path); }
 	proseidBrand() { return proseidBrand.call(this); }
 	renderSchemaDetails() { return renderSchemaDetails.call(this); }
 	renderForm() { return renderForm.call(this); }

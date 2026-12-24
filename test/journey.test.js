@@ -97,6 +97,26 @@ describe('Embedded journeys', () => {
 		expect(calls.map((c) => c.method)).toEqual(['GET']);
 	});
 
+	it('links the publisher and author on the start card and in a Policy step only when they have a public page', async () => {
+		const names = (node) => [...node.querySelector('.brand').querySelectorAll('.brand-organization, .brand-author')].map((el) => el.getAttribute('href'));
+		for (const urls of [[null, null], ['https://proseid.com/templates/acme', 'https://proseid.com/templates/publishers/ada']]) {
+			const [publisherUrl, authorUrl] = urls;
+			const step = { ...policy, policy: { ...policy.policy, author: { username: 'ada', verified: false, profileUrl: authorUrl } } };
+			const { fetch } = server({
+				summary: () => response({ ok: true, journey: { ...summary, publisher: { ...summary.publisher, profileUrl: publisherUrl } } }),
+				start: () => response({ token: TOKEN, ...state(step) }, 201)
+			});
+			const journey = mount({ fetch, resume: false });
+			await journey.ready;
+			expect(names(root())).toEqual([publisherUrl]);
+			button('Start').click();
+			await vi.waitFor(() => expect(stepRoot()?.querySelector('.brand')).toBeTruthy());
+			expect(names(stepRoot())).toEqual(urls);
+			expect(stepRoot().querySelector('.brand').textContent).toContain('@ada');
+			journey.destroy();
+		}
+	});
+
 	it('moves the focus to each new screen the respondent asked for, never when it loads by itself', async () => {
 		const { fetch } = server();
 		const deep = () => {

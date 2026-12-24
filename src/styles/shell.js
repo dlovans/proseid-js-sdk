@@ -79,7 +79,7 @@ button, input, select, textarea { font: inherit; }
 .language-option[aria-current="true"] { color: var(--proseid-accent-ink); }
 .brand { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .brand-organization { display: flex; min-width: 0; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
-.brand-organization:hover .brand-name, .brand-author:hover { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+a.brand-organization:hover .brand-name, a.brand-author:hover { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .brand-organization:focus-visible, .brand-author:focus-visible { border-radius: 2px; outline: 2px solid var(--proseid-accent); outline-offset: 3px; }
 .brand img, .brand-fallback { width: 36px; height: 36px; flex: 0 0 36px; border-radius: min(var(--proseid-control-radius), 8px); object-fit: contain; }
 .brand-fallback { display: grid; place-items: center; border: 1px solid var(--proseid-rule); background: var(--proseid-canvas); color: var(--proseid-ink); font: 600 13px/1 var(--proseid-display-font); letter-spacing: -.02em; }
