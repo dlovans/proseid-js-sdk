@@ -46,24 +46,24 @@ export const localConstraintIssue = (name, definition, value, { includeRequired 
 	}
 	if (['number', 'currency'].includes(definition?.type)) {
 		if (typeof value !== 'number' || !Number.isFinite(value)) {
-			return { field_id: name, severity: 'error', kind: 'type_mismatch', trigger: 'correction', local: true };
+			return { field_id: name, severity: 'error', kind: 'type_mismatch', trigger: 'correction', rule: 'number', local: true };
 		}
 		if (definition.min != null && value < Number(definition.min)) {
-			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', local: true };
+			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', rule: 'atLeast', limit: definition.min, local: true };
 		}
 		if (definition.max != null && value > Number(definition.max)) {
-			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', local: true };
+			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', rule: 'atMost', limit: definition.max, local: true };
 		}
 	}
 	if (definition?.type === 'date') {
 		if (!validIsoDate(value)) {
-			return { field_id: name, severity: 'error', kind: 'type_mismatch', trigger: 'correction', local: true };
+			return { field_id: name, severity: 'error', kind: 'type_mismatch', trigger: 'correction', rule: 'date', local: true };
 		}
 		if (definition.min && String(value) < String(definition.min)) {
-			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', local: true };
+			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', rule: 'notBefore', limit: definition.min, local: true };
 		}
 		if (definition.max && String(value) > String(definition.max)) {
-			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', local: true };
+			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', rule: 'notAfter', limit: definition.max, local: true };
 		}
 	}
 	if (definition?.type === 'string') {
@@ -71,13 +71,13 @@ export const localConstraintIssue = (name, definition, value, { includeRequired 
 			return { field_id: name, severity: 'error', kind: 'type_mismatch', trigger: 'correction', local: true };
 		}
 		if (definition.min_length != null && value.length < Number(definition.min_length)) {
-			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', message: 'Too short.', local: true };
+			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', message: 'Too short.', rule: 'minLength', limit: definition.min_length, local: true };
 		}
 		if (definition.max_length != null && value.length > Number(definition.max_length)) {
-			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', message: 'Too long.', local: true };
+			return { field_id: name, severity: 'error', kind: 'constraint_violation', trigger: 'correction', message: 'Too long.', rule: 'maxLength', limit: definition.max_length, local: true };
 		}
 		if (definition.format === 'email' && !EMAIL_RE.test(value)) {
-			return { field_id: name, severity: 'error', kind: 'type_mismatch', trigger: 'correction', local: true };
+			return { field_id: name, severity: 'error', kind: 'type_mismatch', trigger: 'correction', rule: 'email', local: true };
 		}
 		if (definition.pattern) {
 			try {

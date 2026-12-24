@@ -1,5 +1,5 @@
 import { text } from '../dom.js';
-import { icon } from '../../icons.js';
+import { renderInfoTip } from './info-tip.js';
 import { humanizeText, humanizeChoice } from '../labels.js';
 
 export function renderField(name, definition) {
@@ -17,19 +17,15 @@ export function renderField(name, definition) {
 	const infoId = `${id}-info`;
 	const messageId = `${id}-message`;
 	const hintId = `${id}-hint`;
-	let info = null;
-	if (definition.info) {
-		info = text('span', 'info-tip');
-		const trigger = text('button', 'info-trigger');
-		trigger.append(icon('info'));
-		trigger.type = 'button';
-		trigger.setAttribute('aria-label', this.copy.moreInformation(labelText));
-		trigger.setAttribute('aria-describedby', infoId);
-		const popover = text('span', 'info-popover', definition.info);
-		popover.id = infoId;
-		popover.setAttribute('role', 'tooltip');
-		info.append(trigger, popover);
-	}
+	const formatId = `${id}-format`;
+	const info = definition.info ? renderInfoTip.call(this, infoId, definition.info, labelText) : null;
+	const describedBy = [
+		definition.info ? infoId : '',
+		definition.description || definition.help ? hintId : '',
+		definition.type === 'date' ? formatId : '',
+		messageId,
+		`${id}-error`
+	].filter(Boolean).join(' ');
 
 	if (this.experience === 'checklist' && definition.type === 'boolean') {
 		control = document.createElement('input');
@@ -38,9 +34,11 @@ export function renderField(name, definition) {
 		controls = [control];
 		const row = text('div', 'checklist-boolean');
 		const copy = text('div', 'checklist-boolean-copy');
-		const label = text('span', 'label', definition.statement || labelText);
+		// The question and its "Required" badge name the pair of buttons.
+		const label = text('span', 'checklist-boolean-name');
 		label.id = `${id}-label`;
-		copy.append(label, required);
+		label.append(text('span', 'label', definition.statement || labelText), required);
+		copy.append(label);
 		if (info) copy.append(info);
 		const choices = text('div', 'boolean-choice');
 		choices.setAttribute('role', 'group');
@@ -48,6 +46,7 @@ export function renderField(name, definition) {
 		const yes = text('button', '', this.copy.yes);
 		const no = text('button', '', this.copy.no);
 		yes.type = no.type = 'button';
+		for (const button of [yes, no]) button.setAttribute('aria-describedby', describedBy);
 		// Drawn again (for example after a language change): show the answer already chosen.
 		const chosen = this.reviewed.has(name) ? this.values[name] : undefined;
 		yes.classList.toggle('selected', chosen === true);
@@ -64,12 +63,14 @@ export function renderField(name, definition) {
 		const group = document.createElement('fieldset');
 		group.className = 'boolean-field';
 		const legend = text('legend', 'sr-only', labelText);
+		legend.id = `${id}-label`;
+		group.setAttribute('role', 'radiogroup');
+		group.setAttribute('aria-labelledby', legend.id);
 		const row = text('div', 'boolean-row');
 		const copy = text('div', 'boolean-copy', labelText);
 		copy.append(required);
 		if (info) copy.append(info);
 		const choices = text('div', 'boolean-choice');
-		choices.setAttribute('role', 'radiogroup');
 		const yesLabel = document.createElement('label');
 		const noLabel = document.createElement('label');
 		const yes = document.createElement('input');
@@ -156,6 +157,11 @@ export function renderField(name, definition) {
 			hint.id = hintId;
 			wrap.append(hint);
 		}
+		if (definition.type === 'date') {
+			const format = text('span', 'hint format-hint', this.copy.dateHint);
+			format.id = formatId;
+			wrap.append(format);
+		}
 	}
 
 	for (const item of controls) {
@@ -166,9 +172,8 @@ export function renderField(name, definition) {
 	message.id = messageId;
 	message.hidden = !definition.ui_message;
 	wrap.append(message);
-	const describedBy = [definition.info ? infoId : '', definition.description || definition.help ? hintId : '', messageId, `${id}-error`].filter(Boolean);
 	for (const item of controls) {
-		item.setAttribute('aria-describedby', describedBy.join(' '));
+		item.setAttribute('aria-describedby', describedBy);
 		item.addEventListener('input', () => this.change(name, definition, item));
 		item.addEventListener('change', () => this.change(name, definition, item, true));
 		item.addEventListener('blur', () => {

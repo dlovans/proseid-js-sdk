@@ -1,5 +1,6 @@
 import { answerProvided } from '../validation/local-constraints.js';
 import { text } from '../dom.js';
+import { scrollBehavior } from '../focus.js';
 import { icon } from '../../icons.js';
 
 export function renderGuided() {
@@ -98,22 +99,10 @@ export function refreshGuided() {
 			const pathCopy = text('span', 'guided-path-copy');
 			pathCopy.append(text('strong'), text('small'));
 			button.append(marker, pathCopy);
-			let navigatedOnPointerDown = false;
-			button.addEventListener('pointerdown', (event) => {
-				if (button.disabled || event.button !== 0) return;
-				navigatedOnPointerDown = true;
-				event.preventDefault();
-				this.goToGuidedQuestion(entryName);
-			});
-			button.addEventListener('click', (event) => {
-				event.preventDefault();
-				if (button.disabled) return;
-				if (navigatedOnPointerDown) {
-					navigatedOnPointerDown = false;
-					return;
-				}
-				this.goToGuidedQuestion(entryName);
-			});
+			// Pressing must not blur the answer in progress: the check a blur starts can redraw the path
+			// before the button is released. Going there waits for the release, so a press can be undone.
+			button.addEventListener('mousedown', (event) => event.preventDefault());
+			button.addEventListener('click', () => this.goToGuidedQuestion(entryName));
 			item.append(button);
 		}
 		const button = item.querySelector('.guided-path-button');
@@ -157,7 +146,6 @@ export function refreshGuided() {
 		if (activeBounds.top < listBounds.top + inset) nextTop -= listBounds.top + inset - activeBounds.top;
 		else if (activeBounds.bottom > listBounds.bottom - inset) nextTop += activeBounds.bottom - (listBounds.bottom - inset);
 		if (Math.abs(nextTop - list.scrollTop) < 1) return;
-		const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-		list.scrollTo({ top: Math.max(0, nextTop), behavior: reducedMotion ? 'auto' : 'smooth' });
+		list.scrollTo({ top: Math.max(0, nextTop), behavior: scrollBehavior() });
 	});
 }

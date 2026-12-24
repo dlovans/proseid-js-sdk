@@ -1,4 +1,5 @@
 import { answerProvided } from './local-constraints.js';
+import { scrollBehavior } from '../focus.js';
 import { text } from '../dom.js';
 import { icon } from '../../icons.js';
 
@@ -21,7 +22,6 @@ export function renderValidationNavigator() {
 	jump.type = 'button';
 	this.validationCopy = text('span', 'validation-copy');
 	this.validationLabel = text('strong', 'validation-label');
-	this.validationLabel.setAttribute('aria-live', 'polite');
 	this.validationDetail = text('small', 'validation-detail');
 	this.validationCopy.append(this.validationLabel, this.validationDetail);
 	this.validationArrow = text('span', 'validation-arrow');
@@ -81,18 +81,26 @@ export async function navigateToFirstProblem(problems = this.validationProblems(
 	if (!target) {
 		this.submittedAttempted = true;
 		this.renderIssues(this.lastValidation?.issues || []);
-		this.formError?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+		this.formError?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'center' });
 		return;
 	}
 	this.blurred.add(target.name);
 	const localIssues = this.localValidationIssues([target.name], { includeRequired: true });
 	this.renderLocalIssues([target.name], localIssues);
 	if (this.experience === 'guided_assessment') this.goToGuidedQuestion(target.name);
-	const field = this.fields.get(target.name);
-	field?.wrap?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+	this.fields.get(target.name)?.wrap?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'center' });
+	this.focusField(target.name);
+}
+
+/** Focus an answer's control: the choice already made, or its first control. Yes and No count in a checklist. */
+export function focusField(name) {
+	const field = this.fields.get(name);
 	const controls = field?.controls || [field?.control];
-	(controls.find((control) => control?.checked) || controls.find((control) => control && control.type !== 'hidden'))
-		?.focus?.({ preventScroll: true });
+	(controls.find((control) => control?.checked)
+		|| controls.find((control) => control && control.type !== 'hidden')
+		|| (field?.choiceButtons && Object.values(field.choiceButtons).find((button) => button.classList.contains('selected')))
+		|| field?.choiceButtons?.yes
+	)?.focus?.({ preventScroll: true });
 }
 
 export async function focusFirstInvalid(result = this.lastValidation) {
@@ -112,7 +120,6 @@ export async function focusFirstInvalid(result = this.lastValidation) {
 		this.guidedIndex = Math.max(0, this.visibleFields().findIndex(([fieldName]) => fieldName === name));
 		this.refreshGuided();
 	}
-	const field = this.fields.get(name);
-	field?.wrap?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-	(field?.controls || [field?.control]).find((control) => control && control.type !== 'hidden')?.focus?.({ preventScroll: true });
+	this.fields.get(name)?.wrap?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'center' });
+	this.focusField(name);
 }

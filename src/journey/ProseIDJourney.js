@@ -2,7 +2,7 @@ import { ProseIDError } from '../errors.js';
 import { markLanguage, messagesFor, restoreLanguage } from '../i18n.js';
 import { normalizeAttribution } from '../presentation.js';
 import { normalizeLocale, readLocalePreference, saveLocalePreference } from '../form/lifecycle/preferences.js';
-import { renderLanguageSelector } from '../form/lifecycle/language.js';
+import { focusLanguageSelector, renderLanguageSelector } from '../form/lifecycle/language.js';
 import { applyAppearance, applyTheme } from '../form/rendering/appearance.js';
 import { brand, proseidBrand, registryUrl } from '../form/rendering/branding.js';
 import { text } from '../form/dom.js';
@@ -44,7 +44,7 @@ export class ProseIDJourney {
 		this.setCopy(this.explicitLocale || readLocalePreference() || 'en');
 		this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: 'open' });
 		this.root = text('div', 'journey');
-		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false, contactDraft: null, contactErrors: {}, emailSent: '' });
+		Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: '', actionError: '', destroyed: false, finished: false, takeFocus: false, contactDraft: null, contactErrors: {}, emailSent: '' });
 		/** Each completed Policy step's result as this browser saw it, by node, for the finish screen. */
 		this.results = new Map();
 		applyAppearance.call(this, this.options.appearance);
@@ -208,6 +208,7 @@ export class ProseIDJourney {
 		this.contactDraft = values;
 		this.contactErrors = contactProblems.call(this, step, values);
 		if (Object.keys(this.contactErrors).length) {
+			this.takeFocus = false;
 			this.redraw();
 			return focusContactError.call(this);
 		}
@@ -219,6 +220,7 @@ export class ProseIDJourney {
 			const plain = (value) => (value && typeof value === 'object' ? value : {});
 			// `codes` says why (required, invalid, too_long), so the message is in the respondent's language.
 			this.contactErrors = contactProblems.call(this, step, values, plain(error.details?.fields), plain(error.details?.codes));
+			this.takeFocus = false;
 			this.redraw();
 			focusContactError.call(this);
 		}
@@ -239,8 +241,10 @@ export class ProseIDJourney {
 		const next = normalizeLocale(locale);
 		if (next === this.locale) return;
 		saveLocalePreference(next);
+		const choosing = Boolean(this.shadow.activeElement?.closest?.('.language-controls'));
 		this.languageChosen(next);
 		this.redraw?.();
+		if (choosing) focusLanguageSelector(this.shadow);
 	}
 
 	languageChosen(language) {

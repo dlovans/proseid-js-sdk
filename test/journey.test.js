@@ -97,6 +97,28 @@ describe('Embedded journeys', () => {
 		expect(calls.map((c) => c.method)).toEqual(['GET']);
 	});
 
+	it('moves the focus to each new screen the respondent asked for, never when it loads by itself', async () => {
+		const { fetch } = server();
+		const deep = () => {
+			let node = document.querySelector('#journey').shadowRoot.activeElement;
+			while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement;
+			return node;
+		};
+		await mount({ fetch }).ready;
+		expect(deep()).toBeFalsy();
+		button('Start').click();
+		await vi.waitFor(() => expect(deep()?.textContent).toBe('Where are you based?'));
+		root().querySelector('.journey-choice').click();
+		await vi.waitFor(() => expect(stepRoot()?.activeElement?.textContent).toBe('Client intake'));
+		const input = stepRoot().querySelector('input[name="full_name"]');
+		input.value = 'Ada Lovelace';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await vi.waitFor(() => expect(stepRoot().querySelector('button[type="submit"]').disabled).toBe(false));
+		stepRoot().querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(root().querySelector('h1')?.textContent).toBe('All set'));
+		expect(root().activeElement).toBe(root().querySelector('h1'));
+	});
+
 	it('runs a routing question, a Policy step with carried answers, and the end', async () => {
 		const { fetch, calls } = server();
 		const events = { step: vi.fn(), record: vi.fn(), complete: vi.fn(), change: vi.fn() };
@@ -396,10 +418,10 @@ describe('A journey across several Policies', () => {
 		await completePolicy('Ada Lovelace');
 		await vi.waitFor(() => expect(stepRoot().querySelector('.handoff-view')).not.toBeNull());
 		const saved = stepRoot().querySelector('.handoff-view');
-		expect(saved.querySelector('h2').textContent).toBe('Saved');
+		expect(saved.querySelector('h1').textContent).toBe('Saved');
 		expect(saved.textContent).toContain('Record rec_intake_1');
 		expect(saved.querySelector('.recorded-outcome').textContent).toContain('High');
-		expect(saved.querySelector('.handoff-next h3').textContent).toBe('Next: Identity check');
+		expect(saved.querySelector('.handoff-next h2').textContent).toBe('Next: Identity check');
 		expect(saved.querySelector('.handoff-because').textContent).toBe('Because Risk level is High');
 		expect(stepRoot().querySelector('.receipt-form')).toBeNull();
 		expect(stepRoot().textContent).not.toContain('Submission complete');

@@ -4,6 +4,7 @@ var en = {
   english: "English",
   swedish: "Swedish",
   verifiedBy: "Verified by",
+  registryPage: (publisher) => `${publisher}, in the ProseID Registry`,
   select: "Select\u2026",
   schemaDetails: "Policy details",
   jurisdictions: "Applies in",
@@ -13,6 +14,7 @@ var en = {
   interpretation: (version) => `Interpretation ${version}`,
   moreInformation: (label) => `More information about ${label}`,
   answerProgress: "Answer progress",
+  answersGiven: (answered, total) => `${answered} of ${total}`,
   answersNeeded: (count) => `${count} ${count === 1 ? "answer" : "answers"} needed`,
   answersNeedAttention: (count) => `${count} ${count === 1 ? "answer needs" : "answers need"} attention`,
   checkingAnswers: "Checking answers\u2026",
@@ -77,6 +79,7 @@ var en = {
   reviewTitle: "Review your answers",
   reviewHelp: "Nothing is sent until you confirm. The assessment appears after the record is created.",
   changeAnswer: "Change",
+  changeAnswerFor: (label) => `Change ${label}`,
   notAnswered: "Not answered",
   calculatedOutcome: "Calculated outcome",
   completeAssessment: "Complete assessment",
@@ -124,6 +127,8 @@ var en = {
   no: "No",
   completeChecklist: "Complete checklist",
   selectDate: "Select date",
+  datePlaceholder: "YYYY-MM-DD",
+  dateHint: "Format: YYYY-MM-DD",
   year: "Year",
   chooseDateFor: (label) => `Choose date for ${label}`,
   previousMonth: "Previous month",
@@ -141,6 +146,15 @@ var en = {
   tooShort: "This is too short.",
   tooLong: "This is too long.",
   checkValue: "Please check this value.",
+  atLeast: (limit) => `Enter ${limit} or more.`,
+  atMost: (limit) => `Enter ${limit} or less.`,
+  notBefore: (date) => `Enter ${date} or a later date.`,
+  notAfter: (date) => `Enter ${date} or an earlier date.`,
+  minLength: (count) => `This is too short. Enter at least ${count} characters.`,
+  maxLength: (count) => `This is too long. Enter at most ${count} characters.`,
+  numberInvalid: "Enter a number.",
+  emailInvalid: "Enter an email address, like name@example.com.",
+  dateInvalid: "Enter a date as YYYY-MM-DD, like 2026-01-31.",
   // Journey screens (mountJourney). Keep in step with the app's respondent pack (journey.*).
   journeyLoading: "Loading\u2026",
   journeyKind: "Journey",
@@ -249,6 +263,7 @@ var sv = {
   english: "Engelska",
   swedish: "Svenska",
   verifiedBy: "Verifierat av",
+  registryPage: (publisher) => `${publisher}, i ProseID-registret`,
   select: "V\xE4lj\u2026",
   schemaDetails: "Policydetaljer",
   jurisdictions: "G\xE4ller i",
@@ -258,6 +273,7 @@ var sv = {
   interpretation: (version) => `Tolkning ${version}`,
   moreInformation: (label) => `Mer information om ${label}`,
   answerProgress: "Svarsstatus",
+  answersGiven: (answered, total) => `${answered} av ${total}`,
   answersNeeded: (count) => `${count} svar beh\xF6vs`,
   answersNeedAttention: (count) => `${count} svar beh\xF6ver ses \xF6ver`,
   checkingAnswers: "Kontrollerar svaren\u2026",
@@ -322,6 +338,7 @@ var sv = {
   reviewTitle: "Granska dina svar",
   reviewHelp: "Inget skickas f\xF6rr\xE4n du bekr\xE4ftar. Bed\xF6mningen visas n\xE4r registreringen har skapats.",
   changeAnswer: "\xC4ndra",
+  changeAnswerFor: (label) => `\xC4ndra ${label}`,
   notAnswered: "Inte besvarat",
   calculatedOutcome: "Ber\xE4knat resultat",
   completeAssessment: "Slutf\xF6r bed\xF6mningen",
@@ -369,6 +386,8 @@ var sv = {
   no: "Nej",
   completeChecklist: "Slutf\xF6r checklistan",
   selectDate: "V\xE4lj datum",
+  datePlaceholder: "\xC5\xC5\xC5\xC5-MM-DD",
+  dateHint: "Format: \xC5\xC5\xC5\xC5-MM-DD",
   year: "\xC5r",
   chooseDateFor: (label) => `V\xE4lj datum f\xF6r ${label}`,
   previousMonth: "F\xF6reg\xE5ende m\xE5nad",
@@ -386,6 +405,15 @@ var sv = {
   tooShort: "V\xE4rdet \xE4r f\xF6r kort.",
   tooLong: "V\xE4rdet \xE4r f\xF6r l\xE5ngt.",
   checkValue: "Kontrollera v\xE4rdet.",
+  atLeast: (limit) => `Ange ${limit} eller mer.`,
+  atMost: (limit) => `Ange ${limit} eller mindre.`,
+  notBefore: (date) => `Ange ${date} eller ett senare datum.`,
+  notAfter: (date) => `Ange ${date} eller ett tidigare datum.`,
+  minLength: (count) => `V\xE4rdet \xE4r f\xF6r kort. Ange minst ${count} tecken.`,
+  maxLength: (count) => `V\xE4rdet \xE4r f\xF6r l\xE5ngt. Ange h\xF6gst ${count} tecken.`,
+  numberInvalid: "Ange ett tal.",
+  emailInvalid: "Ange en e-postadress, till exempel namn@exempel.se.",
+  dateInvalid: "Ange ett datum som \xC5\xC5\xC5\xC5-MM-DD, till exempel 2026-01-31.",
   // Resans skärmar (mountJourney). Håll i takt med appens svarspaket (journey.*).
   journeyLoading: "Laddar\u2026",
   journeyKind: "Resa",
@@ -626,6 +654,7 @@ var text = (tag, className, value = "") => {
 function setLocale(locale) {
   const next = normalizeLocale(locale);
   if (next === this.locale) return;
+  const choosing = Boolean(this.shadow?.activeElement?.closest?.(".language-controls"));
   const restoreGuidedReview = this.experience === "guided_assessment" && this.guidedPhase === "review";
   this.locale = next;
   this.copy = messagesFor(next, this.options.messages);
@@ -634,17 +663,22 @@ function setLocale(locale) {
   for (const cleanup of this.cleanupFns.splice(0)) cleanup();
   this.fields.clear();
   this.renderForm();
-  if (this.lastValidation) {
-    this.applyDefinitions(this.lastValidation.definitions || {});
-    this.renderIssues(this.lastValidation.issues || []);
-  }
+  if (this.lastValidation) this.applyDefinitions(this.lastValidation.definitions || {});
+  this.renderLocalIssues([], []);
   if (restoreGuidedReview) this.showGuidedReview();
   this.updateSubmitState();
   this.setStatus(
     this.validationInFlight || this.validationScheduled ? "checking" : this.valid ? "ready" : "idle",
     this.validationInFlight || this.validationScheduled ? this.copy.checking : this.valid ? this.copy.ready : this.copy.incomplete
   );
+  if (choosing) focusLanguageSelector(this.shadow);
   this.emit("language", { language: next });
+}
+function focusLanguageSelector(root) {
+  for (const control of root.querySelectorAll(".language-selector select, .language-summary")) {
+    control.focus({ preventScroll: true });
+    if (root.activeElement === control) return;
+  }
 }
 function renderLanguageSelector() {
   const wrap = text("div", "language-controls");
@@ -831,6 +865,8 @@ var shellStyles = `
 	/* Filled accent surfaces that carry text use a deeper shade of the accent, so their copy keeps
 	   AA contrast for any accent a website picks. */
 	--proseid-accent-fill: color-mix(in srgb, var(--proseid-accent) 78%, #000);
+	/* Outlines of fields and switches: strong enough to see (3:1), whatever hairline a palette uses. */
+	--proseid-field-rule: color-mix(in srgb, var(--proseid-ink) 48%, var(--proseid-rule));
 	--proseid-radius: 6px;
 	--proseid-control-radius: 4px;
 	--proseid-button-radius: 4px;
@@ -887,7 +923,8 @@ button, input, select, textarea { font: inherit; }
 .language-selector-mobile[open] .language-summary-chevron { transform: translateY(2px) rotate(225deg); }
 .language-menu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; width: max-content; min-width: 132px; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-radius), 10px); background: var(--proseid-surface); padding: 4px; box-shadow: 0 18px 36px -18px rgba(23, 25, 26, .3); }
 .language-option { border: 0; border-radius: min(var(--proseid-control-radius), 6px); background: transparent; padding: 9px 10px; color: var(--proseid-copy); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
-.language-option:hover, .language-option:focus-visible { outline: 0; background: var(--proseid-canvas); color: var(--proseid-ink); }
+.language-option:hover, .language-option:focus-visible { background: var(--proseid-canvas); color: var(--proseid-ink); }
+.language-option:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: -2px; }
 .language-option[aria-current="true"] { color: var(--proseid-accent-ink); }
 .brand { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .brand-organization { display: flex; min-width: 0; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
@@ -909,6 +946,7 @@ button, input, select, textarea { font: inherit; }
 .proseid-brand.compact { gap: 6px; }
 .proseid-brand.compact .icon { width: 16px; height: 16px; }
 .proseid-brand.compact .proseid-brand-name { font-size: 13px; }
+:is(h1, h2)[tabindex="-1"]:focus { outline: 0; }
 h1 { max-width: 24ch; margin: 0; font: 500 clamp(26px, 5vw, 38px)/1.04 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
 .description { max-width: 62ch; margin: 14px 0 0; color: var(--proseid-copy); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
 .schema-details { margin-top: 22px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }
@@ -954,8 +992,11 @@ var fieldsStyles = `.fields { display: grid; gap: var(--proseid-field-gap); }
 .info-trigger .icon { width: 17px; height: 17px; }
 .info-trigger:hover { color: var(--proseid-ink); }
 .info-trigger:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 1px; }
-.info-popover { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(270px, calc(100vw - 60px)); border-radius: min(var(--proseid-radius), 8px); background: var(--proseid-ink); box-shadow: 0 18px 36px -18px rgba(0, 0, 0, .45); padding: 10px 12px; color: var(--proseid-surface); font-size: 12px; font-weight: 400; line-height: 1.55; opacity: 0; pointer-events: none; transform: translateY(3px); transition: opacity .14s ease, transform .14s ease; }
-.info-tip:hover .info-popover, .info-tip:focus-within .info-popover { opacity: 1; transform: translateY(0); }
+.info-popover { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(270px, calc(100vw - 60px)); border-radius: min(var(--proseid-radius), 8px); background: var(--proseid-ink); box-shadow: 0 18px 36px -18px rgba(0, 0, 0, .45); padding: 10px 12px; color: var(--proseid-surface); font-size: 12px; font-weight: 400; line-height: 1.55; opacity: 0; visibility: hidden; transform: translateY(3px); transition: opacity .14s ease, transform .14s ease, visibility .14s; }
+.info-popover::after { position: absolute; top: 100%; right: 0; left: 0; height: 9px; content: ''; }
+.info-tip.open { z-index: 50; }
+.info-tip.open .info-popover { opacity: 1; visibility: visible; transform: translateY(0); }
+.checklist-boolean-name { display: contents; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; margin: -1px; padding: 0; border: 0; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .boolean-field { min-width: 0; margin: 0; padding: 0; border: 0; }
 .boolean-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 18px; min-height: 60px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 12px 14px; }
@@ -967,15 +1008,16 @@ var fieldsStyles = `.fields { display: grid; gap: var(--proseid-field-gap); }
 .boolean-row .boolean-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .boolean-row .boolean-choice label:has(input:focus-visible) { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
 .field.highlight, .field.warning, .field.success, .field.error { border: 1px solid color-mix(in srgb, var(--proseid-accent) 32%, var(--proseid-rule)); border-radius: var(--proseid-control-radius); background: color-mix(in srgb, var(--proseid-accent) 5%, var(--proseid-surface)); padding: 14px; }
-.field.muted { opacity: .72; }
+.field.muted :is(.label, .boolean-copy, .check-copy) { color: var(--proseid-muted); }
 .hint { color: var(--proseid-muted); font-size: 12.5px; line-height: 1.5; }
 .field-message { border-left: 2px solid var(--proseid-accent); padding-left: 10px; color: var(--proseid-copy); font-size: 12.5px; line-height: 1.55; }
 .field-message[hidden] { display: none; }
-.control { width: 100%; min-height: 44px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 10px 13px; color: var(--proseid-ink); font-size: 14.5px; transition: border-color .16s ease, box-shadow .16s ease; }
-.control::placeholder { color: color-mix(in srgb, var(--proseid-muted) 82%, transparent); }
-.control:hover { border-color: color-mix(in srgb, var(--proseid-ink) 28%, var(--proseid-rule)); }
+.control { width: 100%; min-height: 44px; border: 1px solid var(--proseid-field-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 10px 13px; color: var(--proseid-ink); font-size: 14.5px; transition: border-color .16s ease, box-shadow .16s ease; }
+.control::placeholder { color: var(--proseid-muted); opacity: 1; }
+.control:hover { border-color: color-mix(in srgb, var(--proseid-ink) 70%, var(--proseid-rule)); }
 .control:focus { border-color: var(--proseid-accent); box-shadow: inset 0 0 0 1px var(--proseid-accent); }
 .control[aria-invalid="true"] { border-color: var(--proseid-accent); }
+.control[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--proseid-accent), 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 30%, transparent); }
 select.control { appearance: none; background-image: linear-gradient(45deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)), linear-gradient(135deg, transparent calc(50% - .8px), var(--proseid-muted) calc(50% - .8px), var(--proseid-muted) calc(50% + .8px), transparent calc(50% + .8px)); background-position: calc(100% - 21px) 50%, calc(100% - 16px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 40px; }
 textarea.control { min-height: 150px; resize: vertical; line-height: 1.6; }
 .date-control { position: relative; width: 100%; }
@@ -990,21 +1032,22 @@ textarea.control { min-height: 150px; resize: vertical; line-height: 1.6; }
 .date-panel-title span { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; }
 .date-panel-title strong { overflow: hidden; font: 500 20px/1.15 var(--proseid-display-font); letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
 .date-panel-period { display: flex; min-width: 0; align-items: center; gap: 8px; }
-.date-year-select { height: 30px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; appearance: none; background-color: var(--proseid-surface); background-image: linear-gradient(45deg, transparent 50%, var(--proseid-muted) 50%), linear-gradient(135deg, var(--proseid-muted) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 12px) 50%; background-size: 4px 4px; background-repeat: no-repeat; padding: 0 29px 0 9px; color: var(--proseid-ink); font: 650 10px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
-.date-year-select:focus-visible { border-color: var(--proseid-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proseid-accent) 13%, transparent); }
+.date-year-select { height: 30px; border: 1px solid var(--proseid-field-rule); border-radius: var(--proseid-control-radius); outline: none; appearance: none; background-color: var(--proseid-surface); background-image: linear-gradient(45deg, transparent 50%, var(--proseid-muted) 50%), linear-gradient(135deg, var(--proseid-muted) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 12px) 50%; background-size: 4px 4px; background-repeat: no-repeat; padding: 0 29px 0 9px; color: var(--proseid-ink); font: 650 10px var(--font-mono, ui-monospace, monospace); cursor: pointer; }
+.date-year-select:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
 .date-navigation { display: flex; gap: 5px; }
 .date-navigation button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); padding: 0; color: var(--proseid-copy); cursor: pointer; }
 .date-navigation .icon { width: 16px; height: 16px; }
 .date-navigation .previous .icon { transform: rotate(180deg); }
 .date-navigation button:hover { border-color: color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); color: var(--proseid-ink); }
 .date-navigation button:focus-visible, .date-grid button:focus-visible, .date-panel-footer button:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: 2px; }
-.date-weekdays, .date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.date-weekdays, .date-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .date-weekdays { padding: 12px 13px 4px; }
 .date-weekdays span { color: var(--proseid-muted); font: 500 10px/1.4 var(--proseid-mono-font); letter-spacing: .05em; text-align: center; text-transform: uppercase; }
-.date-grid { gap: 2px; padding: 3px 13px 13px; }
-.date-grid button { position: relative; display: grid; min-width: 0; aspect-ratio: 1; place-items: center; border: 0; border-radius: var(--proseid-control-radius); outline: none; background: transparent; color: var(--proseid-copy); font: 500 12px/1 var(--proseid-mono-font); font-variant-numeric: tabular-nums; cursor: pointer; }
+.date-week { gap: 2px; }
+.date-grid { display: grid; gap: 2px; padding: 3px 13px 13px; }
+.date-grid button { position: relative; display: grid; min-width: 0; aspect-ratio: 1; place-items: center; border: 0; border-radius: var(--proseid-control-radius); outline: none; background: transparent; color: var(--proseid-ink); font: 600 12px/1 var(--proseid-mono-font); font-variant-numeric: tabular-nums; cursor: pointer; }
 .date-grid button:hover:not(:disabled) { background: var(--proseid-canvas); color: var(--proseid-ink); }
-.date-grid button.outside { color: color-mix(in srgb, var(--proseid-muted) 55%, transparent); }
+.date-grid button.outside { color: var(--proseid-muted); font-weight: 400; }
 .date-grid button.today::after { position: absolute; bottom: 4px; width: 4px; height: 4px; background: var(--proseid-accent); content: ''; }
 .date-grid button.selected { background: var(--proseid-accent-fill); color: var(--proseid-submit-ink); }
 .date-grid button.selected::after { background: var(--proseid-submit-ink); }
@@ -1017,7 +1060,7 @@ textarea.control { min-height: 150px; resize: vertical; line-height: 1.6; }
 .check { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 60px; padding: 14px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); cursor: pointer; transition: border-color .16s ease; }
 .check:hover { border-color: color-mix(in srgb, var(--proseid-ink) 28%, var(--proseid-rule)); }
 .check input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
-.toggle-track { position: relative; width: 38px; height: 22px; margin-top: 1px; border: 1px solid color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-canvas); transition: border-color .2s ease, background .2s ease; }
+.toggle-track { position: relative; width: 38px; height: 22px; margin-top: 1px; border: 1px solid var(--proseid-field-rule); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-canvas); transition: border-color .2s ease, background .2s ease; }
 .toggle-track::after { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: max(0px, min(var(--proseid-control-radius), 999px) - 2px); background: var(--proseid-muted); content: ''; transition: background .2s ease, transform .25s var(--proseid-ease); }
 .check input:checked + .toggle-track { border-color: var(--proseid-accent); background: var(--proseid-accent); }
 .check input:checked + .toggle-track::after { background: var(--proseid-submit-ink); transform: translateX(16px); }
@@ -1150,6 +1193,8 @@ var experiencesStyles = `.guided-layout { display: grid; grid-template-columns: 
 .checklist-progress-rail { height: 2px; margin-top: 11px; overflow: hidden; background: var(--proseid-rule); }
 .checklist-progress-rail i { display: block; height: 100%; background: var(--proseid-accent); transition: width .3s var(--proseid-ease); }
 .checklist-completion { position: sticky; bottom: 12px; z-index: 30; grid-template-columns: auto minmax(0, 1fr) auto; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: color-mix(in srgb, var(--proseid-surface) 92%, transparent); padding: 11px 12px; box-shadow: 0 1px 2px rgba(23, 25, 26, .04), 0 18px 40px -26px rgba(23, 25, 26, .4); backdrop-filter: blur(16px); }
+/* Keep whatever gets the focus clear of the bar that sticks to the bottom. */
+.checklist-section :is(input, select, textarea, button) { scroll-margin-bottom: 110px; }
 .checklist-section { display: grid; grid-template-columns: 145px minmax(0, 1fr); gap: 24px; }
 .checklist-section h3 { margin: 0; font: 500 18px/1.2 var(--proseid-display-font); letter-spacing: -.025em; }
 .checklist-section-head p { margin: 7px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
@@ -1162,7 +1207,7 @@ var experiencesStyles = `.guided-layout { display: grid; grid-template-columns: 
 .checklist-control-list .error:empty { display: none; }
 .checklist-boolean { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .checklist-boolean-copy { display: flex; min-width: 0; align-items: center; gap: 7px; }
-.boolean-choice { display: inline-flex; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); }
+.boolean-choice { display: inline-flex; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--proseid-field-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); }
 .boolean-choice button { min-width: 56px; min-height: 34px; border: 0; background: transparent; color: var(--proseid-muted); font: 600 11px/1 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: color .16s ease; }
 .boolean-choice button + button { border-left: 1px solid var(--proseid-rule); }
 .boolean-choice button:hover { color: var(--proseid-ink); }
@@ -1179,11 +1224,11 @@ var completionStyles = `.signature-overlay { position: fixed; z-index: 214748364
 .signature-help { margin: 10px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.6; }
 .signature-form { display: grid; gap: 10px; margin-top: 21px; }
 .signature-label { color: var(--proseid-ink); font-size: 13px; font-weight: 500; }
-.signature-input { width: 100%; min-height: 44px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: 0; background: var(--proseid-surface); padding: 10px 12px; color: var(--proseid-ink); }
+.signature-input { width: 100%; min-height: 44px; border: 1px solid var(--proseid-field-rule); border-radius: var(--proseid-control-radius); outline: 0; background: var(--proseid-surface); padding: 10px 12px; color: var(--proseid-ink); }
 .signature-input:focus { border-color: var(--proseid-accent); box-shadow: inset 0 0 0 1px var(--proseid-accent); }
 .signature-acknowledgement { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; margin-top: 5px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); padding: 12px; color: var(--proseid-copy); font-size: 10px; line-height: 1.55; cursor: pointer; }
 .signature-acknowledgement input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
-.signature-toggle { position: relative; width: 34px; height: 20px; margin-top: 1px; border: 1px solid color-mix(in srgb, var(--proseid-ink) 30%, var(--proseid-rule)); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-canvas); }
+.signature-toggle { position: relative; width: 34px; height: 20px; margin-top: 1px; border: 1px solid var(--proseid-field-rule); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-canvas); }
 .signature-toggle::after { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: max(0px, min(var(--proseid-control-radius), 999px) - 2px); background: var(--proseid-muted); content: ''; transition: transform .16s ease, background .16s ease; }
 .signature-acknowledgement input:checked + .signature-toggle { border-color: var(--proseid-accent); background: var(--proseid-accent); }
 .signature-acknowledgement input:checked + .signature-toggle::after { background: var(--proseid-submit-ink); transform: translateX(14px); }
@@ -1204,11 +1249,11 @@ var completionStyles = `.signature-overlay { position: fixed; z-index: 214748364
 .completion-summary-copy { min-width: 0; }
 .seal { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid color-mix(in srgb, var(--proseid-success) 34%, var(--proseid-rule)); border-radius: min(var(--proseid-control-radius), 999px); background: var(--proseid-success-tint); color: var(--proseid-success); }
 .seal .icon { width: 20px; height: 20px; }
-.completion-view h2 { margin: 2px 0 0; font: 500 28px/1.08 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
+.completion-view h1 { max-width: none; margin: 2px 0 0; font: 500 28px/1.08 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
 .completion-summary p { max-width: 54ch; margin: 8px 0 0; color: var(--proseid-copy); font-size: 14px; line-height: 1.6; }
 .recorded-result { margin: 26px 0 0; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: var(--proseid-surface); text-align: left; }
 .recorded-result-head { padding: 18px 20px 16px; border-bottom: 1px solid var(--proseid-rule); }
-.recorded-result-head h3 { margin: 6px 0 0; color: var(--proseid-ink); font: 500 21px/1.15 var(--proseid-display-font); letter-spacing: -.03em; }
+.completion-view .recorded-result-head h2 { margin: 6px 0 0; color: var(--proseid-ink); font: 500 21px/1.15 var(--proseid-display-font); letter-spacing: -.03em; }
 .completion-view .recorded-result-head p { max-width: none; margin: 6px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
 .recorded-outcomes { display: grid; padding: 0 20px; }
 .recorded-outcome { padding: 16px 0; border-bottom: 1px solid var(--proseid-rule); }
@@ -1222,14 +1267,14 @@ var completionStyles = `.signature-overlay { position: fixed; z-index: 214748364
 .recorded-notices li::before { position: absolute; top: .58em; left: 0; width: 6px; height: 6px; background: var(--proseid-accent); content: ''; }
 .receipt { width: fit-content; max-width: 100%; margin: 12px 0 0; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-control-radius), 4px); background: transparent; padding: 5px 8px; color: var(--proseid-muted); font: 500 11px/1.4 var(--proseid-mono-font); overflow-wrap: anywhere; }
 .receipt-copy { margin: 20px 0 0; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: color-mix(in srgb, var(--proseid-canvas) 60%, var(--proseid-surface)); padding: 18px 20px 16px; text-align: left; }
-.receipt-copy h3 { margin: 0; color: var(--proseid-ink); font: 500 17px/1.25 var(--proseid-display-font); letter-spacing: -.02em; }
+.receipt-copy h2 { margin: 0; color: var(--proseid-ink); font: 500 17px/1.25 var(--proseid-display-font); letter-spacing: -.02em; }
 .completion-view .receipt-help { max-width: none; margin: 5px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
 .receipt-form { margin-top: 14px; }
 .receipt-field { display: grid; gap: 8px; }
 .receipt-label { color: var(--proseid-ink); font-size: 13px; font-weight: 500; }
 .receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.receipt-input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 10px 13px; color: var(--proseid-ink); font-size: 14.5px; transition: border-color .16s ease, box-shadow .16s ease; }
-.receipt-input:hover { border-color: color-mix(in srgb, var(--proseid-ink) 28%, var(--proseid-rule)); }
+.receipt-input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--proseid-field-rule); border-radius: var(--proseid-control-radius); outline: none; background: var(--proseid-surface); padding: 10px 13px; color: var(--proseid-ink); font-size: 14.5px; transition: border-color .16s ease, box-shadow .16s ease; }
+.receipt-input:hover { border-color: color-mix(in srgb, var(--proseid-ink) 70%, var(--proseid-rule)); }
 .receipt-input:focus { border-color: var(--proseid-accent); box-shadow: inset 0 0 0 1px var(--proseid-accent); }
 .receipt-input[aria-invalid="true"] { border-color: var(--proseid-accent); }
 .receipt-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--proseid-ink); border-radius: var(--proseid-button-radius); background: var(--proseid-ink); padding: 11px 18px; color: var(--proseid-surface); font: 600 11px/1.3 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease; }
@@ -1243,7 +1288,7 @@ var completionStyles = `.signature-overlay { position: fixed; z-index: 214748364
 .completion-view .receipt-test { margin: 18px 0 0 56px; color: var(--proseid-muted); font-size: 12.5px; }
 .handoff-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 24px 0 0; border-top: 1px solid var(--proseid-rule); padding-top: 20px; }
 .handoff-next-copy { display: grid; min-width: 0; flex: 1 1 260px; gap: 5px; }
-.handoff-next h3 { margin: 0; color: var(--proseid-ink); font: 500 19px/1.2 var(--proseid-display-font); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.handoff-next h2 { margin: 0; color: var(--proseid-ink); font: 500 19px/1.2 var(--proseid-display-font); letter-spacing: -.025em; overflow-wrap: anywhere; }
 .completion-view .handoff-because { max-width: 60ch; margin: 0; color: var(--proseid-copy); font-size: 13.5px; line-height: 1.55; }
 .handoff-continue { flex: 0 0 auto; }
 `;
@@ -1328,13 +1373,18 @@ var responsiveStyles = `@keyframes shimmer { to { background-position: -200% 0; 
 	.checklist-context-grid { grid-template-columns: 1fr; }
 	.checklist-completion { grid-template-columns: 1fr; }
 	.checklist-completion .privacy { display: none; }
+	.checklist-section :is(input, select, textarea, button) { scroll-margin-bottom: 250px; }
+}
+@media (max-height: 560px) {
+	.checklist-completion { position: static; }
+	.checklist-section :is(input, select, textarea, button) { scroll-margin-bottom: 0; }
 }
 @container (max-width: 520px) {
 	.head, .body { padding-right: 18px; padding-left: 18px; }
 	.completion-view { padding: 22px 18px; }
 	.completion-summary { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
 	.seal { width: 32px; height: 32px; font-size: 14px; }
-	.completion-view h2 { font-size: 19px; }
+	.completion-view h1 { font-size: 19px; }
 	.recorded-result-head, .receipt-copy { padding-right: 14px; padding-left: 14px; }
 	.recorded-outcomes { padding-right: 14px; padding-left: 14px; }
 	.recorded-notices { margin-right: 14px; margin-left: 14px; }
@@ -1492,6 +1542,32 @@ function adoptStyles(shadow, { journey = false, nonce } = {}) {
   shadow.append(style);
 }
 
+// src/form/focus.js
+var FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary';
+var scrollBehavior = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+function focusHeading(heading) {
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+function returnFocus(root, control) {
+  const active = document.activeElement;
+  if (root.activeElement || active && active !== document.body && active !== root.host) return;
+  control?.focus?.({ preventScroll: true });
+}
+function wrapTab(event, dialog) {
+  if (event.key !== "Tab") return;
+  const controls = [...dialog.querySelectorAll(FOCUSABLE)].filter((control) => control.tabIndex >= 0);
+  if (!controls.length) return;
+  const active = dialog.getRootNode().activeElement;
+  const first = controls[0];
+  const last = controls.at(-1);
+  if (event.shiftKey ? active === first || !controls.includes(active) : active === last || !controls.includes(active)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
 // src/form/rendering/shell.js
 function installStyles() {
   adoptStyles(this.shadow, { nonce: this.options.nonce });
@@ -1500,11 +1576,13 @@ function renderLoading() {
   this.shadow.replaceChildren();
   this.installStyles();
   const shell = text("div", "shell");
+  const loading = text("p", "sr-only", this.copy.journeyLoading);
+  loading.setAttribute("role", "status");
   const skeleton = text("div", "skeleton");
   for (let i = 0; i < 6; i++) skeleton.append(text("div", "skeleton-line"));
   const ledger = this.renderLedger("loading");
   if (ledger) shell.append(ledger);
-  shell.append(skeleton);
+  shell.append(loading, skeleton);
   this.shadow.append(shell);
 }
 function renderForm() {
@@ -1528,8 +1606,13 @@ function renderForm() {
   this.statusNode.dataset.state = "idle";
   this.statusNode.append(text("span", "status-dot"), text("span", "status-copy", this.copy.idle));
   head.append(this.statusNode);
+  this.settledState = "idle";
+  this.liveNode = text("p", "sr-only");
+  this.liveNode.setAttribute("role", "status");
+  head.append(this.liveNode);
   const body = text("div", "body");
   this.formError = text("div", "form-error");
+  this.formError.setAttribute("role", "alert");
   this.formError.hidden = true;
   this.formNode = document.createElement("form");
   this.formNode.noValidate = true;
@@ -1558,9 +1641,20 @@ function renderForm() {
     shell.append(this.progressNode);
   }
   shell.append(head, body);
+  this.markPolicyLanguage(shell);
   this.shadow.append(shell);
   this.updateAnswerProgress();
   this.updateValidationNavigator();
+}
+var POLICY_TEXT = 'h1, .description, .schema-title, .schema-summary, .label, legend, .boolean-copy, .check-copy, .info-popover, .field-message, .hint:not(.format-hint), select.control option:not([value=""])';
+function markPolicyLanguage(root) {
+  const language = String(this.manifest.step?.language || "").trim();
+  if (!language || copyLanguage(this.locale) === language.toLowerCase().split("-")[0]) return;
+  for (const node of root.querySelectorAll(POLICY_TEXT)) node.setAttribute("lang", language);
+  for (const badge of root.querySelectorAll(".required")) badge.setAttribute("lang", copyLanguage(this.locale));
+}
+function focus() {
+  focusHeading(this.shadow.querySelector("h1"));
 }
 
 // src/icons.js
@@ -1593,7 +1687,7 @@ function brand(publisher) {
   organization.href = this.registryUrl(`/registry/${encodeURIComponent(publisher.slug)}`);
   organization.target = "_blank";
   organization.rel = "noopener noreferrer";
-  organization.setAttribute("aria-label", `Open ${publisher.name} in the ProseID Registry`);
+  organization.setAttribute("aria-label", this.copy.registryPage(`${publisher.name} @${publisher.slug}`));
   const customLogo = safeLogoUrl(this.options.branding?.logoUrl);
   const logo = customLogo || safeLogoUrl(publisher.logo);
   if (logo) {
@@ -1755,8 +1849,16 @@ function updateSubmitState() {
 }
 function setStatus(state, copy) {
   if (!this.statusNode) return;
+  const previous = this.settledState;
   this.statusNode.dataset.state = state;
   this.statusNode.querySelector(".status-copy").textContent = copy;
+  if (state === "checking" && !this.submitting) return;
+  this.settledState = state;
+  if (state === "idle" && previous !== "ready") return;
+  this.announce(copy);
+}
+function announce(message) {
+  if (this.liveNode && this.liveNode.textContent !== message) this.liveNode.textContent = message;
 }
 
 // src/form/input-patterns.js
@@ -1805,24 +1907,24 @@ var localConstraintIssue = (name, definition, value, { includeRequired = false }
   }
   if (["number", "currency"].includes(definition?.type)) {
     if (typeof value !== "number" || !Number.isFinite(value)) {
-      return { field_id: name, severity: "error", kind: "type_mismatch", trigger: "correction", local: true };
+      return { field_id: name, severity: "error", kind: "type_mismatch", trigger: "correction", rule: "number", local: true };
     }
     if (definition.min != null && value < Number(definition.min)) {
-      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", local: true };
+      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", rule: "atLeast", limit: definition.min, local: true };
     }
     if (definition.max != null && value > Number(definition.max)) {
-      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", local: true };
+      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", rule: "atMost", limit: definition.max, local: true };
     }
   }
   if (definition?.type === "date") {
     if (!validIsoDate(value)) {
-      return { field_id: name, severity: "error", kind: "type_mismatch", trigger: "correction", local: true };
+      return { field_id: name, severity: "error", kind: "type_mismatch", trigger: "correction", rule: "date", local: true };
     }
     if (definition.min && String(value) < String(definition.min)) {
-      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", local: true };
+      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", rule: "notBefore", limit: definition.min, local: true };
     }
     if (definition.max && String(value) > String(definition.max)) {
-      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", local: true };
+      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", rule: "notAfter", limit: definition.max, local: true };
     }
   }
   if (definition?.type === "string") {
@@ -1830,13 +1932,13 @@ var localConstraintIssue = (name, definition, value, { includeRequired = false }
       return { field_id: name, severity: "error", kind: "type_mismatch", trigger: "correction", local: true };
     }
     if (definition.min_length != null && value.length < Number(definition.min_length)) {
-      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", message: "Too short.", local: true };
+      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", message: "Too short.", rule: "minLength", limit: definition.min_length, local: true };
     }
     if (definition.max_length != null && value.length > Number(definition.max_length)) {
-      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", message: "Too long.", local: true };
+      return { field_id: name, severity: "error", kind: "constraint_violation", trigger: "correction", message: "Too long.", rule: "maxLength", limit: definition.max_length, local: true };
     }
     if (definition.format === "email" && !EMAIL_RE.test(value)) {
-      return { field_id: name, severity: "error", kind: "type_mismatch", trigger: "correction", local: true };
+      return { field_id: name, severity: "error", kind: "type_mismatch", trigger: "correction", rule: "email", local: true };
     }
     if (definition.pattern) {
       try {
@@ -1914,7 +2016,7 @@ function updateAnswerProgress() {
   const percent = fields.length ? Math.round(answered / fields.length * 100) : 100;
   this.progressFill.style.width = `${percent}%`;
   this.progressNode.setAttribute("aria-valuenow", String(percent));
-  this.progressNode.setAttribute("aria-valuetext", `${answered} of ${fields.length}`);
+  this.progressNode.setAttribute("aria-valuetext", this.copy.answersGiven(answered, fields.length));
 }
 function displayValue(value, definition) {
   if (isEmptyValue(definition, value)) return this.copy.notAnswered;
@@ -1929,7 +2031,10 @@ function renderFatal(error) {
   this.installStyles();
   const shell = text("section", "shell");
   const complete = text("div", "completion-view");
-  complete.append(text("div", "seal", "!"), text("h2", "", this.copy.formUnavailable));
+  complete.setAttribute("role", "alert");
+  const seal2 = text("div", "seal", "!");
+  seal2.setAttribute("aria-hidden", "true");
+  complete.append(seal2, text("h1", "", this.copy.formUnavailable));
   complete.append(text("p", "", errorMessage(error?.code, error?.message, this.copy)));
   const ledger = this.renderLedger();
   if (ledger) shell.append(ledger);
@@ -2030,22 +2135,8 @@ function refreshGuided() {
       const pathCopy = text("span", "guided-path-copy");
       pathCopy.append(text("strong"), text("small"));
       button2.append(marker2, pathCopy);
-      let navigatedOnPointerDown = false;
-      button2.addEventListener("pointerdown", (event) => {
-        if (button2.disabled || event.button !== 0) return;
-        navigatedOnPointerDown = true;
-        event.preventDefault();
-        this.goToGuidedQuestion(entryName);
-      });
-      button2.addEventListener("click", (event) => {
-        event.preventDefault();
-        if (button2.disabled) return;
-        if (navigatedOnPointerDown) {
-          navigatedOnPointerDown = false;
-          return;
-        }
-        this.goToGuidedQuestion(entryName);
-      });
+      button2.addEventListener("mousedown", (event) => event.preventDefault());
+      button2.addEventListener("click", () => this.goToGuidedQuestion(entryName));
       item.append(button2);
     }
     const button = item.querySelector(".guided-path-button");
@@ -2080,12 +2171,18 @@ function refreshGuided() {
     if (activeBounds.top < listBounds.top + inset) nextTop -= listBounds.top + inset - activeBounds.top;
     else if (activeBounds.bottom > listBounds.bottom - inset) nextTop += activeBounds.bottom - (listBounds.bottom - inset);
     if (Math.abs(nextTop - list.scrollTop) < 1) return;
-    const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    list.scrollTo({ top: Math.max(0, nextTop), behavior: reducedMotion ? "auto" : "smooth" });
+    list.scrollTo({ top: Math.max(0, nextTop), behavior: scrollBehavior() });
   });
 }
 
 // src/form/experiences/guided-navigation.js
+function focusGuidedQuestion() {
+  const entries = this.visibleFields();
+  const name = entries[this.guidedIndex]?.[0];
+  if (!name) return;
+  this.announce(this.copy.guidedProgress(this.guidedIndex + 1, entries.length));
+  this.focusField(name);
+}
 function goToGuidedQuestion(name) {
   this.flushScheduledValidation();
   const entries = this.visibleFields();
@@ -2098,11 +2195,7 @@ function goToGuidedQuestion(name) {
   this.guidedQuestion.hidden = false;
   this.guidedPath.hidden = false;
   this.refreshGuided();
-  requestAnimationFrame(() => {
-    const field = this.fields.get(name);
-    const controls = field?.controls || [field?.control];
-    (controls.find((control) => control?.checked) || controls.find((control) => control && control.type !== "hidden"))?.focus?.({ preventScroll: true });
-  });
+  requestAnimationFrame(() => this.focusGuidedQuestion());
 }
 async function guidedContinue() {
   if (this.guidedNext.disabled) return;
@@ -2110,7 +2203,7 @@ async function guidedContinue() {
   const entries = this.visibleFields();
   const current = entries[this.guidedIndex];
   if (!current) return;
-  const [currentName, currentField] = current;
+  const [currentName] = current;
   this.blurred.add(currentName);
   const localIssues = this.localValidationIssues([currentName], { includeRequired: true });
   this.renderLocalIssues([currentName], localIssues);
@@ -2119,7 +2212,7 @@ async function guidedContinue() {
     this.settleValidation();
     this.refreshGuided();
     this.updateValidationNavigator();
-    currentField.control?.focus?.();
+    this.focusField(currentName);
     return;
   }
   this.guidedChecking = true;
@@ -2129,12 +2222,14 @@ async function guidedContinue() {
   if (!result) {
     this.guidedChecking = false;
     this.refreshGuided();
+    returnFocus(this.shadow, this.guidedNext);
     return;
   }
   const blocking = (result?.issues || []).some((issue) => issue.field_id === currentName && issue.severity === "error");
   if (blocking) {
     this.guidedChecking = false;
     this.refreshGuided();
+    this.focusField(currentName);
     return;
   }
   const refreshed = this.visibleFields();
@@ -2142,7 +2237,7 @@ async function guidedContinue() {
   if (this.guidedIndex < refreshed.length - 1) {
     this.guidedIndex += 1;
     this.refreshGuided();
-    this.guidedFieldSlot.querySelector('input:not([type="hidden"]), select, textarea, button')?.focus?.({ preventScroll: true });
+    this.focusGuidedQuestion();
   } else this.showGuidedReview();
 }
 function guidedPrevious() {
@@ -2153,11 +2248,13 @@ function guidedPrevious() {
     this.guidedQuestion.hidden = false;
     this.guidedPath.hidden = false;
     this.refreshGuided();
+    this.focusGuidedQuestion();
     return;
   }
   if (this.guidedIndex > 0) {
     this.guidedIndex -= 1;
     this.refreshGuided();
+    this.focusGuidedQuestion();
   }
 }
 function showGuidedReview() {
@@ -2168,7 +2265,8 @@ function showGuidedReview() {
   this.guidedReview.hidden = false;
   this.guidedReview.replaceChildren();
   const head = text("header", "review-head");
-  head.append(text("span", "eyebrow", this.copy.finalCheck), text("h2", "", this.copy.reviewTitle), text("p", "", this.copy.reviewHelp));
+  const heading = text("h2", "", this.copy.reviewTitle);
+  head.append(text("span", "eyebrow", this.copy.finalCheck), heading, text("p", "", this.copy.reviewHelp));
   const list = text("div", "review-list");
   this.visibleFields().forEach(([name, field]) => {
     const row = text("div", "review-row");
@@ -2176,6 +2274,7 @@ function showGuidedReview() {
     answer.append(text("small", "", field.label), text("strong", "", this.displayValue(this.values[name], field.definition)));
     const change2 = text("button", "review-change", this.copy.changeAnswer);
     change2.type = "button";
+    change2.setAttribute("aria-label", this.copy.changeAnswerFor(field.label));
     change2.addEventListener("click", () => this.goToGuidedQuestion(name));
     row.append(answer, change2);
     list.append(row);
@@ -2191,6 +2290,7 @@ function showGuidedReview() {
   this.guidedReview.append(list);
   this.guidedReview.append(this.renderPrivacy(), readiness, actions);
   this.updateSubmitState();
+  focusHeading(heading);
 }
 function resumeGuided() {
   if (this.experience !== "guided_assessment" || this.guidedPhase !== "questions" || this.guidedIndex !== 0) return;
@@ -2394,7 +2494,6 @@ function renderValidationNavigator() {
   jump.type = "button";
   this.validationCopy = text("span", "validation-copy");
   this.validationLabel = text("strong", "validation-label");
-  this.validationLabel.setAttribute("aria-live", "polite");
   this.validationDetail = text("small", "validation-detail");
   this.validationCopy.append(this.validationLabel, this.validationDetail);
   this.validationArrow = text("span", "validation-arrow");
@@ -2450,24 +2549,27 @@ async function navigateToFirstProblem(problems = this.validationProblems()) {
   if (!target) {
     this.submittedAttempted = true;
     this.renderIssues(this.lastValidation?.issues || []);
-    this.formError?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    this.formError?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
     return;
   }
   this.blurred.add(target.name);
   const localIssues = this.localValidationIssues([target.name], { includeRequired: true });
   this.renderLocalIssues([target.name], localIssues);
   if (this.experience === "guided_assessment") this.goToGuidedQuestion(target.name);
-  const field = this.fields.get(target.name);
-  field?.wrap?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  this.fields.get(target.name)?.wrap?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
+  this.focusField(target.name);
+}
+function focusField(name) {
+  const field = this.fields.get(name);
   const controls = field?.controls || [field?.control];
-  (controls.find((control) => control?.checked) || controls.find((control) => control && control.type !== "hidden"))?.focus?.({ preventScroll: true });
+  (controls.find((control) => control?.checked) || controls.find((control) => control && control.type !== "hidden") || field?.choiceButtons && Object.values(field.choiceButtons).find((button) => button.classList.contains("selected")) || field?.choiceButtons?.yes)?.focus?.({ preventScroll: true });
 }
 async function focusFirstInvalid(result = this.lastValidation) {
   const issues = (result?.issues || []).filter((issue) => issue?.severity === "error" && issue?.field_id);
   let name = issues.find((issue) => this.fields.get(issue.field_id)?.engineVisible !== false)?.field_id;
   if (!name) {
     name = this.visibleFields().find(
-      ([fieldName, field2]) => field2.definition?.required === true && !answerProvided(field2.definition, this.values[fieldName])
+      ([fieldName, field]) => field.definition?.required === true && !answerProvided(field.definition, this.values[fieldName])
     )?.[0];
   }
   if (!name) return;
@@ -2479,9 +2581,8 @@ async function focusFirstInvalid(result = this.lastValidation) {
     this.guidedIndex = Math.max(0, this.visibleFields().findIndex(([fieldName]) => fieldName === name));
     this.refreshGuided();
   }
-  const field = this.fields.get(name);
-  field?.wrap?.scrollIntoView?.({ behavior: "smooth", block: "center" });
-  (field?.controls || [field?.control]).find((control) => control && control.type !== "hidden")?.focus?.({ preventScroll: true });
+  this.fields.get(name)?.wrap?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
+  this.focusField(name);
 }
 
 // src/form/controls/date-values.js
@@ -2506,7 +2607,7 @@ function renderDatePicker(id, definition, labelText) {
   input.autocomplete = "off";
   input.spellcheck = false;
   input.className = "control date-input";
-  input.placeholder = definition.placeholder || "YYYY-MM-DD";
+  input.placeholder = definition.placeholder || this.copy.datePlaceholder;
   const trigger = text("button", "date-trigger");
   trigger.type = "button";
   trigger.setAttribute("aria-label", this.copy.chooseDateFor(labelText));
@@ -2516,9 +2617,8 @@ function renderDatePicker(id, definition, labelText) {
   wrap.append(input, trigger);
   const today = /* @__PURE__ */ new Date();
   const todayIso = iso(today.getFullYear(), today.getMonth() + 1, today.getDate());
-  let anchor = isoParts(input.value) || isoParts(todayIso);
-  let viewYear = anchor.year;
-  let viewMonth = anchor.month;
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth() + 1;
   let panel = null;
   const allowed = (value) => {
     if (!isoParts(value)) return false;
@@ -2540,11 +2640,11 @@ function renderDatePicker(id, definition, labelText) {
     if (!parsed) return value;
     return new Intl.DateTimeFormat(this.locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)));
   };
-  const close = ({ focus = false } = {}) => {
+  const close = ({ focus: focus2 = false } = {}) => {
     panel?.remove();
     panel = null;
     trigger.setAttribute("aria-expanded", "false");
-    if (focus) trigger.focus();
+    if (focus2) trigger.focus();
   };
   const choose = (value) => {
     if (!allowed(value)) return;
@@ -2571,71 +2671,140 @@ function renderDatePicker(id, definition, labelText) {
     panel.style.setProperty("--date-top", `${top}px`);
     panel.style.setProperty("--date-width", `${width}px`);
   };
-  const renderPanel = () => {
-    if (!panel) return;
-    panel.replaceChildren();
-    const header = text("header", "date-panel-head");
-    const title = text("div", "date-panel-title");
-    const period = text("div", "date-panel-period");
-    const yearSelect = document.createElement("select");
-    yearSelect.className = "date-year-select";
-    yearSelect.setAttribute("aria-label", this.copy.year);
-    for (const year of yearOptions()) {
-      const option = document.createElement("option");
-      option.value = String(year);
-      option.textContent = String(year);
-      yearSelect.append(option);
-    }
-    yearSelect.value = String(viewYear);
-    yearSelect.addEventListener("change", () => {
-      viewYear = Number(yearSelect.value);
-      renderPanel();
-      place();
-    });
-    period.append(text("strong", "", monthName()), yearSelect);
-    title.append(text("span", "", this.copy.selectDate), period);
-    const navigation = text("nav", "date-navigation");
-    navigation.setAttribute("aria-label", this.copy.changeMonth);
-    const previous = text("button", "previous");
-    previous.append(icon("chevron"));
-    previous.type = "button";
-    previous.setAttribute("aria-label", this.copy.previousMonth);
-    const next = text("button", "next");
-    next.append(icon("chevron"));
-    next.type = "button";
-    next.setAttribute("aria-label", this.copy.nextMonth);
-    const move = (delta) => {
-      const date = new Date(Date.UTC(viewYear, viewMonth - 1 + delta, 1));
-      viewYear = date.getUTCFullYear();
-      viewMonth = date.getUTCMonth() + 1;
-      renderPanel();
-      place();
-    };
-    previous.addEventListener("click", () => move(-1));
-    next.addEventListener("click", () => move(1));
-    navigation.append(previous, next);
-    header.append(title, navigation);
-    const weekdays = text("div", "date-weekdays");
-    for (const day of this.copy.weekdays) weekdays.append(text("span", "", day));
-    const grid = text("div", "date-grid");
-    grid.setAttribute("role", "grid");
-    grid.setAttribute("aria-label", monthTitle());
+  let cursor = "";
+  let parts = null;
+  const clamp = (value) => {
+    if (definition.min && value < String(definition.min)) return String(definition.min);
+    if (definition.max && value > String(definition.max)) return String(definition.max);
+    return value;
+  };
+  const shift = (value, { days = 0, months = 0 }) => {
+    const { year, month, day } = isoParts(value);
+    const target = new Date(Date.UTC(year, month - 1 + months, 1));
+    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+    target.setUTCDate(Math.min(day, lastDay) + days);
+    return iso(target.getUTCFullYear(), target.getUTCMonth() + 1, target.getUTCDate());
+  };
+  const showMonthOf = (value) => {
+    const { year, month } = isoParts(value);
+    viewYear = year;
+    viewMonth = month;
+  };
+  const renderDays = () => {
+    parts.rows.replaceChildren();
+    parts.grid.setAttribute("aria-label", monthTitle());
     const first = new Date(Date.UTC(viewYear, viewMonth - 1, 1));
     const startOffset = (first.getUTCDay() + 6) % 7;
+    let row = null;
     for (let index = 0; index < 42; index += 1) {
+      if (index % 7 === 0) {
+        row = text("div", "date-week");
+        row.setAttribute("role", "row");
+        parts.rows.append(row);
+      }
       const date = new Date(Date.UTC(viewYear, viewMonth - 1, index - startOffset + 1));
       const value = iso(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
       const day = text("button", date.getUTCMonth() + 1 === viewMonth ? "" : "outside", String(date.getUTCDate()));
       day.type = "button";
+      day.dataset.date = value;
+      day.tabIndex = value === cursor ? 0 : -1;
       day.setAttribute("role", "gridcell");
       day.setAttribute("aria-label", displayDate(value));
       day.setAttribute("aria-selected", String(input.value === value));
       if (input.value === value) day.classList.add("selected");
-      if (todayIso === value) day.classList.add("today");
+      if (todayIso === value) {
+        day.classList.add("today");
+        day.setAttribute("aria-current", "date");
+      }
       day.disabled = !allowed(value);
       day.addEventListener("click", () => choose(value));
-      grid.append(day);
+      row.append(day);
     }
+  };
+  const refresh = () => {
+    cursor = clamp(isoParts(cursor).year === viewYear && isoParts(cursor).month === viewMonth ? cursor : iso(viewYear, viewMonth, 1));
+    parts.month.textContent = monthName();
+    parts.years.replaceChildren();
+    for (const year of yearOptions()) {
+      const option = document.createElement("option");
+      option.value = String(year);
+      option.textContent = String(year);
+      parts.years.append(option);
+    }
+    parts.years.value = String(viewYear);
+    renderDays();
+    place();
+  };
+  const focusDay = () => parts.rows.querySelector(`[data-date="${cursor}"]`)?.focus();
+  const moveTo = (value) => {
+    cursor = clamp(value);
+    showMonthOf(cursor);
+    refresh();
+    focusDay();
+  };
+  const moveMonth = (delta) => {
+    const date = new Date(Date.UTC(viewYear, viewMonth - 1 + delta, 1));
+    viewYear = date.getUTCFullYear();
+    viewMonth = date.getUTCMonth() + 1;
+    refresh();
+  };
+  const dayKeys = (event) => {
+    if (!event.target.dataset?.date) return;
+    const weekday = ((/* @__PURE__ */ new Date(`${cursor}T00:00:00Z`)).getUTCDay() + 6) % 7;
+    const move = {
+      ArrowLeft: { days: -1 },
+      ArrowRight: { days: 1 },
+      ArrowUp: { days: -7 },
+      ArrowDown: { days: 7 },
+      Home: { days: -weekday },
+      End: { days: 6 - weekday },
+      PageUp: { months: event.shiftKey ? -12 : -1 },
+      PageDown: { months: event.shiftKey ? 12 : 1 }
+    }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    moveTo(shift(cursor, move));
+  };
+  const buildPanel = () => {
+    const header = text("header", "date-panel-head");
+    const title = text("div", "date-panel-title");
+    const period = text("div", "date-panel-period");
+    const month = text("strong");
+    month.setAttribute("aria-live", "polite");
+    const years = document.createElement("select");
+    years.className = "date-year-select";
+    years.setAttribute("aria-label", this.copy.year);
+    years.addEventListener("change", () => {
+      viewYear = Number(years.value);
+      refresh();
+    });
+    period.append(month, years);
+    title.append(text("span", "", this.copy.selectDate), period);
+    const navigation = text("div", "date-navigation");
+    navigation.setAttribute("role", "group");
+    navigation.setAttribute("aria-label", this.copy.changeMonth);
+    for (const [className, label, delta] of [["previous", this.copy.previousMonth, -1], ["next", this.copy.nextMonth, 1]]) {
+      const button = text("button", className);
+      button.append(icon("chevron"));
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", () => moveMonth(delta));
+      navigation.append(button);
+    }
+    header.append(title, navigation);
+    const grid = text("div", "date-calendar");
+    grid.setAttribute("role", "grid");
+    const weekdays = text("div", "date-weekdays");
+    weekdays.setAttribute("role", "row");
+    for (const day of this.copy.weekdays) {
+      const cell = text("span", "", day);
+      cell.setAttribute("role", "columnheader");
+      weekdays.append(cell);
+    }
+    const rows = text("div", "date-grid");
+    rows.setAttribute("role", "rowgroup");
+    rows.addEventListener("keydown", dayKeys);
+    grid.append(weekdays, rows);
     const footer = text("footer", "date-panel-footer");
     const clearButton = text("button", "", this.copy.clear);
     clearButton.type = "button";
@@ -2646,21 +2815,23 @@ function renderDatePicker(id, definition, labelText) {
     todayButton.disabled = !allowed(todayIso);
     todayButton.addEventListener("click", () => choose(todayIso));
     footer.append(clearButton, todayButton);
-    panel.append(header, weekdays, grid, footer);
+    panel.append(header, grid, footer);
+    parts = { month, years, grid, rows };
   };
   const open = () => {
     if (panel) return close();
-    anchor = isoParts(input.value) || isoParts(todayIso);
-    viewYear = anchor.year;
-    viewMonth = anchor.month;
+    cursor = clamp(isoParts(input.value) ? input.value : todayIso);
+    showMonthOf(cursor);
     panel = text("section", "date-panel");
     panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
     panel.setAttribute("aria-label", this.copy.chooseDateFor(labelText));
+    panel.addEventListener("keydown", (event) => wrapTab(event, panel));
     this.shadow.append(panel);
     trigger.setAttribute("aria-expanded", "true");
-    renderPanel();
-    place();
-    panel.querySelector('[aria-selected="true"]:not(:disabled), .today:not(:disabled), button:not(:disabled)')?.focus?.();
+    buildPanel();
+    refresh();
+    focusDay();
   };
   trigger.addEventListener("click", open);
   const outside = (event) => {
@@ -2687,6 +2858,63 @@ function renderDatePicker(id, definition, labelText) {
   return { input, wrap };
 }
 
+// src/form/controls/info-tip.js
+function renderInfoTip(id, content, labelText) {
+  const info = text("span", "info-tip");
+  const trigger = text("button", "info-trigger");
+  trigger.append(icon("info"));
+  trigger.type = "button";
+  trigger.setAttribute("aria-label", this.copy.moreInformation(labelText));
+  trigger.setAttribute("aria-describedby", id);
+  const popover = text("span", "info-popover", content);
+  popover.id = id;
+  popover.setAttribute("role", "tooltip");
+  info.append(trigger, popover);
+  let hovered = false;
+  let focused = false;
+  let dismissed = false;
+  const escape = (event) => {
+    if (event.key !== "Escape" || dismissed) return;
+    dismissed = true;
+    update();
+  };
+  const update = () => {
+    const wanted = hovered || focused;
+    if (!wanted) dismissed = false;
+    info.classList.toggle("open", wanted && !dismissed);
+    document.removeEventListener("keydown", escape);
+    if (wanted && !dismissed) document.addEventListener("keydown", escape);
+  };
+  let leaving = null;
+  info.addEventListener("mouseenter", () => {
+    clearTimeout(leaving);
+    hovered = true;
+    dismissed = false;
+    update();
+  });
+  info.addEventListener("mouseleave", () => {
+    clearTimeout(leaving);
+    leaving = setTimeout(() => {
+      hovered = false;
+      update();
+    }, 220);
+  });
+  info.addEventListener("focusin", () => {
+    focused = true;
+    dismissed = false;
+    update();
+  });
+  info.addEventListener("focusout", () => {
+    focused = false;
+    update();
+  });
+  this.cleanupFns.push(() => {
+    clearTimeout(leaving);
+    document.removeEventListener("keydown", escape);
+  });
+  return info;
+}
+
 // src/form/controls/field.js
 function renderField(name, definition) {
   const wrap = text("div", "field");
@@ -2702,19 +2930,15 @@ function renderField(name, definition) {
   const infoId = `${id}-info`;
   const messageId = `${id}-message`;
   const hintId = `${id}-hint`;
-  let info = null;
-  if (definition.info) {
-    info = text("span", "info-tip");
-    const trigger = text("button", "info-trigger");
-    trigger.append(icon("info"));
-    trigger.type = "button";
-    trigger.setAttribute("aria-label", this.copy.moreInformation(labelText));
-    trigger.setAttribute("aria-describedby", infoId);
-    const popover = text("span", "info-popover", definition.info);
-    popover.id = infoId;
-    popover.setAttribute("role", "tooltip");
-    info.append(trigger, popover);
-  }
+  const formatId = `${id}-format`;
+  const info = definition.info ? renderInfoTip.call(this, infoId, definition.info, labelText) : null;
+  const describedBy = [
+    definition.info ? infoId : "",
+    definition.description || definition.help ? hintId : "",
+    definition.type === "date" ? formatId : "",
+    messageId,
+    `${id}-error`
+  ].filter(Boolean).join(" ");
   if (this.experience === "checklist" && definition.type === "boolean") {
     control = document.createElement("input");
     control.type = "hidden";
@@ -2722,9 +2946,10 @@ function renderField(name, definition) {
     controls = [control];
     const row = text("div", "checklist-boolean");
     const copy = text("div", "checklist-boolean-copy");
-    const label = text("span", "label", definition.statement || labelText);
+    const label = text("span", "checklist-boolean-name");
     label.id = `${id}-label`;
-    copy.append(label, required);
+    label.append(text("span", "label", definition.statement || labelText), required);
+    copy.append(label);
     if (info) copy.append(info);
     const choices = text("div", "boolean-choice");
     choices.setAttribute("role", "group");
@@ -2732,6 +2957,7 @@ function renderField(name, definition) {
     const yes = text("button", "", this.copy.yes);
     const no = text("button", "", this.copy.no);
     yes.type = no.type = "button";
+    for (const button of [yes, no]) button.setAttribute("aria-describedby", describedBy);
     const chosen = this.reviewed.has(name) ? this.values[name] : void 0;
     yes.classList.toggle("selected", chosen === true);
     no.classList.toggle("selected", chosen === false);
@@ -2747,12 +2973,14 @@ function renderField(name, definition) {
     const group = document.createElement("fieldset");
     group.className = "boolean-field";
     const legend = text("legend", "sr-only", labelText);
+    legend.id = `${id}-label`;
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-labelledby", legend.id);
     const row = text("div", "boolean-row");
     const copy = text("div", "boolean-copy", labelText);
     copy.append(required);
     if (info) copy.append(info);
     const choices = text("div", "boolean-choice");
-    choices.setAttribute("role", "radiogroup");
     const yesLabel = document.createElement("label");
     const noLabel = document.createElement("label");
     const yes = document.createElement("input");
@@ -2839,6 +3067,11 @@ function renderField(name, definition) {
       hint.id = hintId;
       wrap.append(hint);
     }
+    if (definition.type === "date") {
+      const format = text("span", "hint format-hint", this.copy.dateHint);
+      format.id = formatId;
+      wrap.append(format);
+    }
   }
   for (const item of controls) {
     item.name = name;
@@ -2848,9 +3081,8 @@ function renderField(name, definition) {
   message.id = messageId;
   message.hidden = !definition.ui_message;
   wrap.append(message);
-  const describedBy = [definition.info ? infoId : "", definition.description || definition.help ? hintId : "", messageId, `${id}-error`].filter(Boolean);
   for (const item of controls) {
-    item.setAttribute("aria-describedby", describedBy.join(" "));
+    item.setAttribute("aria-describedby", describedBy);
     item.addEventListener("input", () => this.change(name, definition, item));
     item.addEventListener("change", () => this.change(name, definition, item, true));
     item.addEventListener("blur", () => {
@@ -3088,7 +3320,21 @@ function settleValidation({ checked = false, state, message } = {}) {
 }
 
 // src/form/validation/issue-copy.js
-var friendlyIssue = (issue, label, copy) => {
+var correction = (rule, limit, copy) => ({
+  date: () => copy.dateInvalid,
+  number: () => copy.numberInvalid,
+  email: () => copy.emailInvalid,
+  atLeast: () => copy.atLeast(limit),
+  atMost: () => copy.atMost(limit),
+  notBefore: () => copy.notBefore(limit),
+  notAfter: () => copy.notAfter(limit),
+  minLength: () => copy.minLength(limit),
+  maxLength: () => copy.maxLength(limit)
+})[rule]?.();
+var friendlyIssue = (issue, label, copy, broken = null) => {
+  const known = issue?.rule ? issue : broken?.kind === issue?.kind ? broken : null;
+  const suggestion = known && correction(known.rule, known.limit, copy);
+  if (suggestion) return suggestion;
   switch (issue?.kind) {
     case "missing_required":
       return copy.required(label);
@@ -3145,8 +3391,10 @@ function renderIssues(issues) {
   for (const issue of issues) {
     if (!this.shouldShow(issue)) continue;
     const field = this.fields.get(issue.field_id);
-    if (field) messages.set(issue.field_id, friendlyIssue(issue, field.label, this.copy));
-    else formIssues.push(friendlyIssue(issue, this.copy.thisField, this.copy));
+    if (field) {
+      const broken = localConstraintIssue(issue.field_id, field.definition, this.values[issue.field_id]);
+      messages.set(issue.field_id, friendlyIssue(issue, field.label, this.copy, broken));
+    } else formIssues.push(friendlyIssue(issue, this.copy.thisField, this.copy));
   }
   if (this.submittedAttempted && this.experience === "checklist") {
     for (const name of this.checklistControlNames()) {
@@ -3174,10 +3422,12 @@ function collectBasicSignature() {
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
     dialog.setAttribute("aria-labelledby", "proseid-signature-title");
+    dialog.setAttribute("aria-describedby", "proseid-signature-help");
     const eyebrow = text("div", "signature-eyebrow", this.copy.basicSignature);
     const title = text("h2", "", this.copy.signatureTitle);
     title.id = "proseid-signature-title";
     const help = text("p", "signature-help", this.copy.signatureHelp);
+    help.id = "proseid-signature-help";
     const form = document.createElement("form");
     form.className = "signature-form";
     form.noValidate = true;
@@ -3199,7 +3449,9 @@ function collectBasicSignature() {
     acknowledgementTrack.setAttribute("aria-hidden", "true");
     acknowledgement.append(checkbox, acknowledgementTrack, text("span", "", this.copy.signatureAcknowledgement));
     const error = text("p", "signature-error");
+    error.id = "proseid-signature-error";
     error.setAttribute("role", "alert");
+    for (const control of [name, checkbox]) control.setAttribute("aria-describedby", error.id);
     const actions = text("div", "signature-actions");
     const cancel = text("button", "signature-cancel", this.copy.cancel);
     cancel.type = "button";
@@ -3209,30 +3461,44 @@ function collectBasicSignature() {
     form.append(nameLabel, name, acknowledgement, error, actions);
     dialog.append(eyebrow, title, help, form);
     overlay.append(dialog);
+    const shell = this.shadow.querySelector(".shell");
     let settled = false;
     const finish = (value) => {
       if (settled) return;
       settled = true;
       this.signatureCancel = null;
       overlay.remove();
+      if (shell) shell.inert = false;
       resolve(value);
     };
     this.signatureCancel = () => finish(null);
     cancel.addEventListener("click", () => finish(null));
     overlay.addEventListener("keydown", (event) => {
       if (event.key === "Escape") finish(null);
+      else wrapTab(event, dialog);
     });
+    const clearError = () => {
+      error.textContent = "";
+      for (const control of [name, checkbox]) control.removeAttribute("aria-invalid");
+    };
+    name.addEventListener("input", clearError);
+    checkbox.addEventListener("change", clearError);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const typedName = name.value.trim();
       if (typedName.length < 2 || !checkbox.checked) {
         error.textContent = typedName.length < 2 ? this.copy.signatureNameError : this.copy.signatureAcknowledgementError;
-        if (typedName.length < 2) name.focus();
-        else checkbox.focus();
+        const wrong = typedName.length < 2 ? name : checkbox;
+        for (const control of [name, checkbox]) {
+          if (control === wrong) control.setAttribute("aria-invalid", "true");
+          else control.removeAttribute("aria-invalid");
+        }
+        wrong.focus();
         return;
       }
       finish({ kind: "basic", typed_name: typedName, acknowledged: true });
     });
+    if (shell) shell.inert = true;
     this.shadow.append(overlay);
     name.focus();
   });
@@ -3261,8 +3527,8 @@ async function submit(event) {
     if (firstUnreviewed) {
       this.renderIssues(this.lastValidation?.issues || []);
       const field = this.fields.get(firstUnreviewed);
-      field?.wrap?.scrollIntoView?.({ behavior: "smooth", block: "center" });
-      field?.choiceButtons?.yes?.focus?.({ preventScroll: true });
+      field?.wrap?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
+      this.focusField(firstUnreviewed);
       return;
     }
   }
@@ -3290,6 +3556,7 @@ async function submit(event) {
           this.updateSubmitState();
           this.setButtonBusy(this.submitButton, false, this.options.submitLabel || this.defaultSubmitLabel());
           this.setStatus("ready", this.copy.ready);
+          returnFocus(this.shadow, this.submitButton);
           return;
         }
         this.emit("signing", { mode, signature });
@@ -3325,6 +3592,7 @@ async function submit(event) {
     this.setButtonBusy(this.submitButton, false, this.options.submitLabel || this.defaultSubmitLabel());
     this.formError.hidden = false;
     this.formError.textContent = errorMessage(error.code, error.message, this.copy);
+    returnFocus(this.shadow, this.submitButton);
     this.setStatus("error", this.copy.submissionNotSaved);
     this.emit("error", { error });
   }
@@ -3338,8 +3606,9 @@ function renderComplete(result) {
   const complete = text("div", "completion-view");
   const summary = text("header", "completion-summary");
   const summaryCopy = text("div", "completion-summary-copy");
+  const heading = text("h1", "", result.test ? this.copy.testCompleteTitle : this.copy.completeTitle);
   summaryCopy.append(
-    text("h2", "", result.test ? this.copy.testCompleteTitle : this.copy.completeTitle),
+    heading,
     text("p", "", result.test ? this.copy.testDelivered : this.copy.delivered(this.manifest.publisher.name)),
     text("div", "receipt", result.test ? this.copy.testRecord(result.recordId) : this.copy.auditRecord(result.recordId))
   );
@@ -3356,13 +3625,15 @@ function renderComplete(result) {
   }
   const ledger = this.renderLedger("complete");
   shell.replaceChildren(...ledger ? [ledger, complete] : [complete]);
-  if (this.options.autoFocusCompletion !== false) {
-    requestAnimationFrame(() => {
-      if (this.destroyed) return;
-      const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      this.target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-    });
-  }
+  this.bringCompletionIntoView(heading);
+}
+function bringCompletionIntoView(heading) {
+  if (this.options.autoFocusCompletion === false) return;
+  if (this.submitting) focusHeading(heading);
+  requestAnimationFrame(() => {
+    if (this.destroyed) return;
+    this.target.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
+  });
 }
 function renderRecordedResult(result) {
   const outcomes = Array.isArray(result?.outcomes) ? result.outcomes : [];
@@ -3371,7 +3642,7 @@ function renderRecordedResult(result) {
   const section = text("section", "recorded-result");
   const title = this.experience === "determination" ? this.copy.resultDetermination : this.experience === "guided_assessment" ? this.copy.resultAssessment : this.experience === "checklist" ? this.copy.resultChecklist : this.copy.resultForm;
   const head = text("header", "recorded-result-head");
-  head.append(text("span", "eyebrow", this.copy.resultEyebrow), text("h3", "", title), text("p", "", this.copy.resultHelp));
+  head.append(text("span", "eyebrow", this.copy.resultEyebrow), text("h2", "", title), text("p", "", this.copy.resultHelp));
   section.append(head);
   if (outcomes.length) {
     const list = text("div", "recorded-outcomes");
@@ -3401,7 +3672,7 @@ function renderRecordedResult(result) {
 // src/form/completion/receipt.js
 function renderReceiptEmail(result) {
   const section = text("section", "receipt-copy");
-  const title = text("h3", "", this.copy.receiptTitle);
+  const title = text("h2", "", this.copy.receiptTitle);
   const help = text("p", "receipt-help", this.copy.receiptHelp);
   const form = document.createElement("form");
   form.className = "receipt-form";
@@ -3449,6 +3720,7 @@ async function sendReceipt(event, { result, input, button, status }) {
     input.setAttribute("aria-invalid", "true");
     status.dataset.state = "error";
     status.textContent = this.copy.receiptInvalid;
+    input.focus();
     return;
   }
   input.disabled = true;
@@ -3461,11 +3733,15 @@ async function sendReceipt(event, { result, input, button, status }) {
     status.dataset.state = "sent";
     status.textContent = this.copy.receiptSent(email);
     this.setButtonBusy(button, false, this.copy.receiptAction);
+    const heading = button.closest(".receipt-copy")?.querySelector("h2");
+    if (heading) heading.tabIndex = -1;
+    returnFocus(this.shadow, heading);
     this.emit("receipt", { status: "sent", recordId: result.recordId, email });
   } catch (error) {
     input.disabled = false;
     button.disabled = false;
     this.setButtonBusy(button, false, this.copy.receiptAction);
+    returnFocus(this.shadow, input);
     status.dataset.state = "error";
     status.textContent = error?.code === "rate_limited" ? this.copy.receiptRateLimited : this.copy.receiptError;
     this.emit("receipt", { status: "error", recordId: result.recordId, email, error });
@@ -3480,8 +3756,7 @@ function renderHandoff(result) {
   const view = text("div", "completion-view handoff-view");
   const summary = text("header", "completion-summary");
   const summaryCopy = text("div", "completion-summary-copy");
-  const heading = text("h2", "", this.copy.handoffSaved);
-  heading.tabIndex = -1;
+  const heading = text("h1", "", this.copy.handoffSaved);
   summaryCopy.append(heading, text("div", "receipt", this.copy.auditRecord(result.recordId)));
   const seal2 = text("div", "seal");
   seal2.append(icon("check"));
@@ -3492,18 +3767,12 @@ function renderHandoff(result) {
   if (next) view.append(this.renderHandoffNext(result, next, because2));
   const ledger = this.renderLedger("complete");
   shell.replaceChildren(...ledger ? [ledger, view] : [view]);
-  if (this.options.autoFocusCompletion !== false) {
-    requestAnimationFrame(() => {
-      if (this.destroyed) return;
-      const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      this.target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-    });
-  }
+  this.bringCompletionIntoView(heading);
 }
 function renderHandoffNext(result, next, because2) {
   const section = text("section", "handoff-next");
   const copy = text("div", "handoff-next-copy");
-  copy.append(text("h3", "", this.copy.handoffNext(String(next.title || "").trim())));
+  copy.append(text("h2", "", this.copy.handoffNext(String(next.title || "").trim())));
   if (because2?.label && because2?.value != null && String(because2.value).trim()) {
     copy.append(text("p", "handoff-because", this.copy.handoffBecause(String(because2.label), String(because2.value))));
   }
@@ -3619,6 +3888,12 @@ var ProseIDStep = class {
   renderForm() {
     return renderForm.call(this);
   }
+  markPolicyLanguage(root) {
+    return markPolicyLanguage.call(this, root);
+  }
+  focus() {
+    return focus.call(this);
+  }
   defaultSubmitLabel() {
     return defaultSubmitLabel.call(this);
   }
@@ -3645,6 +3920,9 @@ var ProseIDStep = class {
   }
   refreshGuided() {
     return refreshGuided.call(this);
+  }
+  focusGuidedQuestion() {
+    return focusGuidedQuestion.call(this);
   }
   goToGuidedQuestion(name) {
     return goToGuidedQuestion.call(this, name);
@@ -3745,11 +4023,17 @@ var ProseIDStep = class {
   renderIssues(issues) {
     return renderIssues.call(this, issues);
   }
+  announce(message) {
+    return announce.call(this, message);
+  }
   setStatus(state, copy) {
     return setStatus.call(this, state, copy);
   }
   collectBasicSignature() {
     return collectBasicSignature.call(this);
+  }
+  focusField(name) {
+    return focusField.call(this, name);
   }
   focusFirstInvalid(result = void 0) {
     return focusFirstInvalid.call(this, result);
@@ -3759,6 +4043,9 @@ var ProseIDStep = class {
   }
   renderComplete(result) {
     return renderComplete.call(this, result);
+  }
+  bringCompletionIntoView(heading) {
+    return bringCompletionIntoView.call(this, heading);
   }
   renderRecordedResult(result) {
     return renderRecordedResult.call(this, result);
@@ -4201,13 +4488,16 @@ function showPolicyStep(step) {
       forgetStepAnswers(runId, step.nodeId);
       this.results.set(step.nodeId, result.result ?? null);
       this.emit("record", { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
+      this.takeFocus = !result.handoff?.next;
       if (!this.nextState) return this.readRun();
       if (!result.handoff?.next) return this.show(this.nextState);
       this.state = { ...this.state, items: this.nextState.items ?? this.state.items };
       offer();
     },
     onContinue: () => {
-      if (this.nextState) this.show(this.nextState);
+      if (!this.nextState) return;
+      this.takeFocus = true;
+      this.show(this.nextState);
     },
     onLanguage: ({ language }) => this.languageChosen(language),
     onError: (error) => {
@@ -4216,7 +4506,12 @@ function showPolicyStep(step) {
       else if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
     }
   });
-  this.step.ready.catch(() => {
+  const shown = this.step;
+  shown.ready.then(() => {
+    if (!this.takeFocus || this.step !== shown) return;
+    this.takeFocus = false;
+    shown.focus();
+  }).catch(() => {
   });
 }
 
@@ -4256,10 +4551,11 @@ function card(...content) {
 function loadingScreen() {
   const shell = text("div", "shell");
   shell.setAttribute("aria-busy", "true");
-  shell.setAttribute("aria-label", this.copy.journeyLoading);
+  const loading = text("p", "sr-only", this.copy.journeyLoading);
+  loading.setAttribute("role", "status");
   const skeleton = text("div", "skeleton");
   for (let i = 0; i < 4; i++) skeleton.append(text("div", "skeleton-line"));
-  shell.append(skeleton);
+  shell.append(loading, skeleton);
   return shell;
 }
 function renderBar() {
@@ -4279,10 +4575,19 @@ function introScreen() {
   facts.append(text("li", "", this.copy.journeyCarry));
   const actions = text("div", "journey-actions");
   if (this.savedRun) {
-    actions.append(action(this.copy.journeyResume, () => this.resume()));
-    if (s.status === "live") actions.append(action(this.copy.journeyStartOver, () => this.start(), { primary: false }));
+    actions.append(action(this.copy.journeyResume, () => {
+      this.takeFocus = true;
+      this.resume();
+    }));
+    if (s.status === "live") actions.append(action(this.copy.journeyStartOver, () => {
+      this.takeFocus = true;
+      this.start();
+    }, { primary: false }));
   } else {
-    actions.append(action(this.copy.journeyStart, () => this.start()));
+    actions.append(action(this.copy.journeyStart, () => {
+      this.takeFocus = true;
+      this.start();
+    }));
   }
   return this.card(
     text("span", "eyebrow", this.copy.journeyKind),
@@ -4304,6 +4609,7 @@ function questionScreen(step) {
     button.addEventListener("click", () => {
       for (const other of choices.querySelectorAll("button")) other.disabled = true;
       button.setAttribute("aria-busy", "true");
+      this.takeFocus = true;
       this.act({ action: "answer", nodeId: step.nodeId, value: option.value });
     });
     choices.append(button);
@@ -4318,7 +4624,10 @@ function messageScreen(step) {
     link.rel = "noopener noreferrer";
     actions.append(link);
   } else if (step.next) {
-    actions.append(action(this.copy.continue, () => this.act({ action: "continue", nodeId: step.nodeId })));
+    actions.append(action(this.copy.continue, () => {
+      this.takeFocus = true;
+      this.act({ action: "continue", nodeId: step.nodeId });
+    }));
   }
   return this.card(
     step.title ? text("h1", "", step.title) : null,
@@ -4381,14 +4690,19 @@ var STATES = {
 function stateScreen(kind, error = null) {
   const [title, body, next] = STATES[kind] ?? ["formUnavailable", null, null];
   const content = text("div", "journey-state");
+  const mark = text("div", "seal", "!");
+  mark.setAttribute("aria-hidden", "true");
   content.append(
-    text("div", "seal", "!"),
+    mark,
     text("h1", "", this.copy[title]),
     text("p", "journey-body", body ? this.copy[body] : errorMessage(error?.code, error?.message, this.copy))
   );
   if (next) {
     const actions = text("div", "journey-actions");
-    actions.append(action(this.copy[next[0]], () => this[next[1]]()));
+    actions.append(action(this.copy[next[0]], () => {
+      this.takeFocus = true;
+      this[next[1]]();
+    }));
     content.append(actions);
   }
   if (this.summary) return this.card(content);
@@ -4429,10 +4743,11 @@ function fail(error, { emitted = false } = {}) {
     return this.draw(() => [stateScreen.call(this, kind, error)]);
   }
   this.actionError = code === "rate_limited" ? this.copy.journeyRateLimited : this.copy.journeyErrorBody;
-  this.redraw();
+  if (this.redraw) this.draw(this.build);
 }
 function draw(build) {
   if (this.destroyed) return;
+  this.build = build;
   this.redraw = () => {
     this.barNode = this.state ? renderBar.call(this) : null;
     this.root.replaceChildren(...this.barNode ? [this.barNode] : [], ...build());
@@ -4442,6 +4757,11 @@ function draw(build) {
     this.shadow.replaceChildren();
     this.installStyles();
     this.shadow.append(this.root);
+  }
+  const heading = this.root.querySelector("h1");
+  if (this.takeFocus && heading) {
+    this.takeFocus = false;
+    focusHeading(heading);
   }
 }
 function installStyles2() {
@@ -4545,6 +4865,7 @@ function contactScreen(step) {
     for (const input of form.querySelectorAll("input")) draft[input.name] = input.value;
     submit2.disabled = true;
     submit2.setAttribute("aria-busy", "true");
+    this.takeFocus = true;
     this.submitContact(step, draft);
   });
   form.append(list, actions);
@@ -4604,8 +4925,10 @@ function emailPanel({ title = "", help, kind }) {
       input.setAttribute("aria-invalid", "true");
       status.dataset.state = "error";
       status.textContent = this.copy.receiptInvalid;
+      input.focus();
       return;
     }
+    const held = this.shadow.activeElement;
     input.disabled = true;
     button.disabled = true;
     setButtonBusy(button, true, this.copy.receiptSending);
@@ -4627,6 +4950,7 @@ function emailPanel({ title = "", help, kind }) {
         input.disabled = false;
         setButtonBusy(button, false, this.copy.receiptAction);
         ready();
+        returnFocus(this.shadow, held);
       }
     }
   });
@@ -4680,7 +5004,7 @@ var ProseIDJourney = class {
     this.setCopy(this.explicitLocale || readLocalePreference() || "en");
     this.shadow = this.target.shadowRoot || this.target.attachShadow({ mode: "open" });
     this.root = text("div", "journey");
-    Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: "", actionError: "", destroyed: false, finished: false, contactDraft: null, contactErrors: {}, emailSent: "" });
+    Object.assign(this, { summary: null, manifest: null, run: null, savedRun: null, savedState: null, refreshedAt: 0, state: null, nextState: null, step: null, chosenLocale: "", actionError: "", destroyed: false, finished: false, takeFocus: false, contactDraft: null, contactErrors: {}, emailSent: "" });
     this.results = /* @__PURE__ */ new Map();
     applyAppearance.call(this, this.options.appearance);
     applyTheme.call(this, this.options.theme);
@@ -4839,6 +5163,7 @@ var ProseIDJourney = class {
     this.contactDraft = values;
     this.contactErrors = contactProblems.call(this, step, values);
     if (Object.keys(this.contactErrors).length) {
+      this.takeFocus = false;
       this.redraw();
       return focusContactError.call(this);
     }
@@ -4849,6 +5174,7 @@ var ProseIDJourney = class {
       this.emit("error", { error });
       const plain = (value) => value && typeof value === "object" ? value : {};
       this.contactErrors = contactProblems.call(this, step, values, plain(error.details?.fields), plain(error.details?.codes));
+      this.takeFocus = false;
       this.redraw();
       focusContactError.call(this);
     }
@@ -4870,8 +5196,10 @@ var ProseIDJourney = class {
     const next = normalizeLocale(locale);
     if (next === this.locale) return;
     saveLocalePreference(next);
+    const choosing = Boolean(this.shadow.activeElement?.closest?.(".language-controls"));
     this.languageChosen(next);
     this.redraw?.();
+    if (choosing) focusLanguageSelector(this.shadow);
   }
   languageChosen(language) {
     this.chosenLocale = language;

@@ -42,10 +42,11 @@ export function card(...content) {
 export function loadingScreen() {
 	const shell = text('div', 'shell');
 	shell.setAttribute('aria-busy', 'true');
-	shell.setAttribute('aria-label', this.copy.journeyLoading);
+	const loading = text('p', 'sr-only', this.copy.journeyLoading);
+	loading.setAttribute('role', 'status');
 	const skeleton = text('div', 'skeleton');
 	for (let i = 0; i < 4; i++) skeleton.append(text('div', 'skeleton-line'));
-	shell.append(skeleton);
+	shell.append(loading, skeleton);
 	return shell;
 }
 
@@ -67,10 +68,10 @@ export function introScreen() {
 	facts.append(text('li', '', this.copy.journeyCarry));
 	const actions = text('div', 'journey-actions');
 	if (this.savedRun) {
-		actions.append(action(this.copy.journeyResume, () => this.resume()));
-		if (s.status === 'live') actions.append(action(this.copy.journeyStartOver, () => this.start(), { primary: false }));
+		actions.append(action(this.copy.journeyResume, () => { this.takeFocus = true; this.resume(); }));
+		if (s.status === 'live') actions.append(action(this.copy.journeyStartOver, () => { this.takeFocus = true; this.start(); }, { primary: false }));
 	} else {
-		actions.append(action(this.copy.journeyStart, () => this.start()));
+		actions.append(action(this.copy.journeyStart, () => { this.takeFocus = true; this.start(); }));
 	}
 	return this.card(
 		text('span', 'eyebrow', this.copy.journeyKind),
@@ -93,6 +94,7 @@ export function questionScreen(step) {
 		button.addEventListener('click', () => {
 			for (const other of choices.querySelectorAll('button')) other.disabled = true;
 			button.setAttribute('aria-busy', 'true');
+			this.takeFocus = true;
 			this.act({ action: 'answer', nodeId: step.nodeId, value: option.value });
 		});
 		choices.append(button);
@@ -108,7 +110,7 @@ export function messageScreen(step) {
 		link.rel = 'noopener noreferrer';
 		actions.append(link);
 	} else if (step.next) {
-		actions.append(action(this.copy.continue, () => this.act({ action: 'continue', nodeId: step.nodeId })));
+		actions.append(action(this.copy.continue, () => { this.takeFocus = true; this.act({ action: 'continue', nodeId: step.nodeId }); }));
 	}
 	return this.card(
 		step.title ? text('h1', '', step.title) : null,
@@ -185,14 +187,16 @@ const STATES = {
 export function stateScreen(kind, error = null) {
 	const [title, body, next] = STATES[kind] ?? ['formUnavailable', null, null];
 	const content = text('div', 'journey-state');
+	const mark = text('div', 'seal', '!');
+	mark.setAttribute('aria-hidden', 'true');
 	content.append(
-		text('div', 'seal', '!'),
+		mark,
 		text('h1', '', this.copy[title]),
 		text('p', 'journey-body', body ? this.copy[body] : errorMessage(error?.code, error?.message, this.copy))
 	);
 	if (next) {
 		const actions = text('div', 'journey-actions');
-		actions.append(action(this.copy[next[0]], () => this[next[1]]()));
+		actions.append(action(this.copy[next[0]], () => { this.takeFocus = true; this[next[1]](); }));
 		content.append(actions);
 	}
 	if (this.summary) return this.card(content);

@@ -14,13 +14,18 @@ export const responsiveStyles = `@keyframes shimmer { to { background-position: 
 	.checklist-context-grid { grid-template-columns: 1fr; }
 	.checklist-completion { grid-template-columns: 1fr; }
 	.checklist-completion .privacy { display: none; }
+	.checklist-section :is(input, select, textarea, button) { scroll-margin-bottom: 250px; }
+}
+@media (max-height: 560px) {
+	.checklist-completion { position: static; }
+	.checklist-section :is(input, select, textarea, button) { scroll-margin-bottom: 0; }
 }
 @container (max-width: 520px) {
 	.head, .body { padding-right: 18px; padding-left: 18px; }
 	.completion-view { padding: 22px 18px; }
 	.completion-summary { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
 	.seal { width: 32px; height: 32px; font-size: 14px; }
-	.completion-view h2 { font-size: 19px; }
+	.completion-view h1 { font-size: 19px; }
 	.recorded-result-head, .receipt-copy { padding-right: 14px; padding-left: 14px; }
 	.recorded-outcomes { padding-right: 14px; padding-left: 14px; }
 	.recorded-notices { margin-right: 14px; margin-left: 14px; }

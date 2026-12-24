@@ -5,6 +5,7 @@ import { text } from '../dom.js';
 export function setLocale(locale) {
 	const next = normalizeLocale(locale);
 	if (next === this.locale) return;
+	const choosing = Boolean(this.shadow?.activeElement?.closest?.('.language-controls'));
 	const restoreGuidedReview = this.experience === 'guided_assessment' && this.guidedPhase === 'review';
 	this.locale = next;
 	this.copy = messagesFor(next, this.options.messages);
@@ -13,17 +14,26 @@ export function setLocale(locale) {
 	for (const cleanup of this.cleanupFns.splice(0)) cleanup();
 	this.fields.clear();
 	this.renderForm();
-	if (this.lastValidation) {
-		this.applyDefinitions(this.lastValidation.definitions || {});
-		this.renderIssues(this.lastValidation.issues || []);
-	}
+	if (this.lastValidation) this.applyDefinitions(this.lastValidation.definitions || {});
+	// Errors this browser found itself never reached the server's last answer: show those again too.
+	this.renderLocalIssues([], []);
 	if (restoreGuidedReview) this.showGuidedReview();
 	this.updateSubmitState();
 	this.setStatus(
 		this.validationInFlight || this.validationScheduled ? 'checking' : this.valid ? 'ready' : 'idle',
 		this.validationInFlight || this.validationScheduled ? this.copy.checking : this.valid ? this.copy.ready : this.copy.incomplete
 	);
+	// The selector was drawn again with everything else: stay on it.
+	if (choosing) focusLanguageSelector(this.shadow);
 	this.emit('language', { language: next });
+}
+
+/** Focus whichever of the two language selectors this width shows. */
+export function focusLanguageSelector(root) {
+	for (const control of root.querySelectorAll('.language-selector select, .language-summary')) {
+		control.focus({ preventScroll: true });
+		if (root.activeElement === control) return;
+	}
 }
 
 export function renderLanguageSelector() {

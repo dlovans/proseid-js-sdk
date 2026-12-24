@@ -5,18 +5,18 @@ import { normalizeLocale, readLocalePreference } from './form/lifecycle/preferen
 import { load, seedValues, needsMountCheck } from './form/lifecycle/load.js';
 import { setLocale, renderLanguageSelector } from './form/lifecycle/language.js';
 import { applyTheme, applyAppearance } from './form/rendering/appearance.js';
-import { installStyles, renderLoading, renderForm } from './form/rendering/shell.js';
+import { focus, installStyles, markPolicyLanguage, renderLoading, renderForm } from './form/rendering/shell.js';
 import { brand, registryUrl, proseidBrand } from './form/rendering/branding.js';
 import { renderSchemaDetails } from './form/rendering/metadata.js';
-import { defaultSubmitLabel, setButtonBusy, renderPrivacy, renderActions, updateSubmitState, setStatus } from './form/rendering/actions.js';
+import { defaultSubmitLabel, setButtonBusy, announce, renderPrivacy, renderActions, updateSubmitState, setStatus } from './form/rendering/actions.js';
 import { progressEnabled, renderLedger, visibleFields, updateAnswerProgress, displayValue } from './form/rendering/progress.js';
 import { renderFatal } from './form/rendering/fatal.js';
 import { renderGuided, refreshGuided } from './form/experiences/guided-layout.js';
-import { goToGuidedQuestion, guidedContinue, guidedPrevious, resumeGuided, showGuidedReview } from './form/experiences/guided-navigation.js';
+import { focusGuidedQuestion, goToGuidedQuestion, guidedContinue, guidedPrevious, resumeGuided, showGuidedReview } from './form/experiences/guided-navigation.js';
 import { renderDetermination, refreshDetermination } from './form/experiences/determination.js';
 import { renderChecklist, checklistControlNames, updateChecklistProgress, setChecklistBoolean } from './form/experiences/checklist.js';
 import { validationProblems, validationNavigatorState } from './form/validation/navigation-state.js';
-import { renderValidationNavigator, updateValidationNavigator, navigateToFirstProblem, focusFirstInvalid } from './form/validation/navigation.js';
+import { renderValidationNavigator, updateValidationNavigator, navigateToFirstProblem, focusField, focusFirstInvalid } from './form/validation/navigation.js';
 import { renderDatePicker } from './form/controls/date-picker.js';
 import { renderField } from './form/controls/field.js';
 import { change } from './form/validation/answers.js';
@@ -26,7 +26,7 @@ import { validate, settleValidation } from './form/validation/remote.js';
 import { applyDefinitions, clearStaleFieldEvaluation, shouldShow, renderIssues } from './form/validation/display.js';
 import { collectBasicSignature } from './form/completion/signature.js';
 import { submit } from './form/completion/submit.js';
-import { renderComplete, renderRecordedResult } from './form/completion/result.js';
+import { bringCompletionIntoView, renderComplete, renderRecordedResult } from './form/completion/result.js';
 import { renderReceiptEmail, sendReceipt } from './form/completion/receipt.js';
 import { renderHandoff, renderHandoffNext } from './form/completion/handoff.js';
 
@@ -105,6 +105,8 @@ export class ProseIDStep {
 	proseidBrand() { return proseidBrand.call(this); }
 	renderSchemaDetails() { return renderSchemaDetails.call(this); }
 	renderForm() { return renderForm.call(this); }
+	markPolicyLanguage(root) { return markPolicyLanguage.call(this, root); }
+	focus() { return focus.call(this); }
 	defaultSubmitLabel() { return defaultSubmitLabel.call(this); }
 	setButtonBusy(button, busy, label) { return setButtonBusy.call(this, button, busy, label); }
 	renderPrivacy() { return renderPrivacy.call(this); }
@@ -114,6 +116,7 @@ export class ProseIDStep {
 	displayValue(value, definition) { return displayValue.call(this, value, definition); }
 	renderGuided() { return renderGuided.call(this); }
 	refreshGuided() { return refreshGuided.call(this); }
+	focusGuidedQuestion() { return focusGuidedQuestion.call(this); }
 	goToGuidedQuestion(name) { return goToGuidedQuestion.call(this, name); }
 	guidedContinue() { return guidedContinue.call(this); }
 	guidedPrevious() { return guidedPrevious.call(this); }
@@ -147,11 +150,14 @@ export class ProseIDStep {
 	clearStaleFieldEvaluation(name) { return clearStaleFieldEvaluation.call(this, name); }
 	shouldShow(issue) { return shouldShow.call(this, issue); }
 	renderIssues(issues) { return renderIssues.call(this, issues); }
+	announce(message) { return announce.call(this, message); }
 	setStatus(state, copy) { return setStatus.call(this, state, copy); }
 	collectBasicSignature() { return collectBasicSignature.call(this); }
+	focusField(name) { return focusField.call(this, name); }
 	focusFirstInvalid(result = undefined) { return focusFirstInvalid.call(this, result); }
 	submit(event) { return submit.call(this, event); }
 	renderComplete(result) { return renderComplete.call(this, result); }
+	bringCompletionIntoView(heading) { return bringCompletionIntoView.call(this, heading); }
 	renderRecordedResult(result) { return renderRecordedResult.call(this, result); }
 	renderHandoff(result) { return renderHandoff.call(this, result); }
 	renderHandoffNext(result, next, because) { return renderHandoffNext.call(this, result, next, because); }

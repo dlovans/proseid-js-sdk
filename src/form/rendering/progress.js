@@ -24,7 +24,7 @@ export function updateAnswerProgress() {
 	const percent = fields.length ? Math.round((answered / fields.length) * 100) : 100;
 	this.progressFill.style.width = `${percent}%`;
 	this.progressNode.setAttribute('aria-valuenow', String(percent));
-	this.progressNode.setAttribute('aria-valuetext', `${answered} of ${fields.length}`);
+	this.progressNode.setAttribute('aria-valuetext', this.copy.answersGiven(answered, fields.length));
 }
 
 export function displayValue(value, definition) {

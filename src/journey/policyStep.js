@@ -55,6 +55,8 @@ export function showPolicyStep(step) {
 			forgetStepAnswers(runId, step.nodeId);
 			this.results.set(step.nodeId, result.result ?? null);
 			this.emit('record', { nodeId: step.nodeId, recordId: result.recordId, result: result.result });
+			// Screens drawn from here on answer the respondent's Submit; the step's saved screen has the focus itself.
+			this.takeFocus = !result.handoff?.next;
 			// No next state came back: read where the run is now.
 			if (!this.nextState) return this.readRun();
 			// The run finished on this step: its finish screen lists this Record, so go there now.
@@ -63,7 +65,11 @@ export function showPolicyStep(step) {
 			this.state = { ...this.state, items: this.nextState.items ?? this.state.items };
 			offer();
 		},
-		onContinue: () => { if (this.nextState) this.show(this.nextState); },
+		onContinue: () => {
+			if (!this.nextState) return;
+			this.takeFocus = true;
+			this.show(this.nextState);
+		},
 		onLanguage: ({ language }) => this.languageChosen(language),
 		onError: (error) => {
 			this.emit('error', { error });
@@ -73,5 +79,10 @@ export function showPolicyStep(step) {
 			else if (STOPS_STEP.has(error?.code)) this.fail(error, { emitted: true });
 		}
 	});
-	this.step.ready.catch(() => {});
+	const shown = this.step;
+	shown.ready.then(() => {
+		if (!this.takeFocus || this.step !== shown) return;
+		this.takeFocus = false;
+		shown.focus();
+	}).catch(() => {});
 }

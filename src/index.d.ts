@@ -68,7 +68,7 @@ export interface DisplayOptions {
 	locale?: 'en' | 'sv' | string;
 	messages?: Record<string, unknown>;
 	submitLabel?: string;
-	/** Bring the completion and optional receipt-email panel into view. Defaults to true. */
+	/** Bring the completion into view and, after the respondent's own submit, focus its heading. Defaults to true. */
 	autoFocusCompletion?: boolean;
 	/** Show the answer-progress rails. Defaults to true. */
 	showProgress?: boolean;
@@ -235,6 +235,8 @@ export declare class ProseIDStep {
 	readonly valid: boolean;
 	readonly manifest: StepManifest;
 	validate(): Promise<unknown>;
+	/** Put keyboard focus on the current screen's heading, for a host that moved the respondent here. */
+	focus(): void;
 	destroy(): void;
 }
 export declare class ProseIDJourney {

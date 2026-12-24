@@ -1,4 +1,5 @@
 import { ProseIDError, errorMessage } from '../../errors.js';
+import { returnFocus, scrollBehavior } from '../focus.js';
 import { normalizedResponses } from '../validation/request.js';
 
 export async function submit(event) {
@@ -24,8 +25,8 @@ export async function submit(event) {
 		if (firstUnreviewed) {
 			this.renderIssues(this.lastValidation?.issues || []);
 			const field = this.fields.get(firstUnreviewed);
-			field?.wrap?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-			field?.choiceButtons?.yes?.focus?.({ preventScroll: true });
+			field?.wrap?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'center' });
+			this.focusField(firstUnreviewed);
 			return;
 		}
 	}
@@ -53,6 +54,7 @@ export async function submit(event) {
 					this.updateSubmitState();
 					this.setButtonBusy(this.submitButton, false, this.options.submitLabel || this.defaultSubmitLabel());
 					this.setStatus('ready', this.copy.ready);
+					returnFocus(this.shadow, this.submitButton);
 					return;
 				}
 				this.emit('signing', { mode, signature });
@@ -89,6 +91,7 @@ export async function submit(event) {
 		this.setButtonBusy(this.submitButton, false, this.options.submitLabel || this.defaultSubmitLabel());
 		this.formError.hidden = false;
 		this.formError.textContent = errorMessage(error.code, error.message, this.copy);
+		returnFocus(this.shadow, this.submitButton);
 		this.setStatus('error', this.copy.submissionNotSaved);
 		this.emit('error', { error });
 	}

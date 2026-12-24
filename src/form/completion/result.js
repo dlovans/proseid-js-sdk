@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { focusHeading, scrollBehavior } from '../focus.js';
 import { icon } from '../../icons.js';
 import { humanizeText } from '../labels.js';
 
@@ -10,8 +11,9 @@ export function renderComplete(result) {
 	const complete = text('div', 'completion-view');
 	const summary = text('header', 'completion-summary');
 	const summaryCopy = text('div', 'completion-summary-copy');
+	const heading = text('h1', '', result.test ? this.copy.testCompleteTitle : this.copy.completeTitle);
 	summaryCopy.append(
-		text('h2', '', result.test ? this.copy.testCompleteTitle : this.copy.completeTitle),
+		heading,
 		text('p', '', result.test ? this.copy.testDelivered : this.copy.delivered(this.manifest.publisher.name)),
 		text('div', 'receipt', result.test ? this.copy.testRecord(result.recordId) : this.copy.auditRecord(result.recordId))
 	);
@@ -28,13 +30,20 @@ export function renderComplete(result) {
 	}
 	const ledger = this.renderLedger('complete');
 	shell.replaceChildren(...(ledger ? [ledger, complete] : [complete]));
-	if (this.options.autoFocusCompletion !== false) {
-		requestAnimationFrame(() => {
-			if (this.destroyed) return;
-			const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-			this.target.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-		});
-	}
+	this.bringCompletionIntoView(heading);
+}
+
+/**
+ * Move to the screen that replaced the form: focus its heading when it answers the respondent's own
+ * Submit (never when a host restores a finished step), and scroll it into view.
+ */
+export function bringCompletionIntoView(heading) {
+	if (this.options.autoFocusCompletion === false) return;
+	if (this.submitting) focusHeading(heading);
+	requestAnimationFrame(() => {
+		if (this.destroyed) return;
+		this.target.scrollIntoView?.({ behavior: scrollBehavior(), block: 'center' });
+	});
 }
 
 export function renderRecordedResult(result) {
@@ -50,7 +59,7 @@ export function renderRecordedResult(result) {
 				? this.copy.resultChecklist
 				: this.copy.resultForm;
 	const head = text('header', 'recorded-result-head');
-	head.append(text('span', 'eyebrow', this.copy.resultEyebrow), text('h3', '', title), text('p', '', this.copy.resultHelp));
+	head.append(text('span', 'eyebrow', this.copy.resultEyebrow), text('h2', '', title), text('p', '', this.copy.resultHelp));
 	section.append(head);
 	if (outcomes.length) {
 		const list = text('div', 'recorded-outcomes');

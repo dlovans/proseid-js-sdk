@@ -1,5 +1,6 @@
 import { errorMessage } from '../errors.js';
 import { text } from '../form/dom.js';
+import { returnFocus } from '../form/focus.js';
 import { EMAIL_RE } from '../form/input-patterns.js';
 import { setButtonBusy } from '../form/rendering/actions.js';
 
@@ -50,8 +51,10 @@ export function emailPanel({ title = '', help, kind }) {
 			input.setAttribute('aria-invalid', 'true');
 			status.dataset.state = 'error';
 			status.textContent = this.copy.receiptInvalid;
+			input.focus();
 			return;
 		}
+		const held = this.shadow.activeElement;
 		input.disabled = true;
 		button.disabled = true;
 		setButtonBusy(button, true, this.copy.receiptSending);
@@ -73,6 +76,7 @@ export function emailPanel({ title = '', help, kind }) {
 				input.disabled = false;
 				setButtonBusy(button, false, this.copy.receiptAction);
 				ready();
+				returnFocus(this.shadow, held);
 			}
 		}
 	});

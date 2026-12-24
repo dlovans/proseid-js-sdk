@@ -172,6 +172,10 @@ offers the per-Record email; its Continue button calls `onContinue({ nodeId, rec
 dispatches `proseid:continue`. `next: null` means the run finished on this step: show your finish
 screen from `onComplete`.
 
+When the respondent reached the step by pressing something on your page, call `step.focus()` once
+`step.ready` resolves: keyboard and screen reader users then start at the step's heading. Leave it out
+when the page itself opens on the step.
+
 ## Content Security Policy
 
 Allow the ProseID API in `connect-src`. If you load the bundle from jsDelivr, allow it in

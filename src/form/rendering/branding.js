@@ -8,7 +8,7 @@ export function brand(publisher) {
 	organization.href = this.registryUrl(`/registry/${encodeURIComponent(publisher.slug)}`);
 	organization.target = '_blank';
 	organization.rel = 'noopener noreferrer';
-	organization.setAttribute('aria-label', `Open ${publisher.name} in the ProseID Registry`);
+	organization.setAttribute('aria-label', this.copy.registryPage(`${publisher.name} @${publisher.slug}`));
 	const customLogo = safeLogoUrl(this.options.branding?.logoUrl);
 	const logo = customLogo || safeLogoUrl(publisher.logo);
 	if (logo) {

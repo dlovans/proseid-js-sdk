@@ -1,9 +1,10 @@
 import { text } from '../dom.js';
+import { returnFocus } from '../focus.js';
 import { EMAIL_RE } from '../input-patterns.js';
 
 export function renderReceiptEmail(result) {
 	const section = text('section', 'receipt-copy');
-	const title = text('h3', '', this.copy.receiptTitle);
+	const title = text('h2', '', this.copy.receiptTitle);
 	const help = text('p', 'receipt-help', this.copy.receiptHelp);
 	const form = document.createElement('form');
 	form.className = 'receipt-form';
@@ -52,6 +53,7 @@ export async function sendReceipt(event, { result, input, button, status }) {
 		input.setAttribute('aria-invalid', 'true');
 		status.dataset.state = 'error';
 		status.textContent = this.copy.receiptInvalid;
+		input.focus();
 		return;
 	}
 
@@ -65,11 +67,15 @@ export async function sendReceipt(event, { result, input, button, status }) {
 		status.dataset.state = 'sent';
 		status.textContent = this.copy.receiptSent(email);
 		this.setButtonBusy(button, false, this.copy.receiptAction);
+		const heading = button.closest('.receipt-copy')?.querySelector('h2');
+		if (heading) heading.tabIndex = -1;
+		returnFocus(this.shadow, heading);
 		this.emit('receipt', { status: 'sent', recordId: result.recordId, email });
 	} catch (error) {
 		input.disabled = false;
 		button.disabled = false;
 		this.setButtonBusy(button, false, this.copy.receiptAction);
+		returnFocus(this.shadow, input);
 		status.dataset.state = 'error';
 		status.textContent = error?.code === 'rate_limited' ? this.copy.receiptRateLimited : this.copy.receiptError;
 		this.emit('receipt', { status: 'error', recordId: result.recordId, email, error });

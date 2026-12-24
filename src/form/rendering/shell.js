@@ -1,5 +1,7 @@
 import { adoptStyles } from '../../stylesheet.js';
+import { copyLanguage } from '../../i18n.js';
 import { text } from '../dom.js';
+import { focusHeading } from '../focus.js';
 
 export function installStyles() {
 	adoptStyles(this.shadow, { nonce: this.options.nonce });
@@ -9,11 +11,13 @@ export function renderLoading() {
 	this.shadow.replaceChildren();
 	this.installStyles();
 	const shell = text('div', 'shell');
+	const loading = text('p', 'sr-only', this.copy.journeyLoading);
+	loading.setAttribute('role', 'status');
 	const skeleton = text('div', 'skeleton');
 	for (let i = 0; i < 6; i++) skeleton.append(text('div', 'skeleton-line'));
 	const ledger = this.renderLedger('loading');
 	if (ledger) shell.append(ledger);
-	shell.append(skeleton);
+	shell.append(loading, skeleton);
 	this.shadow.append(shell);
 }
 
@@ -38,9 +42,14 @@ export function renderForm() {
 	this.statusNode.dataset.state = 'idle';
 	this.statusNode.append(text('span', 'status-dot'), text('span', 'status-copy', this.copy.idle));
 	head.append(this.statusNode);
+	this.settledState = 'idle';
+	this.liveNode = text('p', 'sr-only');
+	this.liveNode.setAttribute('role', 'status');
+	head.append(this.liveNode);
 
 	const body = text('div', 'body');
 	this.formError = text('div', 'form-error');
+	this.formError.setAttribute('role', 'alert');
 	this.formError.hidden = true;
 	this.formNode = document.createElement('form');
 	this.formNode.noValidate = true;
@@ -69,7 +78,27 @@ export function renderForm() {
 		shell.append(this.progressNode);
 	}
 	shell.append(head, body);
+	this.markPolicyLanguage(shell);
 	this.shadow.append(shell);
 	this.updateAnswerProgress();
 	this.updateValidationNavigator();
+}
+
+/** The Policy's own words: its titles, questions, choices and notes. */
+const POLICY_TEXT = 'h1, .description, .schema-title, .schema-summary, .label, legend, .boolean-copy, .check-copy, .info-popover, .field-message, .hint:not(.format-hint), select.control option:not([value=""])';
+
+/**
+ * The renderer's own copy follows the respondent's language, but a Policy is written in one. When
+ * they differ, mark the Policy's words, so a screen reader reads each with the right voice.
+ */
+export function markPolicyLanguage(root) {
+	const language = String(this.manifest.step?.language || '').trim();
+	if (!language || copyLanguage(this.locale) === language.toLowerCase().split('-')[0]) return;
+	for (const node of root.querySelectorAll(POLICY_TEXT)) node.setAttribute('lang', language);
+	for (const badge of root.querySelectorAll('.required')) badge.setAttribute('lang', copyLanguage(this.locale));
+}
+
+/** Focus the heading of the screen now shown, for a host that moved the respondent here. */
+export function focus() {
+	focusHeading(this.shadow.querySelector('h1'));
 }

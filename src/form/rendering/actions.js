@@ -44,8 +44,22 @@ export function updateSubmitState() {
 	this.updateValidationNavigator();
 }
 
+/**
+ * The status line under the step's title. Screen readers hear it when it settles on something new
+ * (ready, no longer ready, an error, saving), not at every keystroke's check.
+ */
 export function setStatus(state, copy) {
 	if (!this.statusNode) return;
+	const previous = this.settledState;
 	this.statusNode.dataset.state = state;
 	this.statusNode.querySelector('.status-copy').textContent = copy;
+	if (state === 'checking' && !this.submitting) return;
+	this.settledState = state;
+	if (state === 'idle' && previous !== 'ready') return;
+	this.announce(copy);
+}
+
+/** Say a short message to screen readers. The same message twice in a row is said once. */
+export function announce(message) {
+	if (this.liveNode && this.liveNode.textContent !== message) this.liveNode.textContent = message;
 }

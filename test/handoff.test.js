@@ -64,11 +64,11 @@ describe('A Policy step inside a journey', () => {
 		});
 		await vi.waitFor(() => expect(onComplete).toHaveBeenCalled());
 		const view = root.querySelector('.handoff-view');
-		expect(view.querySelector('h2').textContent).toBe('Saved');
+		expect(view.querySelector('h1').textContent).toBe('Saved');
 		expect(view.textContent).toContain('Record rec_12345678');
 		expect(view.querySelector('.recorded-outcome').textContent).toContain('High');
 		expect(view.textContent).toContain('Keep the evidence.');
-		expect(view.querySelector('.handoff-next h3').textContent).toBe('Next: Identity check');
+		expect(view.querySelector('.handoff-next h2').textContent).toBe('Next: Identity check');
 		expect(view.querySelector('.handoff-because').textContent).toBe('Because Risk level is High');
 		expect(root.textContent).not.toContain('Submission complete');
 		expect(root.querySelector('.receipt-form')).toBeNull();
@@ -97,9 +97,9 @@ describe('A Policy step inside a journey', () => {
 	it('speaks Swedish on the saved screen', async () => {
 		const root = await completeStep({ locale: 'sv', transport: journeyTransport({ handoff: { next: { title: 'Identitetskontroll' }, because: { label: 'Risknivå', value: 'Hög' } } }) });
 		await vi.waitFor(() => expect(root.querySelector('.handoff-view')).not.toBeNull());
-		expect(root.querySelector('.handoff-view h2').textContent).toBe('Sparat');
+		expect(root.querySelector('.handoff-view h1').textContent).toBe('Sparat');
 		expect(root.textContent).toContain('Registrering rec_12345678');
-		expect(root.querySelector('.handoff-next h3').textContent).toBe('Nästa: Identitetskontroll');
+		expect(root.querySelector('.handoff-next h2').textContent).toBe('Nästa: Identitetskontroll');
 		expect(root.querySelector('.handoff-because').textContent).toBe('Eftersom Risknivå är Hög');
 		expect(root.querySelector('.handoff-continue').textContent).toBe('Fortsätt');
 	});

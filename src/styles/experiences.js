@@ -71,6 +71,8 @@ export const experiencesStyles = `.guided-layout { display: grid; grid-template-
 .checklist-progress-rail { height: 2px; margin-top: 11px; overflow: hidden; background: var(--proseid-rule); }
 .checklist-progress-rail i { display: block; height: 100%; background: var(--proseid-accent); transition: width .3s var(--proseid-ease); }
 .checklist-completion { position: sticky; bottom: 12px; z-index: 30; grid-template-columns: auto minmax(0, 1fr) auto; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-radius); background: color-mix(in srgb, var(--proseid-surface) 92%, transparent); padding: 11px 12px; box-shadow: 0 1px 2px rgba(23, 25, 26, .04), 0 18px 40px -26px rgba(23, 25, 26, .4); backdrop-filter: blur(16px); }
+/* Keep whatever gets the focus clear of the bar that sticks to the bottom. */
+.checklist-section :is(input, select, textarea, button) { scroll-margin-bottom: 110px; }
 .checklist-section { display: grid; grid-template-columns: 145px minmax(0, 1fr); gap: 24px; }
 .checklist-section h3 { margin: 0; font: 500 18px/1.2 var(--proseid-display-font); letter-spacing: -.025em; }
 .checklist-section-head p { margin: 7px 0 0; color: var(--proseid-copy); font-size: 13px; line-height: 1.55; }
@@ -83,7 +85,7 @@ export const experiencesStyles = `.guided-layout { display: grid; grid-template-
 .checklist-control-list .error:empty { display: none; }
 .checklist-boolean { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .checklist-boolean-copy { display: flex; min-width: 0; align-items: center; gap: 7px; }
-.boolean-choice { display: inline-flex; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); }
+.boolean-choice { display: inline-flex; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--proseid-field-rule); border-radius: var(--proseid-control-radius); background: var(--proseid-surface); }
 .boolean-choice button { min-width: 56px; min-height: 34px; border: 0; background: transparent; color: var(--proseid-muted); font: 600 11px/1 var(--proseid-mono-font); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: color .16s ease; }
 .boolean-choice button + button { border-left: 1px solid var(--proseid-rule); }
 .boolean-choice button:hover { color: var(--proseid-ink); }

@@ -115,6 +115,7 @@ export function contactScreen(step) {
 		for (const input of form.querySelectorAll('input')) draft[input.name] = input.value;
 		submit.disabled = true;
 		submit.setAttribute('aria-busy', 'true');
+		this.takeFocus = true;
 		this.submitContact(step, draft);
 	});
 	form.append(list, actions);

@@ -1,4 +1,4 @@
-import { isEmptyValue } from './local-constraints.js';
+import { isEmptyValue, localConstraintIssue } from './local-constraints.js';
 import { friendlyIssue } from './issue-copy.js';
 
 export function applyDefinitions(definitions) {
@@ -46,7 +46,10 @@ export function renderIssues(issues) {
 	for (const issue of issues) {
 		if (!this.shouldShow(issue)) continue;
 		const field = this.fields.get(issue.field_id);
-		if (field) messages.set(issue.field_id, friendlyIssue(issue, field.label, this.copy));
+		if (field) {
+			const broken = localConstraintIssue(issue.field_id, field.definition, this.values[issue.field_id]);
+			messages.set(issue.field_id, friendlyIssue(issue, field.label, this.copy, broken));
+		}
 		else formIssues.push(friendlyIssue(issue, this.copy.thisField, this.copy));
 	}
 	if (this.submittedAttempted && this.experience === 'checklist') {

@@ -16,6 +16,8 @@ export const shellStyles = `
 	/* Filled accent surfaces that carry text use a deeper shade of the accent, so their copy keeps
 	   AA contrast for any accent a website picks. */
 	--proseid-accent-fill: color-mix(in srgb, var(--proseid-accent) 78%, #000);
+	/* Outlines of fields and switches: strong enough to see (3:1), whatever hairline a palette uses. */
+	--proseid-field-rule: color-mix(in srgb, var(--proseid-ink) 48%, var(--proseid-rule));
 	--proseid-radius: 6px;
 	--proseid-control-radius: 4px;
 	--proseid-button-radius: 4px;
@@ -72,7 +74,8 @@ button, input, select, textarea { font: inherit; }
 .language-selector-mobile[open] .language-summary-chevron { transform: translateY(2px) rotate(225deg); }
 .language-menu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; width: max-content; min-width: 132px; overflow: hidden; border: 1px solid var(--proseid-rule); border-radius: min(var(--proseid-radius), 10px); background: var(--proseid-surface); padding: 4px; box-shadow: 0 18px 36px -18px rgba(23, 25, 26, .3); }
 .language-option { border: 0; border-radius: min(var(--proseid-control-radius), 6px); background: transparent; padding: 9px 10px; color: var(--proseid-copy); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
-.language-option:hover, .language-option:focus-visible { outline: 0; background: var(--proseid-canvas); color: var(--proseid-ink); }
+.language-option:hover, .language-option:focus-visible { background: var(--proseid-canvas); color: var(--proseid-ink); }
+.language-option:focus-visible { outline: 2px solid var(--proseid-accent); outline-offset: -2px; }
 .language-option[aria-current="true"] { color: var(--proseid-accent-ink); }
 .brand { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .brand-organization { display: flex; min-width: 0; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
@@ -94,6 +97,7 @@ button, input, select, textarea { font: inherit; }
 .proseid-brand.compact { gap: 6px; }
 .proseid-brand.compact .icon { width: 16px; height: 16px; }
 .proseid-brand.compact .proseid-brand-name { font-size: 13px; }
+:is(h1, h2)[tabindex="-1"]:focus { outline: 0; }
 h1 { max-width: 24ch; margin: 0; font: 500 clamp(26px, 5vw, 38px)/1.04 var(--proseid-display-font); letter-spacing: -.035em; text-wrap: balance; }
 .description { max-width: 62ch; margin: 14px 0 0; color: var(--proseid-copy); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
 .schema-details { margin-top: 22px; border-top: 1px solid var(--proseid-rule); padding-top: 14px; }

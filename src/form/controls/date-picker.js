@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { wrapTab } from '../focus.js';
 import { icon, iconSource } from '../../icons.js';
 import { isoParts, iso } from './date-values.js';
 
@@ -11,7 +12,7 @@ export function renderDatePicker(id, definition, labelText) {
 	input.autocomplete = 'off';
 	input.spellcheck = false;
 	input.className = 'control date-input';
-	input.placeholder = definition.placeholder || 'YYYY-MM-DD';
+	input.placeholder = definition.placeholder || this.copy.datePlaceholder;
 	const trigger = text('button', 'date-trigger');
 	trigger.type = 'button';
 	trigger.setAttribute('aria-label', this.copy.chooseDateFor(labelText));
@@ -22,9 +23,8 @@ export function renderDatePicker(id, definition, labelText) {
 
 	const today = new Date();
 	const todayIso = iso(today.getFullYear(), today.getMonth() + 1, today.getDate());
-	let anchor = isoParts(input.value) || isoParts(todayIso);
-	let viewYear = anchor.year;
-	let viewMonth = anchor.month;
+	let viewYear = today.getFullYear();
+	let viewMonth = today.getMonth() + 1;
 	let panel = null;
 
 	const allowed = (value) => {
@@ -83,72 +83,141 @@ export function renderDatePicker(id, definition, labelText) {
 		panel.style.setProperty('--date-width', `${width}px`);
 	};
 
-	const renderPanel = () => {
-		if (!panel) return;
-		panel.replaceChildren();
-		const header = text('header', 'date-panel-head');
-		const title = text('div', 'date-panel-title');
-		const period = text('div', 'date-panel-period');
-		const yearSelect = document.createElement('select');
-		yearSelect.className = 'date-year-select';
-		yearSelect.setAttribute('aria-label', this.copy.year);
-		for (const year of yearOptions()) {
-			const option = document.createElement('option');
-			option.value = String(year);
-			option.textContent = String(year);
-			yearSelect.append(option);
-		}
-		yearSelect.value = String(viewYear);
-		yearSelect.addEventListener('change', () => {
-			viewYear = Number(yearSelect.value);
-			renderPanel();
-			place();
-		});
-		period.append(text('strong', '', monthName()), yearSelect);
-		title.append(text('span', '', this.copy.selectDate), period);
-		const navigation = text('nav', 'date-navigation');
-		navigation.setAttribute('aria-label', this.copy.changeMonth);
-		const previous = text('button', 'previous');
-		previous.append(icon('chevron'));
-		previous.type = 'button';
-		previous.setAttribute('aria-label', this.copy.previousMonth);
-		const next = text('button', 'next');
-		next.append(icon('chevron'));
-		next.type = 'button';
-		next.setAttribute('aria-label', this.copy.nextMonth);
-		const move = (delta) => {
-			const date = new Date(Date.UTC(viewYear, viewMonth - 1 + delta, 1));
-			viewYear = date.getUTCFullYear();
-			viewMonth = date.getUTCMonth() + 1;
-			renderPanel();
-			place();
-		};
-		previous.addEventListener('click', () => move(-1));
-		next.addEventListener('click', () => move(1));
-		navigation.append(previous, next);
-		header.append(title, navigation);
+	/** The day the arrow keys start from: the only day in the tab order. */
+	let cursor = '';
+	let parts = null;
 
-		const weekdays = text('div', 'date-weekdays');
-		for (const day of this.copy.weekdays) weekdays.append(text('span', '', day));
-		const grid = text('div', 'date-grid');
-		grid.setAttribute('role', 'grid');
-		grid.setAttribute('aria-label', monthTitle());
+	const clamp = (value) => {
+		if (definition.min && value < String(definition.min)) return String(definition.min);
+		if (definition.max && value > String(definition.max)) return String(definition.max);
+		return value;
+	};
+	const shift = (value, { days = 0, months = 0 }) => {
+		const { year, month, day } = isoParts(value);
+		const target = new Date(Date.UTC(year, month - 1 + months, 1));
+		const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+		target.setUTCDate(Math.min(day, lastDay) + days);
+		return iso(target.getUTCFullYear(), target.getUTCMonth() + 1, target.getUTCDate());
+	};
+	const showMonthOf = (value) => {
+		const { year, month } = isoParts(value);
+		viewYear = year;
+		viewMonth = month;
+	};
+
+	const renderDays = () => {
+		parts.rows.replaceChildren();
+		parts.grid.setAttribute('aria-label', monthTitle());
 		const first = new Date(Date.UTC(viewYear, viewMonth - 1, 1));
 		const startOffset = (first.getUTCDay() + 6) % 7;
+		let row = null;
 		for (let index = 0; index < 42; index += 1) {
+			if (index % 7 === 0) {
+				row = text('div', 'date-week');
+				row.setAttribute('role', 'row');
+				parts.rows.append(row);
+			}
 			const date = new Date(Date.UTC(viewYear, viewMonth - 1, index - startOffset + 1));
 			const value = iso(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 			const day = text('button', date.getUTCMonth() + 1 === viewMonth ? '' : 'outside', String(date.getUTCDate()));
 			day.type = 'button';
+			day.dataset.date = value;
+			day.tabIndex = value === cursor ? 0 : -1;
 			day.setAttribute('role', 'gridcell');
 			day.setAttribute('aria-label', displayDate(value));
 			day.setAttribute('aria-selected', String(input.value === value));
 			if (input.value === value) day.classList.add('selected');
-			if (todayIso === value) day.classList.add('today');
+			if (todayIso === value) {
+				day.classList.add('today');
+				day.setAttribute('aria-current', 'date');
+			}
 			day.disabled = !allowed(value);
 			day.addEventListener('click', () => choose(value));
-			grid.append(day);
+			row.append(day);
 		}
+	};
+	/** Redraw the month in view. The header's controls stay in place, so they keep the focus. */
+	const refresh = () => {
+		cursor = clamp(isoParts(cursor).year === viewYear && isoParts(cursor).month === viewMonth ? cursor : iso(viewYear, viewMonth, 1));
+		parts.month.textContent = monthName();
+		parts.years.replaceChildren();
+		for (const year of yearOptions()) {
+			const option = document.createElement('option');
+			option.value = String(year);
+			option.textContent = String(year);
+			parts.years.append(option);
+		}
+		parts.years.value = String(viewYear);
+		renderDays();
+		place();
+	};
+	const focusDay = () => parts.rows.querySelector(`[data-date="${cursor}"]`)?.focus();
+	const moveTo = (value) => {
+		cursor = clamp(value);
+		showMonthOf(cursor);
+		refresh();
+		focusDay();
+	};
+	const moveMonth = (delta) => {
+		const date = new Date(Date.UTC(viewYear, viewMonth - 1 + delta, 1));
+		viewYear = date.getUTCFullYear();
+		viewMonth = date.getUTCMonth() + 1;
+		refresh();
+	};
+	const dayKeys = (event) => {
+		if (!event.target.dataset?.date) return;
+		const weekday = (new Date(`${cursor}T00:00:00Z`).getUTCDay() + 6) % 7;
+		const move = {
+			ArrowLeft: { days: -1 }, ArrowRight: { days: 1 }, ArrowUp: { days: -7 }, ArrowDown: { days: 7 },
+			Home: { days: -weekday }, End: { days: 6 - weekday },
+			PageUp: { months: event.shiftKey ? -12 : -1 }, PageDown: { months: event.shiftKey ? 12 : 1 }
+		}[event.key];
+		if (!move) return;
+		event.preventDefault();
+		moveTo(shift(cursor, move));
+	};
+
+	const buildPanel = () => {
+		const header = text('header', 'date-panel-head');
+		const title = text('div', 'date-panel-title');
+		const period = text('div', 'date-panel-period');
+		const month = text('strong');
+		month.setAttribute('aria-live', 'polite');
+		const years = document.createElement('select');
+		years.className = 'date-year-select';
+		years.setAttribute('aria-label', this.copy.year);
+		years.addEventListener('change', () => {
+			viewYear = Number(years.value);
+			refresh();
+		});
+		period.append(month, years);
+		title.append(text('span', '', this.copy.selectDate), period);
+		const navigation = text('div', 'date-navigation');
+		navigation.setAttribute('role', 'group');
+		navigation.setAttribute('aria-label', this.copy.changeMonth);
+		for (const [className, label, delta] of [['previous', this.copy.previousMonth, -1], ['next', this.copy.nextMonth, 1]]) {
+			const button = text('button', className);
+			button.append(icon('chevron'));
+			button.type = 'button';
+			button.setAttribute('aria-label', label);
+			button.addEventListener('click', () => moveMonth(delta));
+			navigation.append(button);
+		}
+		header.append(title, navigation);
+
+		const grid = text('div', 'date-calendar');
+		grid.setAttribute('role', 'grid');
+		const weekdays = text('div', 'date-weekdays');
+		weekdays.setAttribute('role', 'row');
+		for (const day of this.copy.weekdays) {
+			const cell = text('span', '', day);
+			cell.setAttribute('role', 'columnheader');
+			weekdays.append(cell);
+		}
+		const rows = text('div', 'date-grid');
+		rows.setAttribute('role', 'rowgroup');
+		rows.addEventListener('keydown', dayKeys);
+		grid.append(weekdays, rows);
 
 		const footer = text('footer', 'date-panel-footer');
 		const clearButton = text('button', '', this.copy.clear);
@@ -160,21 +229,23 @@ export function renderDatePicker(id, definition, labelText) {
 		todayButton.disabled = !allowed(todayIso);
 		todayButton.addEventListener('click', () => choose(todayIso));
 		footer.append(clearButton, todayButton);
-		panel.append(header, weekdays, grid, footer);
+		panel.append(header, grid, footer);
+		parts = { month, years, grid, rows };
 	};
 	const open = () => {
 		if (panel) return close();
-		anchor = isoParts(input.value) || isoParts(todayIso);
-		viewYear = anchor.year;
-		viewMonth = anchor.month;
+		cursor = clamp(isoParts(input.value) ? input.value : todayIso);
+		showMonthOf(cursor);
 		panel = text('section', 'date-panel');
 		panel.setAttribute('role', 'dialog');
+		panel.setAttribute('aria-modal', 'true');
 		panel.setAttribute('aria-label', this.copy.chooseDateFor(labelText));
+		panel.addEventListener('keydown', (event) => wrapTab(event, panel));
 		this.shadow.append(panel);
 		trigger.setAttribute('aria-expanded', 'true');
-		renderPanel();
-		place();
-		panel.querySelector('[aria-selected="true"]:not(:disabled), .today:not(:disabled), button:not(:disabled)')?.focus?.();
+		buildPanel();
+		refresh();
+		focusDay();
 	};
 	trigger.addEventListener('click', open);
 	const outside = (event) => {

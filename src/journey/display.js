@@ -1,3 +1,4 @@
+import { focusHeading } from '../form/focus.js';
 import { adoptStyles } from '../stylesheet.js';
 import { storeRun } from './storage.js';
 import { introScreen, renderBar, stateScreen } from './screens.js';
@@ -25,12 +26,13 @@ export function fail(error, { emitted = false } = {}) {
 		return this.draw(() => [stateScreen.call(this, kind, error)]);
 	}
 	this.actionError = code === 'rate_limited' ? this.copy.journeyRateLimited : this.copy.journeyErrorBody;
-	this.redraw();
+	if (this.redraw) this.draw(this.build);
 }
 
 /** Replace the screen. `build` is kept so a language change or an error can draw it again. */
 export function draw(build) {
 	if (this.destroyed) return;
+	this.build = build;
 	this.redraw = () => {
 		this.barNode = this.state ? renderBar.call(this) : null;
 		this.root.replaceChildren(...(this.barNode ? [this.barNode] : []), ...build());
@@ -40,6 +42,13 @@ export function draw(build) {
 		this.shadow.replaceChildren();
 		this.installStyles();
 		this.shadow.append(this.root);
+	}
+	// The respondent's own press brought them here: start at this screen's heading. A Policy step
+	// focuses its own once it is drawn (policyStep.js); nothing moves on the page's own load.
+	const heading = this.root.querySelector('h1');
+	if (this.takeFocus && heading) {
+		this.takeFocus = false;
+		focusHeading(heading);
 	}
 }
 

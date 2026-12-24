@@ -97,8 +97,7 @@ describe('a check always ends', () => {
 		const b = root.querySelector('input[name="b"]');
 		b.value = 'second';
 		fire(b, 'input');
-		root.querySelector('li[data-field="a"] .guided-path-button')
-			.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+		root.querySelector('li[data-field="a"] .guided-path-button').click();
 		await vi.waitFor(() => expect(transport.validate.mock.calls.at(-1)[1]).toMatchObject({ a: 'first', b: 'second' }));
 		await vi.waitFor(() => expect(root.querySelector('.validation-navigator').dataset.state).not.toBe('checking'));
 		expect(step.validationScheduled).toBe(false);

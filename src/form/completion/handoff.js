@@ -17,8 +17,7 @@ export function renderHandoff(result) {
 	const view = text('div', 'completion-view handoff-view');
 	const summary = text('header', 'completion-summary');
 	const summaryCopy = text('div', 'completion-summary-copy');
-	const heading = text('h2', '', this.copy.handoffSaved);
-	heading.tabIndex = -1;
+	const heading = text('h1', '', this.copy.handoffSaved);
 	summaryCopy.append(heading, text('div', 'receipt', this.copy.auditRecord(result.recordId)));
 	const seal = text('div', 'seal');
 	seal.append(icon('check'));
@@ -29,20 +28,14 @@ export function renderHandoff(result) {
 	if (next) view.append(this.renderHandoffNext(result, next, because));
 	const ledger = this.renderLedger('complete');
 	shell.replaceChildren(...(ledger ? [ledger, view] : [view]));
-	if (this.options.autoFocusCompletion !== false) {
-		requestAnimationFrame(() => {
-			if (this.destroyed) return;
-			const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-			this.target.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-		});
-	}
+	this.bringCompletionIntoView(heading);
 }
 
 /** Where the journey goes next, why, and the button that goes there. */
 export function renderHandoffNext(result, next, because) {
 	const section = text('section', 'handoff-next');
 	const copy = text('div', 'handoff-next-copy');
-	copy.append(text('h3', '', this.copy.handoffNext(String(next.title || '').trim())));
+	copy.append(text('h2', '', this.copy.handoffNext(String(next.title || '').trim())));
 	if (because?.label && because?.value != null && String(because.value).trim()) {
 		copy.append(text('p', 'handoff-because', this.copy.handoffBecause(String(because.label), String(because.value))));
 	}

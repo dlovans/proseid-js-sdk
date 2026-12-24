@@ -1,5 +1,15 @@
 import { text } from '../dom.js';
+import { focusHeading, returnFocus } from '../focus.js';
 import { answerProvided } from '../validation/local-constraints.js';
+
+/** Focus the question now on screen and say where it is in the path. */
+export function focusGuidedQuestion() {
+	const entries = this.visibleFields();
+	const name = entries[this.guidedIndex]?.[0];
+	if (!name) return;
+	this.announce(this.copy.guidedProgress(this.guidedIndex + 1, entries.length));
+	this.focusField(name);
+}
 
 export function goToGuidedQuestion(name) {
 	// A check still waiting on its delay belongs to the answer just given: send it now rather than
@@ -15,12 +25,7 @@ export function goToGuidedQuestion(name) {
 	this.guidedQuestion.hidden = false;
 	this.guidedPath.hidden = false;
 	this.refreshGuided();
-	requestAnimationFrame(() => {
-		const field = this.fields.get(name);
-		const controls = field?.controls || [field?.control];
-		(controls.find((control) => control?.checked) || controls.find((control) => control && control.type !== 'hidden'))
-			?.focus?.({ preventScroll: true });
-	});
+	requestAnimationFrame(() => this.focusGuidedQuestion());
 }
 
 export async function guidedContinue() {
@@ -29,7 +34,7 @@ export async function guidedContinue() {
 	const entries = this.visibleFields();
 	const current = entries[this.guidedIndex];
 	if (!current) return;
-	const [currentName, currentField] = current;
+	const [currentName] = current;
 	this.blurred.add(currentName);
 	const localIssues = this.localValidationIssues([currentName], { includeRequired: true });
 	this.renderLocalIssues([currentName], localIssues);
@@ -38,7 +43,7 @@ export async function guidedContinue() {
 		this.settleValidation();
 		this.refreshGuided();
 		this.updateValidationNavigator();
-		currentField.control?.focus?.();
+		this.focusField(currentName);
 		return;
 	}
 	this.guidedChecking = true;
@@ -48,12 +53,14 @@ export async function guidedContinue() {
 	if (!result) {
 		this.guidedChecking = false;
 		this.refreshGuided();
+		returnFocus(this.shadow, this.guidedNext);
 		return;
 	}
 	const blocking = (result?.issues || []).some((issue) => issue.field_id === currentName && issue.severity === 'error');
 	if (blocking) {
 		this.guidedChecking = false;
 		this.refreshGuided();
+		this.focusField(currentName);
 		return;
 	}
 	const refreshed = this.visibleFields();
@@ -61,7 +68,7 @@ export async function guidedContinue() {
 	if (this.guidedIndex < refreshed.length - 1) {
 		this.guidedIndex += 1;
 		this.refreshGuided();
-		this.guidedFieldSlot.querySelector('input:not([type="hidden"]), select, textarea, button')?.focus?.({ preventScroll: true });
+		this.focusGuidedQuestion();
 	} else this.showGuidedReview();
 }
 
@@ -73,11 +80,13 @@ export function guidedPrevious() {
 		this.guidedQuestion.hidden = false;
 		this.guidedPath.hidden = false;
 		this.refreshGuided();
+		this.focusGuidedQuestion();
 		return;
 	}
 	if (this.guidedIndex > 0) {
 		this.guidedIndex -= 1;
 		this.refreshGuided();
+		this.focusGuidedQuestion();
 	}
 }
 
@@ -89,7 +98,8 @@ export function showGuidedReview() {
 	this.guidedReview.hidden = false;
 	this.guidedReview.replaceChildren();
 	const head = text('header', 'review-head');
-	head.append(text('span', 'eyebrow', this.copy.finalCheck), text('h2', '', this.copy.reviewTitle), text('p', '', this.copy.reviewHelp));
+	const heading = text('h2', '', this.copy.reviewTitle);
+	head.append(text('span', 'eyebrow', this.copy.finalCheck), heading, text('p', '', this.copy.reviewHelp));
 	const list = text('div', 'review-list');
 	this.visibleFields().forEach(([name, field]) => {
 		const row = text('div', 'review-row');
@@ -97,6 +107,7 @@ export function showGuidedReview() {
 		answer.append(text('small', '', field.label), text('strong', '', this.displayValue(this.values[name], field.definition)));
 		const change = text('button', 'review-change', this.copy.changeAnswer);
 		change.type = 'button';
+		change.setAttribute('aria-label', this.copy.changeAnswerFor(field.label));
 		change.addEventListener('click', () => this.goToGuidedQuestion(name));
 		row.append(answer, change);
 		list.append(row);
@@ -112,6 +123,7 @@ export function showGuidedReview() {
 	this.guidedReview.append(list);
 	this.guidedReview.append(this.renderPrivacy(), readiness, actions);
 	this.updateSubmitState();
+	focusHeading(heading);
 }
 
 /**
