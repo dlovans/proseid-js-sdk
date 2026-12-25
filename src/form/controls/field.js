@@ -1,4 +1,5 @@
 import { text } from '../dom.js';
+import { applyAutofill } from '../autofill.js';
 import { renderInfoTip } from './info-tip.js';
 import { humanizeText, humanizeChoice } from '../labels.js';
 
@@ -140,6 +141,7 @@ export function renderField(name, definition) {
 			control.type = ['number', 'currency'].includes(definition.type) ? 'number' : definition.format === 'email' ? 'email' : 'text';
 			if (definition.step != null) control.step = definition.step;
 			else if (definition.type === 'currency') control.step = '0.01';
+			applyAutofill(control, definition);
 		}
 		controls = [control];
 		control.id = id;

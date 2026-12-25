@@ -23,7 +23,8 @@ export function renderValidationNavigator() {
 	this.validationCopy = text('span', 'validation-copy');
 	this.validationLabel = text('strong', 'validation-label');
 	this.validationDetail = text('small', 'validation-detail');
-	this.validationCopy.append(this.validationLabel, this.validationDetail);
+	// The button is named by its own text, so what people see is what they can say (WCAG 2.5.3).
+	this.validationCopy.append(this.validationLabel, ' ', this.validationDetail);
 	this.validationArrow = text('span', 'validation-arrow');
 	this.validationArrow.setAttribute('aria-hidden', 'true');
 	jump.append(this.validationCopy, this.validationArrow);
@@ -57,7 +58,7 @@ export function updateValidationNavigator() {
 	toggle.setAttribute('aria-expanded', String(this.validationNavigatorOpen));
 	reveal.setAttribute('aria-hidden', String(!this.validationNavigatorOpen));
 	jump.tabIndex = this.validationNavigatorOpen ? 0 : -1;
-	toggle.setAttribute('aria-label', this.validationNavigatorOpen ? this.copy.closeAnswerNavigator : `${this.copy.openAnswerNavigator}: ${state.label}`);
+	toggle.setAttribute('aria-label', `${this.validationNavigatorOpen ? this.copy.closeAnswerNavigator : this.copy.openAnswerNavigator}: ${state.label}`);
 	const orb = state.state === 'ready' ? 'ready' : state.state === 'checking' ? '' : state.count > 99 ? '99+' : String(state.count);
 	if (this.validationOrbValue.dataset.value !== orb) {
 		this.validationOrbValue.dataset.value = orb;
@@ -65,7 +66,6 @@ export function updateValidationNavigator() {
 	}
 	this.validationLabel.textContent = state.label;
 	this.validationDetail.textContent = state.detail;
-	jump.setAttribute('aria-label', state.problems?.length ? `${state.label}. ${state.detail}` : state.label);
 	const arrow = state.problems?.length ? 'arrow' : state.state === 'ready' ? 'check' : '';
 	if (this.validationArrow.dataset.icon !== arrow) {
 		this.validationArrow.dataset.icon = arrow;

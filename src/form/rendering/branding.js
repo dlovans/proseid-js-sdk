@@ -60,7 +60,8 @@ export function proseidBrand() {
 	link.target = '_blank';
 	link.rel = 'noopener noreferrer';
 	link.setAttribute('aria-label', `${this.copy.verifiedBy} ProseID`);
-	if (this.attribution === 'full') link.append(text('span', 'proseid-brand-label', this.copy.verifiedBy));
+	// The space keeps the two words apart for assistive technology; the layout doesn't show it.
+	if (this.attribution === 'full') link.append(text('span', 'proseid-brand-label', this.copy.verifiedBy), ' ');
 	link.append(icon('frame'), text('span', 'proseid-brand-name', 'ProseID'));
 	return link;
 }

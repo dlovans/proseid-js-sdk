@@ -1733,7 +1733,7 @@ function proseidBrand() {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.setAttribute("aria-label", `${this.copy.verifiedBy} ProseID`);
-  if (this.attribution === "full") link.append(text("span", "proseid-brand-label", this.copy.verifiedBy));
+  if (this.attribution === "full") link.append(text("span", "proseid-brand-label", this.copy.verifiedBy), " ");
   link.append(icon("frame"), text("span", "proseid-brand-name", "ProseID"));
   return link;
 }
@@ -2496,7 +2496,7 @@ function renderValidationNavigator() {
   this.validationCopy = text("span", "validation-copy");
   this.validationLabel = text("strong", "validation-label");
   this.validationDetail = text("small", "validation-detail");
-  this.validationCopy.append(this.validationLabel, this.validationDetail);
+  this.validationCopy.append(this.validationLabel, " ", this.validationDetail);
   this.validationArrow = text("span", "validation-arrow");
   this.validationArrow.setAttribute("aria-hidden", "true");
   jump.append(this.validationCopy, this.validationArrow);
@@ -2527,7 +2527,7 @@ function updateValidationNavigator() {
   toggle.setAttribute("aria-expanded", String(this.validationNavigatorOpen));
   reveal.setAttribute("aria-hidden", String(!this.validationNavigatorOpen));
   jump.tabIndex = this.validationNavigatorOpen ? 0 : -1;
-  toggle.setAttribute("aria-label", this.validationNavigatorOpen ? this.copy.closeAnswerNavigator : `${this.copy.openAnswerNavigator}: ${state.label}`);
+  toggle.setAttribute("aria-label", `${this.validationNavigatorOpen ? this.copy.closeAnswerNavigator : this.copy.openAnswerNavigator}: ${state.label}`);
   const orb = state.state === "ready" ? "ready" : state.state === "checking" ? "" : state.count > 99 ? "99+" : String(state.count);
   if (this.validationOrbValue.dataset.value !== orb) {
     this.validationOrbValue.dataset.value = orb;
@@ -2535,7 +2535,6 @@ function updateValidationNavigator() {
   }
   this.validationLabel.textContent = state.label;
   this.validationDetail.textContent = state.detail;
-  jump.setAttribute("aria-label", state.problems?.length ? `${state.label}. ${state.detail}` : state.label);
   const arrow = state.problems?.length ? "arrow" : state.state === "ready" ? "check" : "";
   if (this.validationArrow.dataset.icon !== arrow) {
     this.validationArrow.dataset.icon = arrow;
@@ -2859,6 +2858,21 @@ function renderDatePicker(id, definition, labelText) {
   return { input, wrap };
 }
 
+// src/form/autofill.js
+var AUTOFILL = Object.freeze({
+  name: Object.freeze({ autocomplete: "name" }),
+  email: Object.freeze({ autocomplete: "email", inputMode: "email" }),
+  phone: Object.freeze({ autocomplete: "tel", inputMode: "tel" }),
+  company: Object.freeze({ autocomplete: "organization" }),
+  website: Object.freeze({ autocomplete: "url", inputMode: "url" })
+});
+function applyAutofill(input, definition) {
+  if (definition.type !== "string" || !Object.hasOwn(AUTOFILL, definition.autofill ?? "")) return;
+  const { autocomplete, inputMode } = AUTOFILL[definition.autofill];
+  input.setAttribute("autocomplete", autocomplete);
+  if (inputMode) input.inputMode = inputMode;
+}
+
 // src/form/controls/info-tip.js
 function renderInfoTip(id, content, labelText) {
   const info = text("span", "info-tip");
@@ -3051,6 +3065,7 @@ function renderField(name, definition) {
       control.type = ["number", "currency"].includes(definition.type) ? "number" : definition.format === "email" ? "email" : "text";
       if (definition.step != null) control.step = definition.step;
       else if (definition.type === "currency") control.step = "0.01";
+      applyAutofill(control, definition);
     }
     controls = [control];
     control.id = id;
@@ -4083,7 +4098,7 @@ var ProseIDStep = class {
 };
 
 // src/version.js
-var VERSION = "0.16.0";
+var VERSION = "0.17.0";
 
 // src/api.js
 var PUBLISHABLE_KEY_RE = /^proseid_pk_[a-f0-9]{32,64}$/;
@@ -4768,12 +4783,12 @@ function installStyles2() {
 
 // src/journey/contact.js
 var CONTACT_FIELDS = {
-  name: { copy: "contactName", type: "text", autocomplete: "name", maxLength: 120 },
-  email: { copy: "contactEmail", type: "email", autocomplete: "email", inputMode: "email", maxLength: 320 },
-  phone: { copy: "contactPhone", type: "tel", autocomplete: "tel", inputMode: "tel", maxLength: 40 },
-  company: { copy: "contactCompany", type: "text", autocomplete: "organization", maxLength: 160 },
+  name: { copy: "contactName", type: "text", ...AUTOFILL.name, maxLength: 120 },
+  email: { copy: "contactEmail", type: "email", ...AUTOFILL.email, maxLength: 320 },
+  phone: { copy: "contactPhone", type: "tel", ...AUTOFILL.phone, maxLength: 40 },
+  company: { copy: "contactCompany", type: "text", ...AUTOFILL.company, maxLength: 160 },
   // `text`, not `url`: people type `example.com` without `https://`, which a url input refuses.
-  website: { copy: "contactWebsite", type: "text", autocomplete: "url", inputMode: "url", maxLength: 200 }
+  website: { copy: "contactWebsite", type: "text", ...AUTOFILL.website, maxLength: 200 }
 };
 var PHONE_RE = /^\+?[\d\s().-]+$/;
 var WEBSITE_RE = /^(?:https?:\/\/)?(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,62}[\p{L}\p{N}])?\.)+\p{L}{2,63}(?::\d{2,5})?(?:[/?#]\S*)?$/iu;

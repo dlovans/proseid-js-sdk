@@ -1,14 +1,15 @@
+import { AUTOFILL } from '../form/autofill.js';
 import { text } from '../form/dom.js';
 import { EMAIL_RE } from '../form/input-patterns.js';
 
 /** The details a contact step can ask for, with the browser hints that fill them in. */
 const CONTACT_FIELDS = {
-	name: { copy: 'contactName', type: 'text', autocomplete: 'name', maxLength: 120 },
-	email: { copy: 'contactEmail', type: 'email', autocomplete: 'email', inputMode: 'email', maxLength: 320 },
-	phone: { copy: 'contactPhone', type: 'tel', autocomplete: 'tel', inputMode: 'tel', maxLength: 40 },
-	company: { copy: 'contactCompany', type: 'text', autocomplete: 'organization', maxLength: 160 },
+	name: { copy: 'contactName', type: 'text', ...AUTOFILL.name, maxLength: 120 },
+	email: { copy: 'contactEmail', type: 'email', ...AUTOFILL.email, maxLength: 320 },
+	phone: { copy: 'contactPhone', type: 'tel', ...AUTOFILL.phone, maxLength: 40 },
+	company: { copy: 'contactCompany', type: 'text', ...AUTOFILL.company, maxLength: 160 },
 	// `text`, not `url`: people type `example.com` without `https://`, which a url input refuses.
-	website: { copy: 'contactWebsite', type: 'text', autocomplete: 'url', inputMode: 'url', maxLength: 200 }
+	website: { copy: 'contactWebsite', type: 'text', ...AUTOFILL.website, maxLength: 200 }
 };
 
 /** Digits with optional +, spaces, dashes, dots and brackets; at least six digits. */

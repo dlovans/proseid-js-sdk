@@ -231,3 +231,35 @@ describe('names, errors and announcements', () => {
 		expect($('.status').hasAttribute('lang')).toBe(false);
 	});
 });
+
+describe('the respondent’s own details', () => {
+	it('lets the browser fill in a text question that says which detail it asks for, and no other', async () => {
+		await mount({ definitions: {
+			email: { type: 'string', label: 'Your email', autofill: 'email' },
+			who: { type: 'string', label: 'Your name', autofill: 'name' },
+			supplier: { type: 'string', label: 'Supplier name' },
+			odd: { type: 'string', label: 'Odd', autofill: 'constructor' },
+			count: { type: 'number', label: 'Count', autofill: 'phone' },
+			story: { type: 'string', label: 'Story', multiline: true, autofill: 'name' }
+		} });
+		const hints = (name) => { const input = $(`[name="${name}"]`); return [input.type, input.getAttribute('autocomplete'), input.inputMode || '']; };
+		// Still a text input: the mark never makes the browser refuse an answer.
+		expect(hints('email')).toEqual(['text', 'email', 'email']);
+		expect(hints('who')).toEqual(['text', 'name', '']);
+		for (const name of ['supplier', 'odd', 'count', 'story']) expect($(`[name="${name}"]`).hasAttribute('autocomplete')).toBe(false);
+	});
+});
+
+describe('names match what is shown', () => {
+	it('names the answer status buttons with the count and words on them, open or closed', async () => {
+		await mount({ definitions: { a: { type: 'string', label: 'A', required: true }, b: { type: 'string', label: 'B', required: true } } });
+		const orb = $('.validation-orb');
+		await vi.waitFor(() => expect(orb.textContent).toBe('2'));
+		expect(orb.getAttribute('aria-label')).toBe('Open answer status: 2 answers needed');
+		orb.click();
+		expect(orb.getAttribute('aria-label')).toBe('Close answer status: 2 answers needed');
+		expect($('.validation-jump').hasAttribute('aria-label')).toBe(false);
+		expect($('.validation-copy').textContent).toBe('2 answers needed Go to the first unfinished answer');
+		expect($('.proseid-brand').textContent).toContain('Verified by ProseID');
+	});
+});
