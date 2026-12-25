@@ -197,6 +197,7 @@ export const sv = {
 	contactName: 'Namn',
 	contactEmail: 'E-post',
 	contactPhone: 'Telefon',
+	contactPhoneHint: 'Ta med landskoden, till exempel +46.',
 	contactCompany: 'Företag',
 	contactWebsite: 'Webbplats',
 	contactWebsiteInvalid: 'Ange en webbadress, till exempel exempel.se.',

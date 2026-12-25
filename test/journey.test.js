@@ -387,6 +387,9 @@ describe('A journey across several Policies', () => {
 		expect(root().querySelectorAll('.journey-contact .required')).toHaveLength(2);
 		expect(contactInput('name').getAttribute('aria-required')).toBe('true');
 		expect(contactInput('phone').required).toBe(false);
+		const [phoneHint] = contactInput('phone').getAttribute('aria-describedby').split(' ');
+		expect(root().getElementById(phoneHint).textContent).toBe('Include the country code, like +1 or +46.');
+		expect(root().querySelectorAll('.journey-contact .hint')).toHaveLength(1);
 
 		// Missing and malformed details are named before anything is sent.
 		submitContact();

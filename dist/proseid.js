@@ -200,6 +200,7 @@ var en = {
   contactName: "Name",
   contactEmail: "Email",
   contactPhone: "Phone",
+  contactPhoneHint: "Include the country code, like +1 or +46.",
   contactCompany: "Company",
   contactWebsite: "Website",
   contactWebsiteInvalid: "Enter a website address, like example.com.",
@@ -457,6 +458,7 @@ var sv = {
   contactName: "Namn",
   contactEmail: "E-post",
   contactPhone: "Telefon",
+  contactPhoneHint: "Ta med landskoden, till exempel +46.",
   contactCompany: "F\xF6retag",
   contactWebsite: "Webbplats",
   contactWebsiteInvalid: "Ange en webbadress, till exempel exempel.se.",
@@ -2858,21 +2860,6 @@ function renderDatePicker(id, definition, labelText) {
   return { input, wrap };
 }
 
-// src/form/autofill.js
-var AUTOFILL = Object.freeze({
-  name: Object.freeze({ autocomplete: "name" }),
-  email: Object.freeze({ autocomplete: "email", inputMode: "email" }),
-  phone: Object.freeze({ autocomplete: "tel", inputMode: "tel" }),
-  company: Object.freeze({ autocomplete: "organization" }),
-  website: Object.freeze({ autocomplete: "url", inputMode: "url" })
-});
-function applyAutofill(input, definition) {
-  if (definition.type !== "string" || !Object.hasOwn(AUTOFILL, definition.autofill ?? "")) return;
-  const { autocomplete, inputMode } = AUTOFILL[definition.autofill];
-  input.setAttribute("autocomplete", autocomplete);
-  if (inputMode) input.inputMode = inputMode;
-}
-
 // src/form/controls/info-tip.js
 function renderInfoTip(id, content, labelText) {
   const info = text("span", "info-tip");
@@ -3065,7 +3052,6 @@ function renderField(name, definition) {
       control.type = ["number", "currency"].includes(definition.type) ? "number" : definition.format === "email" ? "email" : "text";
       if (definition.step != null) control.step = definition.step;
       else if (definition.type === "currency") control.step = "0.01";
-      applyAutofill(control, definition);
     }
     controls = [control];
     control.id = id;
@@ -4783,12 +4769,12 @@ function installStyles2() {
 
 // src/journey/contact.js
 var CONTACT_FIELDS = {
-  name: { copy: "contactName", type: "text", ...AUTOFILL.name, maxLength: 120 },
-  email: { copy: "contactEmail", type: "email", ...AUTOFILL.email, maxLength: 320 },
-  phone: { copy: "contactPhone", type: "tel", ...AUTOFILL.phone, maxLength: 40 },
-  company: { copy: "contactCompany", type: "text", ...AUTOFILL.company, maxLength: 160 },
+  name: { copy: "contactName", type: "text", autocomplete: "name", maxLength: 120 },
+  email: { copy: "contactEmail", type: "email", autocomplete: "email", inputMode: "email", maxLength: 320 },
+  phone: { copy: "contactPhone", hint: "contactPhoneHint", type: "tel", autocomplete: "tel", inputMode: "tel", maxLength: 40 },
+  company: { copy: "contactCompany", type: "text", autocomplete: "organization", maxLength: 160 },
   // `text`, not `url`: people type `example.com` without `https://`, which a url input refuses.
-  website: { copy: "contactWebsite", type: "text", ...AUTOFILL.website, maxLength: 200 }
+  website: { copy: "contactWebsite", type: "text", autocomplete: "url", inputMode: "url", maxLength: 200 }
 };
 var PHONE_RE = /^\+?[\d\s().-]+$/;
 var WEBSITE_RE = /^(?:https?:\/\/)?(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,62}[\p{L}\p{N}])?\.)+\p{L}{2,63}(?::\d{2,5})?(?:[/?#]\S*)?$/iu;
@@ -4854,7 +4840,9 @@ function contactScreen(step) {
     if (required) input.setAttribute("aria-required", "true");
     const error = text("span", "error", errors[key] ?? "");
     error.id = `${id}-error`;
-    input.setAttribute("aria-describedby", error.id);
+    const hint = spec.hint ? text("span", "hint", this.copy[spec.hint]) : null;
+    if (hint) hint.id = `${id}-hint`;
+    input.setAttribute("aria-describedby", hint ? `${hint.id} ${error.id}` : error.id);
     input.setAttribute("aria-invalid", errors[key] ? "true" : "false");
     input.addEventListener("input", () => {
       this.contactDraft = { ...this.contactDraft, [key]: input.value };
@@ -4864,7 +4852,7 @@ function contactScreen(step) {
         delete this.contactErrors[key];
       }
     });
-    wrap.append(row, input, error);
+    wrap.append(row, input, ...hint ? [hint] : [], error);
     list.append(wrap);
   }
   const actions = text("div", "journey-actions");

@@ -1,15 +1,14 @@
-import { AUTOFILL } from '../form/autofill.js';
 import { text } from '../form/dom.js';
 import { EMAIL_RE } from '../form/input-patterns.js';
 
 /** The details a contact step can ask for, with the browser hints that fill them in. */
 const CONTACT_FIELDS = {
-	name: { copy: 'contactName', type: 'text', ...AUTOFILL.name, maxLength: 120 },
-	email: { copy: 'contactEmail', type: 'email', ...AUTOFILL.email, maxLength: 320 },
-	phone: { copy: 'contactPhone', type: 'tel', ...AUTOFILL.phone, maxLength: 40 },
-	company: { copy: 'contactCompany', type: 'text', ...AUTOFILL.company, maxLength: 160 },
+	name: { copy: 'contactName', type: 'text', autocomplete: 'name', maxLength: 120 },
+	email: { copy: 'contactEmail', type: 'email', autocomplete: 'email', inputMode: 'email', maxLength: 320 },
+	phone: { copy: 'contactPhone', hint: 'contactPhoneHint', type: 'tel', autocomplete: 'tel', inputMode: 'tel', maxLength: 40 },
+	company: { copy: 'contactCompany', type: 'text', autocomplete: 'organization', maxLength: 160 },
 	// `text`, not `url`: people type `example.com` without `https://`, which a url input refuses.
-	website: { copy: 'contactWebsite', type: 'text', ...AUTOFILL.website, maxLength: 200 }
+	website: { copy: 'contactWebsite', type: 'text', autocomplete: 'url', inputMode: 'url', maxLength: 200 }
 };
 
 /** Digits with optional +, spaces, dashes, dots and brackets; at least six digits. */
@@ -92,7 +91,9 @@ export function contactScreen(step) {
 		if (required) input.setAttribute('aria-required', 'true');
 		const error = text('span', 'error', errors[key] ?? '');
 		error.id = `${id}-error`;
-		input.setAttribute('aria-describedby', error.id);
+		const hint = spec.hint ? text('span', 'hint', this.copy[spec.hint]) : null;
+		if (hint) hint.id = `${id}-hint`;
+		input.setAttribute('aria-describedby', hint ? `${hint.id} ${error.id}` : error.id);
 		input.setAttribute('aria-invalid', errors[key] ? 'true' : 'false');
 		input.addEventListener('input', () => {
 			this.contactDraft = { ...this.contactDraft, [key]: input.value };
@@ -102,7 +103,7 @@ export function contactScreen(step) {
 				delete this.contactErrors[key];
 			}
 		});
-		wrap.append(row, input, error);
+		wrap.append(row, input, ...(hint ? [hint] : []), error);
 		list.append(wrap);
 	}
 	const actions = text('div', 'journey-actions');

@@ -199,6 +199,7 @@ export const en = {
 	contactName: 'Name',
 	contactEmail: 'Email',
 	contactPhone: 'Phone',
+	contactPhoneHint: 'Include the country code, like +1 or +46.',
 	contactCompany: 'Company',
 	contactWebsite: 'Website',
 	contactWebsiteInvalid: 'Enter a website address, like example.com.',
